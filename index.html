@@ -48,6 +48,9 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .acts{margin-top:8px}.acts button,.acts .btn{min-height:40px;padding:6px 12px;font-size:14px}
 .amt{font-weight:700;white-space:nowrap}
 .thumbs{display:flex;flex-wrap:wrap;gap:8px;width:124px}
+.tabs{display:flex;gap:8px;margin:8px 0 14px}.tabs button{flex:1}.tabs .on{background:var(--acc);color:var(--accink);border-color:var(--acc);font-weight:600}
+[hidden]{display:none!important}
+.trow{display:flex;gap:8px;margin-bottom:8px}.trow button{flex:0 0 46px;padding:0}
 .bar{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}.bar button{flex:1 1 220px}
 @media (max-width:560px){
  .card{padding:14px}.sum{grid-template-columns:1fr 1fr}
@@ -60,6 +63,8 @@ button:disabled{opacity:.45;cursor:not-allowed}
 </style></head><body><main>
 <h1 id="title">Expenses Report</h1>
 <p class="sub">Several reports can be open at once. Pick the one you are working on.</p>
+<nav class="tabs"><button id="t-main" class="on">Reports</button><button id="t-set">Settings</button></nav>
+<div id="v-main">
 
 <section class="card"><h2>My reports</h2>
 <select id="sel"></select>
@@ -83,7 +88,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 <div><label>Date</label><input id="f-date" type="date"></div>
 <div><label>Description</label><input id="f-desc" placeholder="e.g. Lunch during site visit"></div>
 <div><label>Amount</label><input id="f-amt" type="number" step="0.01" min="0" inputmode="decimal"></div>
-<div><label>Meal</label><select id="f-meal"><option>Breakfast</option><option selected>Lunch</option><option>Dinner</option><option>Snack</option></select></div></div>
+<div><label>Type</label><select id="f-meal"></select></div></div>
 <div class="drop" style="margin-top:12px"><label class="btn" style="margin:0">🧾 Attach invoice files (PDF + XML)<input id="f-inv" type="file" multiple hidden></label><div id="f-invname" class="chips"></div></div>
 <div style="margin-top:12px"><button class="pri" id="add">Add expense</button> <span id="f-err" class="bad"></span></div></section>
 
@@ -92,6 +97,12 @@ button:disabled{opacity:.45;cursor:not-allowed}
 <div id="alert"></div><div id="list"></div>
 <div class="bar"><button class="pri" id="export">Export PDF for approval</button><button id="zip">Download tickets &amp; invoices (ZIP)</button></div>
 <div id="x-hint" class="warn" style="margin-top:8px;font-size:14px"></div><div id="x-msg" class="sub" style="margin-top:8px"></div></section>
+</div>
+<div id="v-set" hidden><section class="card"><h2>Expense types</h2><p class="sub">These appear in the Type list when you add an expense. Renaming or removing a type does not change expenses already saved.</p>
+<div id="type-list"></div>
+<div class="drop" style="margin-top:12px"><input id="type-new" placeholder="New type, e.g. Taxi" style="flex:2 1 200px"><button class="pri" id="type-add" style="flex:1 1 120px">Add type</button></div>
+<div id="type-err" class="bad" style="margin-top:8px"></div>
+<button id="type-reset" style="margin-top:12px">Restore default types</button></section></div>
 </main><div id="view"><img alt=""></div>
 <div id="dlg"><div class="card" style="max-width:360px;margin:0"><p id="dlg-t" style="margin-top:0"></p><div style="display:flex;gap:8px;justify-content:flex-end"><button id="dlg-no">Cancel</button><button id="dlg-ok" class="pri"></button></div></div></div>
 
@@ -110,6 +121,7 @@ const pre=()=>((S.p.id||'').replace(/[^A-Za-z0-9]/g,'').toUpperCase())||'XX';
 const rno=r=>pre()+'-'+pad(r.no),rname=r=>'Expenses Report '+rno(r);
 function newReport(){while(S.reports.some(r=>r.no===S.seq))S.seq++;const r={id:'r'+Date.now(),no:S.seq,period:mon(),reason:''};S.seq++;S.reports.push(r);S.cur=r.id;ITEMS[r.id]=[];saveMeta()}
 if(!S.reports.length)newReport();if(!R())S.cur=S.reports[0].id;
+const DEFTYPES=['Breakfast','Lunch','Dinner','Snack'];if(!Array.isArray(S.types)||!S.types.length)S.types=[...DEFTYPES];
 /* storage: small data in localStorage, tickets/invoices in IndexedDB */
 function idb(){return new Promise(r=>{try{const q=indexedDB.open('exp-rep',1);q.onupgradeneeded=()=>q.result.createObjectStore('s');q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch(e){r(null)}})}
 const rq=(m,mode,...a)=>new Promise(r=>{try{const q=DB.transaction('s',mode).objectStore('s')[m](...a);q.onsuccess=()=>r(q.result);q.onerror=()=>r()}catch(e){r()}});
@@ -144,7 +156,7 @@ $('newr').onclick=()=>{newReport();$('h-seq').value=S.seq;resetForm();fillRep();
 $('delr').onclick=()=>{const r=R(),n=IT().length;ask(`Delete ${rname(r)} with its ${n} expense(s) and all their ticket and invoice files? This cannot be undone. Export the PDF and ZIP first if you still need them.`,'Delete report',()=>{S.reports=S.reports.filter(x=>x.id!==r.id);delete ITEMS[r.id];delI('items:'+r.id);if(!S.reports.length)newReport();else S.cur=[...S.reports].sort((a,b)=>a.no-b.no)[0].id;saveMeta();$('h-seq').value=S.seq;resetForm();fillRep();render()})};
 /* expense form */
 $('f-date').value=new Date().toISOString().slice(0,10);
-function drawPrev(){const P=$('f-prev');P.innerHTML=tks.map((t,k)=>`<span style="position:relative"><img class="thumb" src="${t.d||PDFTHUMB}" alt="Ticket file ${k+1}" data-pv="${k}"><button data-px="${k}" aria-label="Remove file" class="x">✕</button></span>`).join('');$('f-hint').textContent=tks.length?tks.length+' ticket file(s) added. Add more if the expense has several tickets or vouchers.':'Add one or more ticket files (photos or PDFs)';
+function drawPrev(){const P=$('f-prev');P.innerHTML=tks.map((t,k)=>t.d?`<span style="position:relative"><img class="thumb" src="${t.d}" alt="Ticket file ${k+1}" data-pv="${k}"><button data-px="${k}" aria-label="Remove file" class="x">✕</button></span>`:`<span class="chip" style="color:var(--ink)"><span class="cn">${esc(t.name)}</span><a data-px="${k}" aria-label="Remove file">✕</a></span>`).join('');$('f-hint').textContent=tks.length?tks.length+' ticket file(s) added. Add more if the expense has several tickets or vouchers.':'Add one or more ticket files (photos or PDFs)';
  P.querySelectorAll('[data-px]').forEach(b=>b.onclick=()=>{tks.splice(+b.dataset.px,1);drawPrev()});P.querySelectorAll('[data-pv]').forEach(m=>m.onclick=()=>{const t=tks[+m.dataset.pv];if(t.d)open(t.d)})}
 const gotT=async e=>{const fs=[...e.target.files];e.target.value='';let bad=0;for(const f of fs){try{tks.push(await readInv(f))}catch{bad++}}drawPrev();$('f-err').textContent=bad?'Some files were skipped: choose PDFs or photos.':''};
 $('f-ticket').onchange=gotT;$('f-ticket2').onchange=gotT;$('f-ticket3').onchange=gotT;
@@ -161,9 +173,9 @@ function render(){
  $('alert').innerHTML=(miss.length?`<div class="msg">${miss.length} expense(s) have no invoice (#${miss.map(i=>pad(it.indexOf(i)+1,2)).join(', #')}). You can still export the PDF; these will be marked "No invoice".</div>`:'')+(part.length?`<div class="msg">${part.length} expense(s) have an incomplete invoice (PDF and XML expected): #${part.map(i=>pad(it.indexOf(i)+1,2)).join(', #')}.</div>`:'');
  refTitle();renderSel();gate();
  $('list').innerHTML=it.length?it.map((i,k)=>`<div class="row"><span class="num">#${pad(k+1,2)}</span>
- <div class="thumbs">${i.tickets.map((t,j)=>`<span style="position:relative"><img class="thumb" data-v="${i.id}:${j}" src="${t.d||PDFTHUMB}" alt="Ticket ${k+1}-${j+1}">${i.tickets.length>1?`<button data-rt="${i.id}:${j}" aria-label="Remove file" class="x">✕</button>`:''}</span>`).join('')}</div>
+ ${i.tickets.some(t=>t.d)?`<div class="thumbs">${i.tickets.map((t,j)=>t.d?`<span style="position:relative"><img class="thumb" data-v="${i.id}:${j}" src="${t.d}" alt="Ticket ${k+1}-${j+1}">${i.tickets.length>1?`<button data-rt="${i.id}:${j}" aria-label="Remove file" class="x">✕</button>`:''}</span>`:'').join('')}</div>`:''}
  <div class="grow"><div><b>${esc(i.description||i.merchant)}</b> · ${esc(i.meal)}</div><div class="sub" style="margin:0">${esc(i.date)}</div>
- <div class="acts"><span class="tag ok">Tickets ✓ ${i.tickets.length}</span>${i.invs.length?`<span class="tag ${hasPdf(i)?'ok':'warn'}">Invoice PDF ${hasPdf(i)?'✓':'missing'}</span><span class="tag ${hasXml(i)?'ok':'warn'}">XML ${hasXml(i)?'✓':'missing'}</span>`:'<span class="tag warn">No invoice</span>'}</div>${i.invs.length?`<div class="acts">${i.invs.map((f,j)=>`<span class="chip"><span class="cn">${f.d?`<a data-vi="${i.id}:${j}" style="text-decoration:underline;padding:0;margin:0;font-size:inherit">${esc(f.name)}</a>`:esc(f.name)}</span><a data-ri="${i.id}:${j}" aria-label="Remove">✕</a></span>`).join('')}</div>`:''}
+ ${i.tickets.some(t=>!t.d)?`<div class="acts">${i.tickets.map((t,j)=>t.d?'':`<span class="chip" style="color:var(--ink)"><span class="cn">${esc(t.name)}</span>${i.tickets.length>1?`<a data-rt="${i.id}:${j}" aria-label="Remove file">✕</a>`:''}</span>`).join('')}</div>`:''}<div class="acts"><span class="tag ok">Tickets ✓ ${i.tickets.length}</span>${i.invs.length?`<span class="tag ${hasPdf(i)?'ok':'warn'}">Invoice PDF ${hasPdf(i)?'✓':'missing'}</span><span class="tag ${hasXml(i)?'ok':'warn'}">XML ${hasXml(i)?'✓':'missing'}</span>`:'<span class="tag warn">No invoice</span>'}</div>${i.invs.length?`<div class="acts">${i.invs.map((f,j)=>`<span class="chip"><span class="cn">${f.d?`<a data-vi="${i.id}:${j}" style="text-decoration:underline;padding:0;margin:0;font-size:inherit">${esc(f.name)}</a>`:esc(f.name)}</span><a data-ri="${i.id}:${j}" aria-label="Remove">✕</a></span>`).join('')}</div>`:''}
  <div class="acts"><label class="btn">+ Ticket files<input type="file" multiple hidden data-at="${i.id}"></label><label class="btn">+ Invoice files (PDF + XML)<input type="file" multiple hidden data-a="${i.id}"></label><button data-del="${i.id}">Delete</button></div></div>
  <div class="amt">${i.amt.toFixed(2)}</div></div>`).join(''):'<p class="sub">No expenses in this report yet. Scan your first ticket above.</p>';
  const L=$('list');
@@ -190,14 +202,24 @@ $('export').onclick=()=>{
  [['Report no.',rno(r)],['Employee',H.name],['User ID',H.id],['Period',r.period],['Approver',H.approver]].forEach(x=>{d.text(x[0]+': '+(x[1]||'-'),14,y);y+=5.5});
  const rl=d.splitTextToSize('Reason: '+r.reason,182);d.text(rl,14,y);y+=5.5*rl.length+3;
  const row=(a,b,cc,e,f,bold)=>{d.setFont(undefined,bold?'bold':'normal');d.text(a,14,y);d.text(b,26,y);d.text(cc.slice(0,36),50,y);d.text(e,112,y);d.text(f,158,y,{align:'right'});d.text('Invoice',166,y);y+=6};
- d.setFontSize(9);row('#','Date','Description','Meal','Amount','',true);d.line(14,y-4,196,y-4);
+ d.setFontSize(9);row('#','Date','Description','Type','Amount','',true);d.line(14,y-4,196,y-4);
  it.forEach((i,k)=>{if(y>270){d.addPage();y=18}d.setFont(undefined,'normal');d.text(pad(k+1,2),14,y);d.text(i.date,26,y);d.text((i.description||i.merchant||'').slice(0,36),50,y);d.text(i.meal,112,y);d.text(i.amt.toFixed(2),158,y,{align:'right'});d.text(!i.invs.length?'No invoice':hasPdf(i)&&hasXml(i)?'PDF+XML':hasXml(i)?'XML only':'PDF only',166,y);y+=6});
  d.setFont(undefined,'bold');d.line(14,y-3,196,y-3);d.text('TOTAL '+c,106,y+2);d.text(it.reduce((s,i)=>s+i.amt,0).toFixed(2),158,y+2,{align:'right'});y+=24;
  if(y>260){d.addPage();y=30}
  d.setFont(undefined,'normal');d.line(14,y,84,y);d.line(120,y,190,y);d.text('Employee signature',14,y+5);d.text('Approved by: '+(H.approver||''),120,y+5);d.text('Date: ____ / ____ / ______',120,y+11);
  dl(d.output('blob'),rname(r)+'.pdf');r.exp=true;saveMeta();renderSel()};
 /* start */
-fillRep();drawPrev();drawInv();render();
+function fillTypes(){const sel=$('f-meal'),cur=sel.value;sel.innerHTML=S.types.map(t=>`<option>${esc(t)}</option>`).join('');if(S.types.includes(cur))sel.value=cur;else if(S.types.includes('Lunch'))sel.value='Lunch'}
+function renderTypes(){const L=$('type-list');L.innerHTML=S.types.map((t,k)=>`<div class="trow"><input value="${esc(t)}" data-tn="${k}" aria-label="Type name"><button data-tu="${k}" aria-label="Move up"${k?'':' disabled'}>▲</button><button data-tx="${k}" aria-label="Remove type">✕</button></div>`).join('');
+ L.querySelectorAll('[data-tn]').forEach(e=>e.onchange=()=>{const k=+e.dataset.tn,v=e.value.trim();if(!v||S.types.some((x,j)=>j!==k&&x.toLowerCase()===v.toLowerCase())){$('type-err').textContent='Type names must be unique and not empty.';e.value=S.types[k];return}S.types[k]=v;$('type-err').textContent='';saveMeta();fillTypes()});
+ L.querySelectorAll('[data-tu]').forEach(e=>e.onclick=()=>{const k=+e.dataset.tu;[S.types[k-1],S.types[k]]=[S.types[k],S.types[k-1]];saveMeta();fillTypes();renderTypes()});
+ L.querySelectorAll('[data-tx]').forEach(e=>e.onclick=()=>{const k=+e.dataset.tx;if(S.types.length<2){$('type-err').textContent='Keep at least one type.';return}ask(`Remove the type "${S.types[k]}"? Expenses already saved with this type keep it.`,'Remove type',()=>{S.types.splice(k,1);saveMeta();fillTypes();renderTypes()})})}
+$('type-add').onclick=()=>{const v=$('type-new').value.trim();if(!v)return;if(S.types.some(x=>x.toLowerCase()===v.toLowerCase()))return $('type-err').textContent='That type already exists.';S.types.push(v);$('type-new').value='';$('type-err').textContent='';saveMeta();fillTypes();renderTypes()};
+$('type-new').onkeydown=e=>{if(e.key==='Enter')$('type-add').click()};
+$('type-reset').onclick=()=>ask('Restore the default types (Breakfast, Lunch, Dinner, Snack)? Expenses already saved keep their type.','Restore',()=>{S.types=[...DEFTYPES];saveMeta();fillTypes();renderTypes()});
+function tab(n){$('v-main').hidden=n!=='main';$('v-set').hidden=n!=='set';$('t-main').classList.toggle('on',n==='main');$('t-set').classList.toggle('on',n==='set');if(n==='set')renderTypes();scrollTo(0,0)}
+$('t-main').onclick=()=>tab('main');$('t-set').onclick=()=>tab('set');
+fillTypes();fillRep();drawPrev();drawInv();render();
 (async()=>{DB=await idb();await Promise.all(S.reports.map(async r=>{let v=await getI('items:'+r.id);if(!v&&r.id===LEG)v=await getI('items');if(v)ITEMS[r.id]=v;else if(!ITEMS[r.id])ITEMS[r.id]=[]}));
  if(LEG){saveMeta();S.reports.forEach(r=>putI('items:'+r.id,ITEMS[r.id]))}render()})();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
