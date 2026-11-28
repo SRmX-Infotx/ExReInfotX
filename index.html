@@ -12,7 +12,6 @@
 <style>
 :root{--bg:#f6f5f1;--card:#fff;--ink:#1d1d1b;--mut:#6b6a63;--line:#e3e1d8;--acc:#0f6b57;--accink:#fff;--bad:#b3341f;--ok:#1b7a4b;--warn:#a46a00;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161715;--card:#202220;--ink:#eeeee8;--mut:#9a998f;--line:#34362f;--acc:#3fb596;--accink:#08201a;--bad:#ef7a66;--ok:#5fd093;--warn:#e0a63c;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#161715;--card:#202220;--ink:#eeeee8;--mut:#9a998f;--line:#34362f;--acc:#3fb596;--accink:#08201a;--bad:#ef7a66;--ok:#5fd093;--warn:#e0a63c;color-scheme:dark}
 *{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 main{max-width:780px;margin:0 auto;padding:16px}
@@ -36,35 +35,44 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .msg{padding:10px;border-radius:8px;border:1px solid var(--warn);color:var(--warn);margin-bottom:10px;font-size:14px}
 .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.acts button,.acts .btn{padding:4px 10px;font-size:13px}
 .amt{font-weight:700;white-space:nowrap}
-#view{position:fixed;inset:0;background:rgba(0,0,0,.8);display:none;align-items:center;justify-content:center;padding:16px;z-index:5}
+.thumbs{display:flex;flex-wrap:wrap;gap:6px;width:118px}
+#view,#dlg{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:16px;z-index:5}
+#view{background:rgba(0,0,0,.8)}#dlg{background:rgba(0,0,0,.6);z-index:6}
 #view img{max-width:100%;max-height:100%;border-radius:8px}
-#dlg{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;padding:16px;z-index:6}
 </style></head><body><main>
 <h1 id="title">Expenses Report</h1>
-<p class="sub">Scan each food ticket, attach its invoice, then export the PDF for approval.</p>
+<p class="sub">Several reports can be open at once. Pick the one you are working on.</p>
 
-<section class="card"><h2>Report details</h2><div class="grid">
+<section class="card"><h2>My reports</h2>
+<select id="sel"></select>
+<div class="acts" style="margin-top:10px"><button class="pri" id="newr">+ New report</button><button id="delr">Delete this report</button></div></section>
+
+<section class="card"><h2>Employee details</h2><div class="grid">
 <div><label>Employee name</label><input id="h-name"></div>
 <div><label>User ID (e.g. SR3)</label><input id="h-id"></div>
-<div><label>Period</label><input id="h-period" type="month"></div>
 <div><label>Approver</label><input id="h-approver"></div>
-<div><label>Currency</label><input id="h-cur" maxlength="4"></div><div><label>Report no.</label><input id="h-seq" type="number" min="1" step="1" inputmode="numeric"></div></div><div style="margin-top:10px"><label>Reason for the expenses report</label><input id="h-reason" placeholder="e.g. On-site support for client X, 12-16 Nov"></div></section>
+<div><label>Currency</label><input id="h-cur" maxlength="4"></div>
+<div><label>Next report no.</label><input id="h-seq" type="number" min="1" step="1" inputmode="numeric"></div></div></section>
+
+<section class="card"><h2>This report</h2><div class="grid">
+<div><label>Period</label><input id="h-period" type="month"></div></div>
+<div style="margin-top:10px"><label>Reason for the expenses report</label><input id="h-reason" placeholder="e.g. On-site support for client X, 12-16 Nov"></div></section>
 
 <section class="card"><h2>New expense</h2>
-<div class="drop"><label class="btn pri" style="margin:0;color:var(--accink)">📷 Scan ticket<input id="f-ticket" type="file" accept="image/*" capture="environment" hidden></label><label class="btn" style="margin:0">📎 Upload ticket (photo/PDF)<input id="f-ticket2" type="file" accept="image/*,application/pdf" hidden></label>
-<img id="f-prev" class="thumb" style="display:none" alt="Ticket preview"><span id="f-hint" class="sub" style="margin:0">Take a photo of the ticket</span></div>
+<div class="drop"><label class="btn pri" style="margin:0;color:var(--accink)">📷 Scan ticket<input id="f-ticket" type="file" accept="image/*" capture="environment" hidden></label><label class="btn" style="margin:0">🖼 Photos from gallery<input id="f-ticket2" type="file" accept="image/*" multiple hidden></label><label class="btn" style="margin:0">📄 PDF tickets<input id="f-ticket3" type="file" multiple hidden></label>
+</div><div id="f-prev" class="drop" style="margin-top:8px"></div><div id="f-hint" class="sub" style="margin:6px 0 0">Add one or more ticket files</div>
 <div class="grid" style="margin-top:12px">
 <div><label>Date</label><input id="f-date" type="date"></div>
-<div><label>Description</label><input id="f-merch" placeholder="e.g. Lunch during site visit"></div>
+<div><label>Description</label><input id="f-desc" placeholder="e.g. Lunch during site visit"></div>
 <div><label>Amount</label><input id="f-amt" type="number" step="0.01" min="0" inputmode="decimal"></div>
 <div><label>Meal</label><select id="f-meal"><option>Breakfast</option><option selected>Lunch</option><option>Dinner</option><option>Snack</option></select></div></div>
-<div class="drop" style="margin-top:12px"><label class="btn" style="margin:0">🧾 Attach invoice (optional now)<input id="f-inv" type="file" accept="image/*,application/pdf" hidden></label><span id="f-invname" class="sub" style="margin:0"></span></div>
+<div class="drop" style="margin-top:12px"><label class="btn" style="margin:0">🧾 Attach invoice files (PDF + XML)<input id="f-inv" type="file" multiple hidden></label><span id="f-invname" class="sub" style="margin:0"></span></div>
 <div style="margin-top:12px"><button class="pri" id="add">Add expense</button> <span id="f-err" class="bad"></span></div></section>
 
 <section class="card"><h2>Expenses vs. documents</h2>
-<div class="sum"><div><b id="s-n">0</b>expenses</div><div><b id="s-t">0</b>tickets</div><div><b id="s-i">0</b>invoices</div><div><b id="s-tot">0.00</b>total</div></div>
+<div class="sum"><div><b id="s-n">0</b>expenses</div><div><b id="s-t">0</b>ticket files</div><div><b id="s-i">0</b>invoices</div><div><b id="s-tot">0.00</b>total</div></div>
 <div id="alert"></div><div id="list"></div>
-<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="pri" id="export">Export PDF for approval</button><button id="zip">Download tickets &amp; invoices (ZIP)</button><button id="clear">Start new report</button></div>
+<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="pri" id="export">Export PDF for approval</button><button id="zip">Download tickets &amp; invoices (ZIP)</button></div>
 <div id="x-hint" class="warn" style="margin-top:8px;font-size:14px"></div><div id="x-msg" class="sub" style="margin-top:8px"></div></section>
 </main><div id="view"><img alt=""></div>
 <div id="dlg"><div class="card" style="max-width:360px;margin:0"><p id="dlg-t" style="margin-top:0"></p><div style="display:flex;gap:8px;justify-content:flex-end"><button id="dlg-no">Cancel</button><button id="dlg-ok" class="pri"></button></div></div></div>
@@ -72,78 +80,107 @@ button:disabled{opacity:.45;cursor:not-allowed}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" crossorigin="anonymous"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" crossorigin="anonymous"></script>
 <script>
-const $=id=>document.getElementById(id), KEY='expense-report-v1';
+const $=id=>document.getElementById(id),KEY='expense-report-v2',OLD='expense-report-v1';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let S={hdr:{name:'',id:'',period:new Date().toISOString().slice(0,7),approver:'',cur:'USD'},items:[]};
-try{const r=localStorage.getItem(KEY);if(r)S=JSON.parse(r)}catch(e){}
-S.hdr.reason=S.hdr.reason||'';S.seq=S.seq||1;
-let DB=null;
+const mon=()=>new Date().toISOString().slice(0,7),pad=(n,l=3)=>String(n).padStart(l,'0');
+let S=null,ITEMS={},DB=null,LEG=null,tks=[],invs=[];
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S){S={p:{name:'',id:'',approver:'',cur:'USD'},seq:1,cur:null,reports:[]};
+ try{const o=JSON.parse(localStorage.getItem(OLD));if(o&&o.hdr){const h=o.hdr,r={id:'r'+Date.now(),no:o.seq||1,period:h.period||mon(),reason:h.reason||''};S.p={name:h.name||'',id:h.id||'',approver:h.approver||'',cur:h.cur||'USD'};S.reports.push(r);S.cur=r.id;S.seq=r.no+1;ITEMS[r.id]=o.items||[];LEG=r.id}}catch(e){}}
+const R=()=>S.reports.find(r=>r.id===S.cur),IT=()=>ITEMS[S.cur]||(ITEMS[S.cur]=[]);
+const pre=()=>((S.p.id||'').replace(/[^A-Za-z0-9]/g,'').toUpperCase())||'XX';
+const rno=r=>pre()+'-'+pad(r.no),rname=r=>'Expenses Report '+rno(r);
+function newReport(){while(S.reports.some(r=>r.no===S.seq))S.seq++;const r={id:'r'+Date.now(),no:S.seq,period:mon(),reason:''};S.seq++;S.reports.push(r);S.cur=r.id;ITEMS[r.id]=[];saveMeta()}
+if(!S.reports.length)newReport();if(!R())S.cur=S.reports[0].id;
+/* storage: small data in localStorage, tickets/invoices in IndexedDB */
 function idb(){return new Promise(r=>{try{const q=indexedDB.open('exp-rep',1);q.onupgradeneeded=()=>q.result.createObjectStore('s');q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch(e){r(null)}})}
-function save(){const{items,...rest}=S;try{localStorage.setItem(KEY,JSON.stringify(DB?rest:S))}catch(e){$('x-msg').textContent='Storage is full: export this report and start a new one.'}try{if(DB)DB.transaction('s','readwrite').objectStore('s').put(S.items,'items')}catch(e){}}
-idb().then(db=>{DB=db;if(!db)return;const g=db.transaction('s').objectStore('s').get('items');g.onsuccess=()=>{if(g.result&&g.result.length)S.items=g.result;else if(S.items.length)save();render()}});
-let tk=null,inv=null;
+const rq=(m,mode,...a)=>new Promise(r=>{try{const q=DB.transaction('s',mode).objectStore('s')[m](...a);q.onsuccess=()=>r(q.result);q.onerror=()=>r()}catch(e){r()}});
+async function getI(k){if(DB)return rq('get','readonly',k);try{return JSON.parse(localStorage.getItem('i:'+k))}catch(e){}}
+function putI(k,v){if(DB)return rq('put','readwrite',v,k);try{localStorage.setItem('i:'+k,JSON.stringify(v))}catch(e){$('x-msg').textContent='Storage is full: export a report and delete it.'}}
+function delI(k){if(DB)return rq('delete','readwrite',k);try{localStorage.removeItem('i:'+k)}catch(e){}}
+function saveMeta(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function save(){const r=R();if(r)r.exp=false;saveMeta();putI('items:'+S.cur,IT())}
+/* files */
 function img(file){return new Promise((res,rej)=>{const fr=new FileReader();fr.onerror=rej;fr.onload=()=>{const im=new Image();im.onerror=rej;im.onload=()=>{const m=1100,k=Math.min(1,m/Math.max(im.width,im.height)),w=Math.round(im.width*k),h=Math.round(im.height*k),c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(im,0,0,w,h);res({d:c.toDataURL('image/jpeg',.6),w,h})};im.src=fr.result};fr.readAsDataURL(file)})}
 const fdata=f=>new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.onerror=rej;fr.readAsDataURL(f)});
 const PDFTHUMB='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="56" height="72"><rect width="56" height="72" fill="#ccc"/><text x="28" y="42" font-size="14" text-anchor="middle" fill="#444">PDF</text></svg>');
-async function readInv(file){if(file.type.startsWith('image/')){const o=await img(file);return{name:file.name,...o}}return{name:file.name,pdf:true,b:await fdata(file)}}
-const pre=()=>((S.hdr.id||'').replace(/[^A-Za-z0-9]/g,'').toUpperCase())||'XX';
-const rno=()=>pre()+'-'+String(S.seq).padStart(3,'0');
-const rname=()=>'Expenses Report '+rno();
-function refTitle(){$('title').textContent=rname();document.title=rname()}
-function gate(){const it=S.items,miss=!it.length,h=S.hdr,need=[];if(!h.id.trim())need.push('user ID');if(!h.reason.trim())need.push('reason');$('export').disabled=miss||need.length>0;$('zip').disabled=miss;$('x-hint').textContent=need.length?'Also required before export: '+need.join(' and ')+'.':''}
-['h-name:name','h-id:id','h-period:period','h-approver:approver','h-cur:cur','h-reason:reason'].forEach(p=>{const[i,k]=p.split(':');$(i).value=S.hdr[k]||'';$(i).oninput=()=>{S.hdr[k]=$(i).value;save();refTitle();gate()}});
-$('h-seq').value=S.seq;$('h-seq').oninput=()=>{S.seq=Math.max(1,parseInt($('h-seq').value)||1);save();refTitle()};
-refTitle();
-$('f-date').value=new Date().toISOString().slice(0,10);
-const gotT=async e=>{const f=e.target.files[0];if(!f)return;try{tk=await readInv(f);$('f-prev').src=tk.d||PDFTHUMB;$('f-prev').style.display='';$('f-hint').textContent='Ticket captured'}catch{$('f-err').textContent='Could not read that file'}};
-$('f-ticket').onchange=gotT;$('f-ticket2').onchange=gotT;
-$('f-inv').onchange=async e=>{const f=e.target.files[0];if(!f)return;inv=await readInv(f);$('f-invname').textContent=inv.name};
-$('add').onclick=()=>{const m=$('f-merch').value.trim(),a=parseFloat($('f-amt').value),d=$('f-date').value;
- if(!tk)return $('f-err').textContent='Scan the ticket first.';
- if(!m||!(a>=0)||!d)return $('f-err').textContent='Date, description and amount are required.';
- $('f-err').textContent='';S.items.push({id:Date.now(),date:d,description:m,amt:a,meal:$('f-meal').value,ticket:tk,inv});S.items.sort((x,y)=>x.date.localeCompare(y.date)||x.id-y.id);save();
- tk=inv=null;$('f-prev').style.display='none';$('f-hint').textContent='Take a photo of the ticket';$('f-merch').value='';$('f-amt').value='';$('f-invname').textContent='';$('f-ticket').value='';$('f-ticket2').value='';$('f-inv').value='';render()};
+const hasPdf=i=>i.invs.some(f=>f.pdf||f.d),hasXml=i=>i.invs.some(f=>f.xml);
+async function readInv(file,xml){const isX=/\.xml$/i.test(file.name)||/xml/.test(file.type),isP=file.type==='application/pdf'||/\.pdf$/i.test(file.name),isI=file.type.startsWith('image/');
+ if(!isI&&!isP&&!(xml&&isX))throw new Error('type');
+ if(isI){const o=await img(file);return{name:file.name,...o}}
+ return{name:file.name,pdf:isP,xml:isX,b:await fdata(file)}}
 function ask(msg,label,fn){$('dlg-t').textContent=msg;$('dlg-ok').textContent=label;$('dlg').style.display='flex';$('dlg-ok').onclick=()=>{$('dlg').style.display='none';fn()};$('dlg-no').onclick=()=>{$('dlg').style.display='none'}}
 function open(src){$('view').firstElementChild.src=src;$('view').style.display='flex'}
 $('view').onclick=()=>{$('view').style.display='none'};
+/* header bindings */
+function refTitle(){const t=rname(R());$('title').textContent=t;document.title=t}
+function renderSel(){const o=[...S.reports].sort((a,b)=>a.no-b.no);$('sel').innerHTML=o.map(r=>`<option value="${esc(r.id)}"${r.id===S.cur?' selected':''}>${esc(rname(r))} · ${esc(r.period)} · ${(ITEMS[r.id]||[]).length} exp.${r.exp?' · exported':''}</option>`).join('')}
+function fillRep(){$('h-period').value=R().period||'';$('h-reason').value=R().reason||''}
+function gate(){const it=IT(),r=R(),need=[];if(!S.p.id.trim())need.push('user ID');if(!(r.reason||'').trim())need.push('reason');$('export').disabled=!it.length||need.length>0;$('zip').disabled=!it.length;$('x-hint').textContent=need.length?'Also required before export: '+need.join(' and ')+'.':''}
+[['h-name','name'],['h-id','id'],['h-approver','approver'],['h-cur','cur']].forEach(([i,k])=>{$(i).value=S.p[k]||'';$(i).oninput=()=>{S.p[k]=$(i).value;saveMeta();refTitle();renderSel();gate()}});
+[['h-period','period'],['h-reason','reason']].forEach(([i,k])=>{$(i).oninput=()=>{R()[k]=$(i).value;R().exp=false;saveMeta();renderSel();gate()}});
+$('h-seq').value=S.seq;$('h-seq').oninput=()=>{S.seq=Math.max(1,parseInt($('h-seq').value)||1);saveMeta()};
+function resetForm(){tks=[];invs=[];drawPrev();drawInv();$('f-desc').value='';$('f-amt').value='';['f-ticket','f-ticket2','f-ticket3','f-inv'].forEach(i=>$(i).value='');$('f-err').textContent=''}
+$('sel').onchange=()=>{S.cur=$('sel').value;saveMeta();resetForm();fillRep();$('x-msg').textContent='';render()};
+$('newr').onclick=()=>{newReport();$('h-seq').value=S.seq;resetForm();fillRep();$('x-msg').textContent='';render()};
+$('delr').onclick=()=>{const r=R(),n=IT().length;ask(`Delete ${rname(r)} with its ${n} expense(s) and all their ticket and invoice files? This cannot be undone. Export the PDF and ZIP first if you still need them.`,'Delete report',()=>{S.reports=S.reports.filter(x=>x.id!==r.id);delete ITEMS[r.id];delI('items:'+r.id);if(!S.reports.length)newReport();else S.cur=[...S.reports].sort((a,b)=>a.no-b.no)[0].id;saveMeta();$('h-seq').value=S.seq;resetForm();fillRep();render()})};
+/* expense form */
+$('f-date').value=new Date().toISOString().slice(0,10);
+function drawPrev(){const P=$('f-prev');P.innerHTML=tks.map((t,k)=>`<span style="position:relative"><img class="thumb" src="${t.d||PDFTHUMB}" alt="Ticket file ${k+1}" data-pv="${k}"><button data-px="${k}" aria-label="Remove file" style="position:absolute;top:-7px;right:-7px;padding:0 6px;border-radius:99px;font-size:12px">✕</button></span>`).join('');$('f-hint').textContent=tks.length?tks.length+' ticket file(s) added. Add more if the expense has several tickets or vouchers.':'Add one or more ticket files (photos or PDFs)';
+ P.querySelectorAll('[data-px]').forEach(b=>b.onclick=()=>{tks.splice(+b.dataset.px,1);drawPrev()});P.querySelectorAll('[data-pv]').forEach(m=>m.onclick=()=>{const t=tks[+m.dataset.pv];if(t.d)open(t.d)})}
+const gotT=async e=>{const fs=[...e.target.files];e.target.value='';let bad=0;for(const f of fs){try{tks.push(await readInv(f))}catch{bad++}}drawPrev();$('f-err').textContent=bad?'Some files were skipped: choose PDFs or photos.':''};
+$('f-ticket').onchange=gotT;$('f-ticket2').onchange=gotT;$('f-ticket3').onchange=gotT;
+function drawInv(){const P=$('f-invname');P.innerHTML=invs.map((f,k)=>`<span class="tag ok" style="margin-right:4px">${esc(f.name)} <a data-ix="${k}" style="cursor:pointer">✕</a></span>`).join('');P.querySelectorAll('[data-ix]').forEach(b=>b.onclick=()=>{invs.splice(+b.dataset.ix,1);drawInv()})}
+$('f-inv').onchange=async e=>{const fs=[...e.target.files];e.target.value='';let bad=0;for(const f of fs){try{invs.push(await readInv(f,true))}catch{bad++}}drawInv();$('f-err').textContent=bad?'Some files were skipped: choose PDF, XML or photo.':''};
+$('add').onclick=()=>{const m=$('f-desc').value.trim(),a=parseFloat($('f-amt').value),d=$('f-date').value;
+ if(!tks.length)return $('f-err').textContent='Add at least one ticket file first.';
+ if(!m||!(a>=0)||!d)return $('f-err').textContent='Date, description and amount are required.';
+ const it=IT();it.push({id:Date.now(),date:d,description:m,amt:a,meal:$('f-meal').value,tickets:tks,invs});it.sort((x,y)=>x.date.localeCompare(y.date)||x.id-y.id);save();resetForm();render()};
 function render(){
- const it=S.items,t=it.filter(i=>i.ticket).length,n=it.filter(i=>i.inv).length,tot=it.reduce((s,i)=>s+i.amt,0);
+ const it=IT();it.forEach(i=>{if(!i.tickets){i.tickets=i.ticket?[i.ticket]:[];delete i.ticket}if(!i.invs){i.invs=i.inv?[i.inv]:[];delete i.inv}});const t=it.reduce((a,i)=>a+i.tickets.length,0),n=it.filter(i=>i.invs.length).length,tot=it.reduce((s,i)=>s+i.amt,0);
  $('s-n').textContent=it.length;$('s-t').textContent=t;$('s-i').textContent=n;$('s-tot').textContent=tot.toFixed(2);
- const miss=it.filter(i=>!i.inv||!i.ticket);
- $('alert').innerHTML=miss.length?`<div class="msg">${miss.length} expense(s) have no invoice yet (#${miss.map(i=>it.indexOf(i)+1).join(', #')}). You can still export the PDF; these will be marked "No invoice".</div>`:'';
- gate();
- $('list').innerHTML=it.length?it.map((i,k)=>`<div class="row"><span class="num">#${k+1}</span>
- <img class="thumb" data-v="${i.id}" src="${i.ticket.d||PDFTHUMB}" alt="Ticket ${k+1}">
+ const miss=it.filter(i=>!i.invs.length),part=it.filter(i=>i.invs.length&&!(hasPdf(i)&&hasXml(i)));
+ $('alert').innerHTML=(miss.length?`<div class="msg">${miss.length} expense(s) have no invoice (#${miss.map(i=>pad(it.indexOf(i)+1,2)).join(', #')}). You can still export the PDF; these will be marked "No invoice".</div>`:'')+(part.length?`<div class="msg">${part.length} expense(s) have an incomplete invoice (PDF and XML expected): #${part.map(i=>pad(it.indexOf(i)+1,2)).join(', #')}.</div>`:'');
+ refTitle();renderSel();gate();
+ $('list').innerHTML=it.length?it.map((i,k)=>`<div class="row"><span class="num">#${pad(k+1,2)}</span>
+ <div class="thumbs">${i.tickets.map((t,j)=>`<span style="position:relative"><img class="thumb" data-v="${i.id}:${j}" src="${t.d||PDFTHUMB}" alt="Ticket ${k+1}-${j+1}">${i.tickets.length>1?`<button data-rt="${i.id}:${j}" aria-label="Remove file" style="position:absolute;top:-7px;right:-7px;padding:0 6px;border-radius:99px;font-size:12px">✕</button>`:''}</span>`).join('')}</div>
  <div class="grow"><div><b>${esc(i.description||i.merchant)}</b> · ${esc(i.meal)}</div><div class="sub" style="margin:0">${esc(i.date)}</div>
- <div class="acts"><span class="tag ok">Ticket ✓</span>${i.inv?`<span class="tag ok">Invoice ✓ ${esc(i.inv.name)}</span>`:'<span class="tag warn">No invoice</span>'}</div>
- <div class="acts"><label class="btn">${i.inv?'Replace':'Attach'} invoice<input type="file" accept="image/*,application/pdf" hidden data-a="${i.id}"></label>${i.inv&&i.inv.d?`<button data-vi="${i.id}">View invoice</button>`:''}<button data-del="${i.id}">Delete</button></div></div>
- <div class="amt">${i.amt.toFixed(2)}</div></div>`).join(''):'<p class="sub">No expenses yet. Scan your first ticket above.</p>';
- $('list').querySelectorAll('[data-v]').forEach(e=>e.onclick=()=>{const t=it.find(x=>x.id==e.dataset.v).ticket;if(t.d)open(t.d)});
- $('list').querySelectorAll('[data-vi]').forEach(e=>e.onclick=()=>open(it.find(x=>x.id==e.dataset.vi).inv.d));
- $('list').querySelectorAll('[data-a]').forEach(e=>e.onchange=async()=>{const f=e.files[0];if(!f)return;it.find(x=>x.id==e.dataset.a).inv=await readInv(f);save();render()});
- $('list').querySelectorAll('[data-del]').forEach(e=>e.onclick=()=>{const k=it.findIndex(x=>x.id==e.dataset.del),x=it[k];ask(`Delete expense #${String(k+1).padStart(2,'0')} "${x.description||x.merchant}" (${x.amt.toFixed(2)})? Its ticket and invoice files will be deleted too, and the remaining expenses will be renumbered. This cannot be undone.`,'Delete',()=>{S.items=S.items.filter(y=>y.id!=x.id);save();render()})})}
-$('clear').onclick=()=>ask('Start a new report? All current expenses and their files will be removed, and the next report number will be '+pre()+'-'+String(S.seq+1).padStart(3,'0')+'. Export the PDF and ZIP first.','Start new report',()=>{S.items=[];S.seq++;S.hdr.reason='';$('h-reason').value='';$('h-seq').value=S.seq;$('x-msg').textContent='';save();refTitle();render()});
+ <div class="acts"><span class="tag ok">Tickets ✓ ${i.tickets.length}</span>${i.invs.length?`<span class="tag ${hasPdf(i)?'ok':'warn'}">Invoice PDF ${hasPdf(i)?'✓':'missing'}</span><span class="tag ${hasXml(i)?'ok':'warn'}">XML ${hasXml(i)?'✓':'missing'}</span>`:'<span class="tag warn">No invoice</span>'}</div>${i.invs.length?`<div class="acts">${i.invs.map((f,j)=>`<span class="tag ok">${f.d?`<a data-vi="${i.id}:${j}" style="cursor:pointer;text-decoration:underline">${esc(f.name)}</a>`:esc(f.name)} <a data-ri="${i.id}:${j}" style="cursor:pointer">✕</a></span>`).join('')}</div>`:''}
+ <div class="acts"><label class="btn">+ Ticket files<input type="file" multiple hidden data-at="${i.id}"></label><label class="btn">+ Invoice files (PDF + XML)<input type="file" multiple hidden data-a="${i.id}"></label><button data-del="${i.id}">Delete</button></div></div>
+ <div class="amt">${i.amt.toFixed(2)}</div></div>`).join(''):'<p class="sub">No expenses in this report yet. Scan your first ticket above.</p>';
+ const L=$('list');
+ L.querySelectorAll('[data-v]').forEach(e=>e.onclick=()=>{const[id,j]=e.dataset.v.split(':'),t=it.find(x=>x.id==id).tickets[+j];if(t.d)open(t.d)});
+ L.querySelectorAll('[data-rt]').forEach(e=>e.onclick=()=>{const[id,j]=e.dataset.rt.split(':'),x=it.find(y=>y.id==id);ask(`Remove this ticket file from expense #${pad(it.indexOf(x)+1,2)}? It will be deleted. This cannot be undone.`,'Remove file',()=>{x.tickets.splice(+j,1);save();render()})});
+ L.querySelectorAll('[data-at]').forEach(e=>e.onchange=async()=>{const x=it.find(y=>y.id==e.dataset.at);let bad=0;for(const f of [...e.files]){try{x.tickets.push(await readInv(f))}catch{bad++}}save();render();if(bad)$('x-msg').textContent='Some files were skipped: choose PDFs or photos.'});
+ L.querySelectorAll('[data-vi]').forEach(e=>e.onclick=()=>{const[id,j]=e.dataset.vi.split(':');open(it.find(x=>x.id==id).invs[+j].d)});
+ L.querySelectorAll('[data-a]').forEach(e=>e.onchange=async()=>{const x=it.find(y=>y.id==e.dataset.a);let bad=0;for(const f of [...e.files]){try{x.invs.push(await readInv(f,true))}catch{bad++}}save();render();if(bad)$('x-msg').textContent='Some files were skipped: choose PDF, XML or photo.'});
+ L.querySelectorAll('[data-ri]').forEach(e=>e.onclick=()=>{const[id,j]=e.dataset.ri.split(':'),x=it.find(y=>y.id==id);ask(`Remove invoice file "${x.invs[+j].name}" from expense #${pad(it.indexOf(x)+1,2)}?`,'Remove file',()=>{x.invs.splice(+j,1);save();render()})});
+ L.querySelectorAll('[data-del]').forEach(e=>e.onclick=()=>{const k=it.findIndex(x=>x.id==e.dataset.del),x=it[k];ask(`Delete expense #${pad(k+1,2)} "${x.description||x.merchant}" (${x.amt.toFixed(2)})? Its ticket and invoice files will be deleted too, and the remaining expenses will be renumbered. This cannot be undone.`,'Delete',()=>{ITEMS[S.cur]=IT().filter(y=>y.id!==x.id);save();render()})})}
+/* downloads */
 async function dl(blob,fn){try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);$('x-msg').textContent='Saved to your downloads: '+fn}catch(e){$('x-msg').textContent='Could not create the file.'}}
-$('zip').onclick=async()=>{if(!window.JSZip)return $('x-msg').textContent='ZIP library did not load.';
- const z=new JSZip(),f=z.folder(rname()),clean=s=>s.replace(/[\\/:*?"<>|]/g,'_');
- S.items.forEach((i,k)=>{const n=String(k+1).padStart(2,'0'),day=new Date(i.date+'T12:00:00').toLocaleDateString('en-US',{weekday:'long'}),
-  put=(o,nm,ext)=>{const s=o.pdf?o.b:o.d;if(s)f.file(clean(nm)+'.'+ext,s.split(',')[1],{base64:true})};
-  put(i.ticket,`${n}-${day} meal ticket`,i.ticket.pdf?'pdf':'jpg');
-  if(i.inv)put(i.inv,`${n}-${i.inv.name.replace(/\.[^.]+$/,'')}`,i.inv.pdf?'pdf':'jpg')});
- dl(await z.generateAsync({type:'blob'}),rname()+'.zip')};
-function fit(d,im,x,y,mw,mh){const k=Math.min(mw/im.w,mh/im.h),w=im.w*k,h=im.h*k;d.addImage(im.d,'JPEG',x,y,w,h)}
-$('export').onclick=async()=>{
- const {jsPDF}=window.jspdf,d=new jsPDF({unit:'mm',format:'a4'}),H=S.hdr,it=S.items,c=H.cur||'';let y=18;
- d.setFontSize(18);d.text(rname(),14,y);y+=9;d.setFontSize(10);
- [['Report no.',rno()],['Employee',H.name],['User ID',H.id],['Period',H.period],['Approver',H.approver]].forEach(r=>{d.text(r[0]+': '+(r[1]||'-'),14,y);y+=5.5});const rl=d.splitTextToSize('Reason: '+H.reason,182);d.text(rl,14,y);y+=5.5*rl.length+3;
+$('zip').onclick=async()=>{if(!window.JSZip)return $('x-msg').textContent='ZIP library did not load. Check your connection.';
+ const r=R(),z=new JSZip(),f=z.folder(rname(r)),clean=s=>s.replace(/[\\/:*?"<>|]/g,'_');
+ IT().forEach((i,k)=>{const n=pad(k+1,2),day=new Date(i.date+'T12:00:00').toLocaleDateString('en-US',{weekday:'long'}),
+  put=(o,nm,ext)=>{const s=o.b||o.d;if(s)f.file(clean(nm)+'.'+ext,s.split(',')[1],{base64:true})};
+  const T=i.tickets||[];T.forEach((t,j)=>put(t,`${n}-${day} meal ticket`+(T.length>1?' '+(j+1):''),t.pdf?'pdf':'jpg'));
+  (i.invs||[]).forEach(f=>put(f,`${n}-${f.name.replace(/\.[^.]+$/,'')}`,f.xml?'xml':f.pdf?'pdf':'jpg'))});
+ dl(await z.generateAsync({type:'blob'}),rname(r)+'.zip')};
+$('export').onclick=()=>{
+ if(!window.jspdf)return $('x-msg').textContent='PDF library did not load. Check your connection.';
+ const {jsPDF}=window.jspdf,d=new jsPDF({unit:'mm',format:'a4'}),r=R(),H=S.p,it=IT(),c=H.cur||'';let y=18;
+ d.setFontSize(18);d.text(rname(r),14,y);y+=9;d.setFontSize(10);
+ [['Report no.',rno(r)],['Employee',H.name],['User ID',H.id],['Period',r.period],['Approver',H.approver]].forEach(x=>{d.text(x[0]+': '+(x[1]||'-'),14,y);y+=5.5});
+ const rl=d.splitTextToSize('Reason: '+r.reason,182);d.text(rl,14,y);y+=5.5*rl.length+3;
  const row=(a,b,cc,e,f,bold)=>{d.setFont(undefined,bold?'bold':'normal');d.text(a,14,y);d.text(b,26,y);d.text(cc.slice(0,36),50,y);d.text(e,112,y);d.text(f,158,y,{align:'right'});d.text('Invoice',166,y);y+=6};
  d.setFontSize(9);row('#','Date','Description','Meal','Amount','',true);d.line(14,y-4,196,y-4);
- it.forEach((i,k)=>{if(y>270){d.addPage();y=18}d.setFont(undefined,'normal');d.text(String(k+1).padStart(2,'0'),14,y);d.text(i.date,26,y);d.text((i.description||i.merchant||'').slice(0,36),50,y);d.text(i.meal,112,y);d.text(i.amt.toFixed(2),158,y,{align:'right'});d.text(i.inv?'Yes':'No invoice',166,y);y+=6});
+ it.forEach((i,k)=>{if(y>270){d.addPage();y=18}d.setFont(undefined,'normal');d.text(pad(k+1,2),14,y);d.text(i.date,26,y);d.text((i.description||i.merchant||'').slice(0,36),50,y);d.text(i.meal,112,y);d.text(i.amt.toFixed(2),158,y,{align:'right'});d.text(!i.invs.length?'No invoice':hasPdf(i)&&hasXml(i)?'PDF+XML':hasXml(i)?'XML only':'PDF only',166,y);y+=6});
  d.setFont(undefined,'bold');d.line(14,y-3,196,y-3);d.text('TOTAL '+c,106,y+2);d.text(it.reduce((s,i)=>s+i.amt,0).toFixed(2),158,y+2,{align:'right'});y+=24;
  if(y>260){d.addPage();y=30}
  d.setFont(undefined,'normal');d.line(14,y,84,y);d.line(120,y,190,y);d.text('Employee signature',14,y+5);d.text('Approved by: '+(H.approver||''),120,y+5);d.text('Date: ____ / ____ / ______',120,y+11);
- const blob=d.output('blob'),fn=rname()+'.pdf';
- dl(blob,fn)};
-render();
+ dl(d.output('blob'),rname(r)+'.pdf');r.exp=true;saveMeta();renderSel()};
+/* start */
+fillRep();drawPrev();drawInv();render();
+(async()=>{DB=await idb();await Promise.all(S.reports.map(async r=>{let v=await getI('items:'+r.id);if(!v&&r.id===LEG)v=await getI('items');if(v)ITEMS[r.id]=v;else if(!ITEMS[r.id])ITEMS[r.id]=[]}));
+ if(LEG){saveMeta();S.reports.forEach(r=>putI('items:'+r.id,ITEMS[r.id]))}render()})();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script></body></html>
