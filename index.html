@@ -10,32 +10,50 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="icon" href="icon-192.png">
 <style>
-:root{--bg:#f6f5f1;--card:#fff;--ink:#1d1d1b;--mut:#6b6a63;--line:#e3e1d8;--acc:#0f6b57;--accink:#fff;--bad:#b3341f;--ok:#1b7a4b;--warn:#a46a00;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root{--bg:#f6f5f1;--card:#fff;--ink:#1d1d1b;--mut:#6b6a63;--line:#e3e1d8;--acc:#0f6b57;--accink:#fff;--bad:#b3341f;--ok:#1b7a4b;--warn:#a46a00;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);-webkit-text-size-adjust:100%}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161715;--card:#202220;--ink:#eeeee8;--mut:#9a998f;--line:#34362f;--acc:#3fb596;--accink:#08201a;--bad:#ef7a66;--ok:#5fd093;--warn:#e0a63c;color-scheme:dark}}
-*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-main{max-width:780px;margin:0 auto;padding:16px}
-h1{font-size:22px;margin:4px 0 2px}h2{font-size:16px;margin:0 0 10px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:hidden}
+main{max-width:980px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-right)) 40px max(16px,env(safe-area-inset-left))}
+h1{font-size:clamp(21px,4.5vw,30px);margin:4px 0 2px;line-height:1.2}h2{font-size:17px;margin:0 0 12px}
 .sub{color:var(--mut);margin:0 0 14px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
-label{display:block;font-size:12px;color:var(--mut);margin-bottom:3px}
-input,select{width:100%;padding:9px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit}
-button,.btn{display:inline-block;padding:9px 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;cursor:pointer;text-align:center}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px;min-width:0}
+.two{display:grid;grid-template-columns:1fr;gap:0}
+@media (min-width:820px){.two{grid-template-columns:1fr 1fr;gap:14px}}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:12px}
+label{display:block;font-size:13px;color:var(--mut);margin-bottom:4px}
+input,select{width:100%;min-width:0;max-width:100%;min-height:46px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit;font-size:16px}
+input[type=date],input[type=month]{-webkit-appearance:none;appearance:none;display:block;text-align:left}
+input::-webkit-date-and-time-value{text-align:left}
+button,.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:10px 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:16px;cursor:pointer;text-align:center;touch-action:manipulation}
 .pri{background:var(--acc);color:var(--accink);border-color:var(--acc);font-weight:600}
 button:disabled{opacity:.45;cursor:not-allowed}
 .drop{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.thumb{width:56px;height:72px;object-fit:cover;border-radius:6px;border:1px solid var(--line);cursor:pointer}
-.row{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.drop>.btn{flex:1 1 160px}
+.thumb{width:56px;height:72px;object-fit:cover;border-radius:8px;border:1px solid var(--line);cursor:pointer;display:block}
+.x{position:absolute;top:-8px;right:-8px;width:28px;min-height:0;height:28px;padding:0;border-radius:99px;font-size:13px;line-height:1}
+.row{display:flex;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
 .row:first-child{border-top:0}.grow{flex:1;min-width:0}
-.num{font-weight:700;color:var(--acc);min-width:26px}
-.tag{font-size:12px;padding:2px 8px;border-radius:99px;border:1px solid currentColor;white-space:nowrap}
+.num{font-weight:700;color:var(--acc);min-width:30px}
+.tag,.chip{font-size:13px;padding:3px 10px;border-radius:99px;border:1px solid currentColor;max-width:100%}
+.tag{white-space:nowrap}
+.chips,.acts{display:flex;flex-wrap:wrap;gap:6px}
+.chips{flex-basis:100%;min-width:0}
+.chip{display:inline-flex;align-items:center;gap:6px;color:var(--ok)}
+.chip .cn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.chip a{cursor:pointer;padding:4px 6px;margin:-4px -6px -4px 0;font-size:15px}
 .ok{color:var(--ok)}.bad{color:var(--bad)}.warn{color:var(--warn)}
-.sum{display:flex;gap:18px;flex-wrap:wrap;margin-bottom:8px}.sum b{font-size:20px;display:block}
-.msg{padding:10px;border-radius:8px;border:1px solid var(--warn);color:var(--warn);margin-bottom:10px;font-size:14px}
-.acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.acts button,.acts .btn{padding:4px 10px;font-size:13px}
+.sum{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:10px}.sum b{font-size:22px;display:block}
+.msg{padding:10px 12px;border-radius:10px;border:1px solid var(--warn);color:var(--warn);margin-bottom:10px;font-size:14px}
+.acts{margin-top:8px}.acts button,.acts .btn{min-height:40px;padding:6px 12px;font-size:14px}
 .amt{font-weight:700;white-space:nowrap}
-.thumbs{display:flex;flex-wrap:wrap;gap:6px;width:118px}
+.thumbs{display:flex;flex-wrap:wrap;gap:8px;width:124px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}.bar button{flex:1 1 220px}
+@media (max-width:560px){
+ .card{padding:14px}.sum{grid-template-columns:1fr 1fr}
+ .row{display:grid;grid-template-columns:auto 1fr auto;gap:8px 10px;align-items:start}
+ .num{order:1}.grow{order:2}.amt{order:3}.thumbs{order:4;grid-column:1/-1;width:auto}
+}
 #view,#dlg{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:16px;z-index:5}
 #view{background:rgba(0,0,0,.8)}#dlg{background:rgba(0,0,0,.6);z-index:6}
 #view img{max-width:100%;max-height:100%;border-radius:8px}
@@ -47,7 +65,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 <select id="sel"></select>
 <div class="acts" style="margin-top:10px"><button class="pri" id="newr">+ New report</button><button id="delr">Delete this report</button></div></section>
 
-<section class="card"><h2>Employee details</h2><div class="grid">
+<div class="two"><section class="card"><h2>Employee details</h2><div class="grid">
 <div><label>Employee name</label><input id="h-name"></div>
 <div><label>User ID (e.g. SR3)</label><input id="h-id"></div>
 <div><label>Approver</label><input id="h-approver"></div>
@@ -56,7 +74,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 
 <section class="card"><h2>This report</h2><div class="grid">
 <div><label>Period</label><input id="h-period" type="month"></div></div>
-<div style="margin-top:10px"><label>Reason for the expenses report</label><input id="h-reason" placeholder="e.g. On-site support for client X, 12-16 Nov"></div></section>
+<div style="margin-top:10px"><label>Reason for the expenses report</label><input id="h-reason" placeholder="e.g. On-site support for client X, 12-16 Nov"></div></section></div>
 
 <section class="card"><h2>New expense</h2>
 <div class="drop"><label class="btn pri" style="margin:0;color:var(--accink)">📷 Scan ticket<input id="f-ticket" type="file" accept="image/*" capture="environment" hidden></label><label class="btn" style="margin:0">🖼 Photos from gallery<input id="f-ticket2" type="file" accept="image/*" multiple hidden></label><label class="btn" style="margin:0">📄 PDF tickets<input id="f-ticket3" type="file" multiple hidden></label>
@@ -66,13 +84,13 @@ button:disabled{opacity:.45;cursor:not-allowed}
 <div><label>Description</label><input id="f-desc" placeholder="e.g. Lunch during site visit"></div>
 <div><label>Amount</label><input id="f-amt" type="number" step="0.01" min="0" inputmode="decimal"></div>
 <div><label>Meal</label><select id="f-meal"><option>Breakfast</option><option selected>Lunch</option><option>Dinner</option><option>Snack</option></select></div></div>
-<div class="drop" style="margin-top:12px"><label class="btn" style="margin:0">🧾 Attach invoice files (PDF + XML)<input id="f-inv" type="file" multiple hidden></label><span id="f-invname" class="sub" style="margin:0"></span></div>
+<div class="drop" style="margin-top:12px"><label class="btn" style="margin:0">🧾 Attach invoice files (PDF + XML)<input id="f-inv" type="file" multiple hidden></label><div id="f-invname" class="chips"></div></div>
 <div style="margin-top:12px"><button class="pri" id="add">Add expense</button> <span id="f-err" class="bad"></span></div></section>
 
 <section class="card"><h2>Expenses vs. documents</h2>
 <div class="sum"><div><b id="s-n">0</b>expenses</div><div><b id="s-t">0</b>ticket files</div><div><b id="s-i">0</b>invoices</div><div><b id="s-tot">0.00</b>total</div></div>
 <div id="alert"></div><div id="list"></div>
-<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="pri" id="export">Export PDF for approval</button><button id="zip">Download tickets &amp; invoices (ZIP)</button></div>
+<div class="bar"><button class="pri" id="export">Export PDF for approval</button><button id="zip">Download tickets &amp; invoices (ZIP)</button></div>
 <div id="x-hint" class="warn" style="margin-top:8px;font-size:14px"></div><div id="x-msg" class="sub" style="margin-top:8px"></div></section>
 </main><div id="view"><img alt=""></div>
 <div id="dlg"><div class="card" style="max-width:360px;margin:0"><p id="dlg-t" style="margin-top:0"></p><div style="display:flex;gap:8px;justify-content:flex-end"><button id="dlg-no">Cancel</button><button id="dlg-ok" class="pri"></button></div></div></div>
@@ -126,11 +144,11 @@ $('newr').onclick=()=>{newReport();$('h-seq').value=S.seq;resetForm();fillRep();
 $('delr').onclick=()=>{const r=R(),n=IT().length;ask(`Delete ${rname(r)} with its ${n} expense(s) and all their ticket and invoice files? This cannot be undone. Export the PDF and ZIP first if you still need them.`,'Delete report',()=>{S.reports=S.reports.filter(x=>x.id!==r.id);delete ITEMS[r.id];delI('items:'+r.id);if(!S.reports.length)newReport();else S.cur=[...S.reports].sort((a,b)=>a.no-b.no)[0].id;saveMeta();$('h-seq').value=S.seq;resetForm();fillRep();render()})};
 /* expense form */
 $('f-date').value=new Date().toISOString().slice(0,10);
-function drawPrev(){const P=$('f-prev');P.innerHTML=tks.map((t,k)=>`<span style="position:relative"><img class="thumb" src="${t.d||PDFTHUMB}" alt="Ticket file ${k+1}" data-pv="${k}"><button data-px="${k}" aria-label="Remove file" style="position:absolute;top:-7px;right:-7px;padding:0 6px;border-radius:99px;font-size:12px">✕</button></span>`).join('');$('f-hint').textContent=tks.length?tks.length+' ticket file(s) added. Add more if the expense has several tickets or vouchers.':'Add one or more ticket files (photos or PDFs)';
+function drawPrev(){const P=$('f-prev');P.innerHTML=tks.map((t,k)=>`<span style="position:relative"><img class="thumb" src="${t.d||PDFTHUMB}" alt="Ticket file ${k+1}" data-pv="${k}"><button data-px="${k}" aria-label="Remove file" class="x">✕</button></span>`).join('');$('f-hint').textContent=tks.length?tks.length+' ticket file(s) added. Add more if the expense has several tickets or vouchers.':'Add one or more ticket files (photos or PDFs)';
  P.querySelectorAll('[data-px]').forEach(b=>b.onclick=()=>{tks.splice(+b.dataset.px,1);drawPrev()});P.querySelectorAll('[data-pv]').forEach(m=>m.onclick=()=>{const t=tks[+m.dataset.pv];if(t.d)open(t.d)})}
 const gotT=async e=>{const fs=[...e.target.files];e.target.value='';let bad=0;for(const f of fs){try{tks.push(await readInv(f))}catch{bad++}}drawPrev();$('f-err').textContent=bad?'Some files were skipped: choose PDFs or photos.':''};
 $('f-ticket').onchange=gotT;$('f-ticket2').onchange=gotT;$('f-ticket3').onchange=gotT;
-function drawInv(){const P=$('f-invname');P.innerHTML=invs.map((f,k)=>`<span class="tag ok" style="margin-right:4px">${esc(f.name)} <a data-ix="${k}" style="cursor:pointer">✕</a></span>`).join('');P.querySelectorAll('[data-ix]').forEach(b=>b.onclick=()=>{invs.splice(+b.dataset.ix,1);drawInv()})}
+function drawInv(){const P=$('f-invname');P.innerHTML=invs.map((f,k)=>`<span class="chip"><span class="cn">${esc(f.name)}</span><a data-ix="${k}" aria-label="Remove">✕</a></span>`).join('');P.querySelectorAll('[data-ix]').forEach(b=>b.onclick=()=>{invs.splice(+b.dataset.ix,1);drawInv()})}
 $('f-inv').onchange=async e=>{const fs=[...e.target.files];e.target.value='';let bad=0;for(const f of fs){try{invs.push(await readInv(f,true))}catch{bad++}}drawInv();$('f-err').textContent=bad?'Some files were skipped: choose PDF, XML or photo.':''};
 $('add').onclick=()=>{const m=$('f-desc').value.trim(),a=parseFloat($('f-amt').value),d=$('f-date').value;
  if(!tks.length)return $('f-err').textContent='Add at least one ticket file first.';
@@ -143,9 +161,9 @@ function render(){
  $('alert').innerHTML=(miss.length?`<div class="msg">${miss.length} expense(s) have no invoice (#${miss.map(i=>pad(it.indexOf(i)+1,2)).join(', #')}). You can still export the PDF; these will be marked "No invoice".</div>`:'')+(part.length?`<div class="msg">${part.length} expense(s) have an incomplete invoice (PDF and XML expected): #${part.map(i=>pad(it.indexOf(i)+1,2)).join(', #')}.</div>`:'');
  refTitle();renderSel();gate();
  $('list').innerHTML=it.length?it.map((i,k)=>`<div class="row"><span class="num">#${pad(k+1,2)}</span>
- <div class="thumbs">${i.tickets.map((t,j)=>`<span style="position:relative"><img class="thumb" data-v="${i.id}:${j}" src="${t.d||PDFTHUMB}" alt="Ticket ${k+1}-${j+1}">${i.tickets.length>1?`<button data-rt="${i.id}:${j}" aria-label="Remove file" style="position:absolute;top:-7px;right:-7px;padding:0 6px;border-radius:99px;font-size:12px">✕</button>`:''}</span>`).join('')}</div>
+ <div class="thumbs">${i.tickets.map((t,j)=>`<span style="position:relative"><img class="thumb" data-v="${i.id}:${j}" src="${t.d||PDFTHUMB}" alt="Ticket ${k+1}-${j+1}">${i.tickets.length>1?`<button data-rt="${i.id}:${j}" aria-label="Remove file" class="x">✕</button>`:''}</span>`).join('')}</div>
  <div class="grow"><div><b>${esc(i.description||i.merchant)}</b> · ${esc(i.meal)}</div><div class="sub" style="margin:0">${esc(i.date)}</div>
- <div class="acts"><span class="tag ok">Tickets ✓ ${i.tickets.length}</span>${i.invs.length?`<span class="tag ${hasPdf(i)?'ok':'warn'}">Invoice PDF ${hasPdf(i)?'✓':'missing'}</span><span class="tag ${hasXml(i)?'ok':'warn'}">XML ${hasXml(i)?'✓':'missing'}</span>`:'<span class="tag warn">No invoice</span>'}</div>${i.invs.length?`<div class="acts">${i.invs.map((f,j)=>`<span class="tag ok">${f.d?`<a data-vi="${i.id}:${j}" style="cursor:pointer;text-decoration:underline">${esc(f.name)}</a>`:esc(f.name)} <a data-ri="${i.id}:${j}" style="cursor:pointer">✕</a></span>`).join('')}</div>`:''}
+ <div class="acts"><span class="tag ok">Tickets ✓ ${i.tickets.length}</span>${i.invs.length?`<span class="tag ${hasPdf(i)?'ok':'warn'}">Invoice PDF ${hasPdf(i)?'✓':'missing'}</span><span class="tag ${hasXml(i)?'ok':'warn'}">XML ${hasXml(i)?'✓':'missing'}</span>`:'<span class="tag warn">No invoice</span>'}</div>${i.invs.length?`<div class="acts">${i.invs.map((f,j)=>`<span class="chip"><span class="cn">${f.d?`<a data-vi="${i.id}:${j}" style="text-decoration:underline;padding:0;margin:0;font-size:inherit">${esc(f.name)}</a>`:esc(f.name)}</span><a data-ri="${i.id}:${j}" aria-label="Remove">✕</a></span>`).join('')}</div>`:''}
  <div class="acts"><label class="btn">+ Ticket files<input type="file" multiple hidden data-at="${i.id}"></label><label class="btn">+ Invoice files (PDF + XML)<input type="file" multiple hidden data-a="${i.id}"></label><button data-del="${i.id}">Delete</button></div></div>
  <div class="amt">${i.amt.toFixed(2)}</div></div>`).join(''):'<p class="sub">No expenses in this report yet. Scan your first ticket above.</p>';
  const L=$('list');
