@@ -56,6 +56,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .pvbar b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}
 #pv-body{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:12px max(12px,env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left));background:#7d7d78}
 #pv-body canvas{width:100%;max-width:820px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.35);margin:0 auto 12px;display:block}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
 footer{text-align:center;color:var(--mut);font-size:13px;margin:6px 0 0}
 #logo-prev{max-height:70px;max-width:100%;background:#fff;border:1px solid var(--line);border-radius:8px;padding:6px;display:block}
 .bar{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}.bar button{flex:1 1 220px}
@@ -75,7 +76,9 @@ footer{text-align:center;color:var(--mut);font-size:13px;margin:6px 0 0}
 
 <section class="card"><h2>My reports</h2>
 <select id="sel"></select>
-<div class="acts" style="margin-top:10px"><button class="pri" id="newr">+ New report</button><button id="delr">Delete this report</button></div></section>
+<div class="acts" style="margin-top:10px"><button class="pri" id="newr">+ New report</button><button id="archr">Archive this report</button><button id="delr">Delete this report</button></div>
+<details id="arch-box" hidden style="margin-top:10px"><summary id="arch-sum">Archived reports (0)</summary><div id="arch-list"></div></details>
+<div id="arch-msg" class="sub" style="margin:8px 0 0"></div></section>
 
 <div class="two"><section class="card"><h2>Employee details</h2><div class="grid">
 <div><label>Employee name</label><input id="h-name"></div>
@@ -137,7 +140,7 @@ const R=()=>S.reports.find(r=>r.id===S.cur),IT=()=>ITEMS[S.cur]||(ITEMS[S.cur]=[
 const pre=()=>((S.p.id||'').replace(/[^A-Za-z0-9]/g,'').toUpperCase())||'XX';
 const rno=r=>pre()+'-'+pad(r.no),rname=r=>'Expenses Report '+rno(r);
 function newReport(){while(S.reports.some(r=>r.no===S.seq))S.seq++;const r={id:'r'+Date.now(),no:S.seq,period:mon(),reason:''};S.seq++;S.reports.push(r);S.cur=r.id;ITEMS[r.id]=[];saveMeta()}
-if(!S.reports.length)newReport();if(!R())S.cur=S.reports[0].id;
+if(!S.reports.length)newReport();if(!R()||R().arch){const a=S.reports.find(r=>!r.arch);if(a)S.cur=a.id;else newReport()}
 const DEFTYPES=['Breakfast','Lunch','Dinner','Snack'];if(!Array.isArray(S.types)||!S.types.length)S.types=[...DEFTYPES];
 if(S.v!==2){S.base='MXN';S.v=2}
 /* storage: small data in localStorage, tickets/invoices in IndexedDB */
@@ -162,7 +165,7 @@ function open(src){$('view').firstElementChild.src=src;$('view').style.display='
 $('view').onclick=()=>{$('view').style.display='none'};
 /* header bindings */
 function refTitle(){const t=rname(R());$('title').textContent=t;document.title=t}
-function renderSel(){const o=[...S.reports].sort((a,b)=>a.no-b.no);$('sel').innerHTML=o.map(r=>`<option value="${esc(r.id)}"${r.id===S.cur?' selected':''}>${esc(rname(r))} · ${esc(r.period)} · ${(ITEMS[r.id]||[]).length} exp.${r.exp?' · exported':''}</option>`).join('')}
+function renderSel(){const o=S.reports.filter(r=>!r.arch).sort((a,b)=>a.no-b.no);$('sel').innerHTML=o.map(r=>`<option value="${esc(r.id)}"${r.id===S.cur?' selected':''}>${esc(rname(r))} · ${esc(r.period)} · ${(ITEMS[r.id]||[]).length} exp.${r.exp?' · exported':''}</option>`).join('')}
 function fillRep(){$('h-period').value=R().period||'';$('h-reason').value=R().reason||''}
 function gate(){const it=IT(),r=R(),need=[];if(!S.p.id.trim())need.push('user ID');if(!(r.reason||'').trim())need.push('reason');$('export').disabled=!it.length||need.length>0;$('zip').disabled=!it.length;$('x-hint').textContent=need.length?'Also required before export: '+need.join(' and ')+'.':''}
 [['h-name','name'],['h-id','id'],['h-approver','approver']].forEach(([i,k])=>{$(i).value=S.p[k]||'';$(i).oninput=()=>{S.p[k]=$(i).value;saveMeta();refTitle();renderSel();gate()}});
@@ -171,7 +174,12 @@ $('h-seq').value=S.seq;$('h-seq').oninput=()=>{S.seq=Math.max(1,parseInt($('h-se
 function resetForm(){tks=[];invs=[];drawPrev();drawInv();$('f-cur').value=S.lastCur||base();syncFx();$('f-desc').value='';$('f-amt').value='';['f-ticket','f-ticket2','f-ticket3','f-inv'].forEach(i=>$(i).value='');$('f-err').textContent=''}
 $('sel').onchange=()=>{S.cur=$('sel').value;saveMeta();resetForm();fillRep();$('x-msg').textContent='';render()};
 $('newr').onclick=()=>{newReport();$('h-seq').value=S.seq;resetForm();fillRep();$('x-msg').textContent='';render()};
-$('delr').onclick=()=>{const r=R(),n=IT().length;ask(`Delete ${rname(r)} with its ${n} expense(s) and all their ticket and invoice files? This cannot be undone. Export the PDF and ZIP first if you still need them.`,'Delete report',()=>{S.reports=S.reports.filter(x=>x.id!==r.id);delete ITEMS[r.id];delI('items:'+r.id);if(!S.reports.length)newReport();else S.cur=[...S.reports].sort((a,b)=>a.no-b.no)[0].id;saveMeta();$('h-seq').value=S.seq;resetForm();fillRep();render()})};
+$('delr').onclick=()=>{const r=R(),n=IT().length;ask(`Delete ${rname(r)} with its ${n} expense(s) and all their ticket and invoice files? This cannot be undone. Export the PDF and ZIP first if you still need them.`,'Delete report',()=>{S.reports=S.reports.filter(x=>x.id!==r.id);delete ITEMS[r.id];delI('items:'+r.id);{const a=S.reports.filter(x=>!x.arch).sort((x,y)=>x.no-y.no);if(!a.length)newReport();else S.cur=a[0].id}saveMeta();$('h-seq').value=S.seq;resetForm();fillRep();render()})};
+$('archr').onclick=()=>{const r=R(),go=()=>{r.arch=true;const a=S.reports.filter(x=>!x.arch).sort((x,y)=>x.no-y.no);if(!a.length)newReport();else S.cur=a[0].id;saveMeta();$('h-seq').value=S.seq;resetForm();fillRep();render();$('arch-msg').textContent=rname(r)+' archived. Find it under "Archived reports".'};r.exp?go():ask(rname(r)+' has not been exported yet. Archive it anyway? You can restore it later.','Archive',go)};
+function renderArch(){const a=S.reports.filter(r=>r.arch).sort((x,y)=>y.no-x.no),L=$('arch-list');$('arch-box').hidden=!a.length;$('arch-sum').textContent=`Archived reports (${a.length})`;
+ L.innerHTML=a.map(r=>`<div class="row"><div class="grow"><b>${esc(rname(r))}</b><div class="sub" style="margin:0">${esc(r.period)} · ${(ITEMS[r.id]||[]).length} expense(s)${r.exp?' · exported':' · not exported'}</div></div><button data-ur="${esc(r.id)}" style="min-height:40px;padding:6px 12px">Restore</button><button data-dr="${esc(r.id)}" style="min-height:40px;padding:6px 12px">Delete</button></div>`).join('');
+ L.querySelectorAll('[data-ur]').forEach(e=>e.onclick=()=>{const r=S.reports.find(x=>x.id===e.dataset.ur);r.arch=false;S.cur=r.id;saveMeta();resetForm();fillRep();render();$('arch-msg').textContent=rname(r)+' restored.'});
+ L.querySelectorAll('[data-dr]').forEach(e=>e.onclick=()=>{const r=S.reports.find(x=>x.id===e.dataset.dr);ask(`Delete ${rname(r)} with its ${(ITEMS[r.id]||[]).length} expense(s) and all their files? This cannot be undone.`,'Delete report',()=>{S.reports=S.reports.filter(x=>x.id!==r.id);delete ITEMS[r.id];delI('items:'+r.id);saveMeta();renderArch()})})}
 /* expense form */
 $('f-date').value=new Date().toISOString().slice(0,10);
 function drawPrev(){const P=$('f-prev');P.innerHTML=tks.map((t,k)=>t.d?`<span style="position:relative"><img class="thumb" src="${t.d}" alt="Ticket file ${k+1}" data-pv="${k}"><button data-px="${k}" aria-label="Remove file" class="x">✕</button></span>`:`<span class="chip" style="color:var(--ink)"><span class="cn">${esc(t.name)}</span><a data-px="${k}" aria-label="Remove file">✕</a></span>`).join('');$('f-hint').textContent=tks.length?tks.length+' ticket file(s) added. Add more if the expense has several tickets or vouchers.':'Add one or more ticket files (photos or PDFs)';
@@ -189,7 +197,7 @@ function render(){
  $('s-n').textContent=it.length;$('s-t').textContent=t;$('s-i').textContent=n;$('s-tot').textContent=tot.toFixed(2);
  const miss=it.filter(i=>!i.invs.length),part=it.filter(i=>i.invs.length&&!(hasPdf(i)&&hasXml(i)));
  $('alert').innerHTML=(miss.length?`<div class="msg">${miss.length} expense(s) have no invoice (#${miss.map(i=>pad(it.indexOf(i)+1,2)).join(', #')}). You can still export the PDF; these will be marked "No invoice".</div>`:'')+(part.length?`<div class="msg">${part.length} expense(s) have an incomplete invoice (PDF and XML expected): #${part.map(i=>pad(it.indexOf(i)+1,2)).join(', #')}.</div>`:'');
- refTitle();renderSel();gate();$('s-base').textContent=base();$('f-base2').textContent=base();
+ refTitle();renderSel();renderArch();gate();$('s-base').textContent=base();$('f-base2').textContent=base();
  $('list').innerHTML=it.length?it.map((i,k)=>`<div class="row"><span class="num">#${pad(k+1,2)}</span>
  ${i.tickets.some(t=>t.d)?`<div class="thumbs">${i.tickets.map((t,j)=>t.d?`<span style="position:relative"><img class="thumb" data-v="${i.id}:${j}" src="${t.d}" alt="Ticket ${k+1}-${j+1}">${i.tickets.length>1?`<button data-rt="${i.id}:${j}" aria-label="Remove file" class="x">✕</button>`:''}</span>`:'').join('')}</div>`:''}
  <div class="grow"><div><b>${esc(i.description||i.merchant)}</b> · ${esc(i.meal)}</div><div class="sub" style="margin:0">${esc(i.date)}</div>
