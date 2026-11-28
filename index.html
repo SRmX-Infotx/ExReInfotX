@@ -239,7 +239,7 @@ $('export').onclick=()=>{
  d.setFont(undefined,'bold');d.setFontSize(10);d.line(14,y-2,196,y-2);d.text('TOTAL '+c,92,y+4);d.text(it.reduce((q,i)=>q+i.amt,0).toFixed(2),128,y+4,{align:'right'});
  d.setFont(undefined,'normal');d.setFontSize(8);d.text('Amounts are in '+c+', as charged by the bank.',14,y+11);y+=26;
  if(y>260){d.addPage();y=30}
- d.setFont(undefined,'normal');d.line(14,y,84,y);d.line(120,y,190,y);d.text('Employee signature',14,y+5);d.text('Approved by: '+(H.approver||''),120,y+5);d.text('Date: ____ / ____ / ______',120,y+11);
+ d.setFont(undefined,'normal');d.setFontSize(9);d.line(14,y,70,y);d.line(77,y,133,y);d.line(140,y,196,y);d.text('Employee signature',14,y+5);d.text(d.splitTextToSize('Approved by: '+(H.approver||''),56),77,y+5);d.text('Accounting personnel',140,y+5);
  preview(d.output('blob'),rname(r)+'.pdf',()=>{r.exp=true;saveMeta();renderSel()})};
 /* start */
 function fillTypes(){const sel=$('f-meal'),cur=sel.value;sel.innerHTML=S.types.map(t=>`<option>${esc(t)}</option>`).join('');if(S.types.includes(cur))sel.value=cur;else if(S.types.includes('Lunch'))sel.value='Lunch'}

@@ -1,4 +1,4 @@
-const V='expenses-v13';
+const V='expenses-v14';
 const CORE=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png'];
 const LIBS=['https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js','https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js','https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js','https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(async c=>{await c.addAll(CORE);await Promise.allSettled(LIBS.map(u=>c.add(new Request(u,{mode:'cors'}))))}).then(()=>self.skipWaiting()))});
