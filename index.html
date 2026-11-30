@@ -71,13 +71,12 @@ footer{text-align:center;color:var(--mut);font-size:13px;margin:6px 0 0}
 </style></head><body><main>
 <h1 id="title">Expenses Report</h1>
 <p class="sub">Several reports can be open at once. Pick the one you are working on.</p>
-<nav class="tabs"><button id="t-main" class="on">Reports</button><button id="t-set">Settings</button></nav>
+<nav class="tabs"><button id="t-main" class="on">Reports</button><button id="t-arch">Archived (0)</button><button id="t-set">Settings</button></nav>
 <div id="v-main">
 
 <section class="card"><h2>My reports</h2>
 <select id="sel"></select>
 <div class="acts" style="margin-top:10px"><button class="pri" id="newr">+ New report</button><button id="archr">Archive this report</button><button id="delr">Delete this report</button></div>
-<details id="arch-box" hidden style="margin-top:10px"><summary id="arch-sum">Archived reports (0)</summary><div id="arch-list"></div></details>
 <div id="arch-msg" class="sub" style="margin:8px 0 0"></div></section>
 
 <div class="two"><section class="card"><h2>Employee details</h2><div class="grid">
@@ -115,6 +114,7 @@ footer{text-align:center;color:var(--mut);font-size:13px;margin:6px 0 0}
 <div class="bar"><button class="pri" id="export">Export PDF for approval</button><button id="zip">Download tickets &amp; invoices (ZIP)</button></div>
 <div id="x-hint" class="warn" style="margin-top:8px;font-size:14px"></div><div id="x-msg" class="sub" style="margin-top:8px"></div></section>
 </div>
+<div id="v-arch" hidden><div id="arch-main"><section class="card"><h2>Archived reports</h2><p class="sub" id="arch-empty">No archived reports yet. Use "Archive this report" in the Reports tab to move a finished report here.</p><div id="arch-list"></div></section></div><div id="arch-detail" hidden></div></div>
 <div id="v-set" hidden><section class="card"><h2>Report currency</h2><p class="sub">The report and its total are in this currency (default MXN). Enter every amount in this currency, as charged by the bank. Each expense can also note the currency it was spent in, for reference only: it is not used in any calculation.</p><div class="grid"><div><label>Currency code</label><input id="set-base" maxlength="4" autocapitalize="characters"></div></div></section><section class="card"><h2>Expense types</h2><p class="sub">These appear in the Type list when you add an expense. Renaming or removing a type does not change expenses already saved.</p>
 <div id="type-list"></div>
 <div class="drop" style="margin-top:12px"><input id="type-new" placeholder="New type, e.g. Taxi" style="flex:2 1 200px"><button class="pri" id="type-add" style="flex:1 1 120px">Add type</button></div>
@@ -142,7 +142,8 @@ let S=null,ITEMS={},DB=null,LEG=null,tks=[],invs=[];
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S){S={p:{name:'',id:'',approver:'',cur:'USD'},seq:1,cur:null,reports:[]};
  try{const o=JSON.parse(localStorage.getItem(OLD));if(o&&o.hdr){const h=o.hdr,r={id:'r'+Date.now(),no:o.seq||1,period:h.period||mon(),reason:h.reason||''};S.p={name:h.name||'',id:h.id||'',approver:h.approver||'',cur:h.cur||'USD'};S.reports.push(r);S.cur=r.id;S.seq=r.no+1;ITEMS[r.id]=o.items||[];LEG=r.id}}catch(e){}}
-const R=()=>S.reports.find(r=>r.id===S.cur),IT=()=>ITEMS[S.cur]||(ITEMS[S.cur]=[]);
+let VIEW=null,ARCHV=null;
+const R=()=>S.reports.find(r=>r.id===(VIEW||S.cur)),IT=()=>{const k=VIEW||S.cur;return ITEMS[k]||(ITEMS[k]=[])};
 const pre=()=>((S.p.id||'').replace(/[^A-Za-z0-9]/g,'').toUpperCase())||'XX';
 const rno=r=>pre()+'-'+pad(r.no),rname=r=>'Expenses Report '+rno(r);
 function newReport(){while(S.reports.some(r=>r.no===S.seq))S.seq++;const r={id:'r'+Date.now(),no:S.seq,period:mon(),reason:''};S.seq++;S.reports.push(r);S.cur=r.id;ITEMS[r.id]=[];saveMeta()}
@@ -183,11 +184,32 @@ function resetForm(){tks=[];invs=[];drawPrev();drawInv();$('f-cur').value=S.last
 $('sel').onchange=()=>{S.cur=$('sel').value;saveMeta();resetForm();fillRep();$('x-msg').textContent='';render()};
 $('newr').onclick=()=>{newReport();$('h-seq').value=S.seq;resetForm();fillRep();$('x-msg').textContent='';render()};
 $('delr').onclick=()=>{const r=R(),n=IT().length;ask(`Delete ${rname(r)} with its ${n} expense(s) and all their ticket and invoice files? This cannot be undone. Export the PDF and ZIP first if you still need them.`,'Delete report',()=>{S.reports=S.reports.filter(x=>x.id!==r.id);delete ITEMS[r.id];delI('items:'+r.id);{const a=S.reports.filter(x=>!x.arch).sort((x,y)=>x.no-y.no);if(!a.length)newReport();else S.cur=a[0].id}saveMeta();$('h-seq').value=S.seq;resetForm();fillRep();render()})};
-$('archr').onclick=()=>{const r=R(),go=()=>{r.arch=true;const a=S.reports.filter(x=>!x.arch).sort((x,y)=>x.no-y.no);if(!a.length)newReport();else S.cur=a[0].id;saveMeta();$('h-seq').value=S.seq;resetForm();fillRep();render();$('arch-msg').textContent=rname(r)+' archived. Find it under "Archived reports".'};r.exp?go():ask(rname(r)+' has not been exported yet. Archive it anyway? You can restore it later.','Archive',go)};
-function renderArch(){const a=S.reports.filter(r=>r.arch).sort((x,y)=>y.no-x.no),L=$('arch-list');$('arch-box').hidden=!a.length;$('arch-sum').textContent=`Archived reports (${a.length})`;
- L.innerHTML=a.map(r=>`<div class="row"><div class="grow"><b>${esc(rname(r))}</b><div class="sub" style="margin:0">${esc(r.period)} · ${(ITEMS[r.id]||[]).length} expense(s)${r.exp?' · exported':' · not exported'}</div></div><button data-ur="${esc(r.id)}" style="min-height:40px;padding:6px 12px">Restore</button><button data-dr="${esc(r.id)}" style="min-height:40px;padding:6px 12px">Delete</button></div>`).join('');
- L.querySelectorAll('[data-ur]').forEach(e=>e.onclick=()=>{const r=S.reports.find(x=>x.id===e.dataset.ur);r.arch=false;S.cur=r.id;saveMeta();resetForm();fillRep();render();$('arch-msg').textContent=rname(r)+' restored.'});
- L.querySelectorAll('[data-dr]').forEach(e=>e.onclick=()=>{const r=S.reports.find(x=>x.id===e.dataset.dr);ask(`Delete ${rname(r)} with its ${(ITEMS[r.id]||[]).length} expense(s) and all their files? This cannot be undone.`,'Delete report',()=>{S.reports=S.reports.filter(x=>x.id!==r.id);delete ITEMS[r.id];delI('items:'+r.id);saveMeta();renderArch()})})}
+$('archr').onclick=()=>{const r=R(),go=()=>{r.arch=true;const a=S.reports.filter(x=>!x.arch).sort((x,y)=>x.no-y.no);if(!a.length)newReport();else S.cur=a[0].id;saveMeta();$('h-seq').value=S.seq;resetForm();fillRep();render();$('arch-msg').textContent=rname(r)+' archived. Find it in the Archived tab.'};r.exp?go():ask(rname(r)+' has not been exported yet. Archive it anyway? You can restore it later.','Archive',go)};
+const normItem=i=>{if(!i.tickets){i.tickets=i.ticket?[i.ticket]:[];delete i.ticket}if(!i.invs){i.invs=i.inv?[i.inv]:[];delete i.inv}if(!i.cur)i.cur=base();if(i.tipAmt==null)i.tipAmt=0;delete i.tip;delete i.fx};
+const rtot=id=>(ITEMS[id]||[]).reduce((a,i)=>a+i.amt+(i.tipAmt||0),0);
+function closeDetail(){ARCHV=null;$('arch-detail').hidden=true;$('arch-detail').innerHTML='';$('arch-main').hidden=false}
+function renderArch(){const a=S.reports.filter(r=>r.arch).sort((x,y)=>y.no-x.no),L=$('arch-list');$('t-arch').textContent=`Archived (${a.length})`;$('arch-empty').hidden=!!a.length;
+ L.innerHTML=a.map(r=>`<div class="row"><div class="grow"><b>${esc(rname(r))}</b><div class="sub" style="margin:0">${esc(r.period)} · ${(ITEMS[r.id]||[]).length} expense(s) · ${rtot(r.id).toFixed(2)} ${esc(base())}${r.exp?' · exported':' · not exported'}</div></div><button data-av="${esc(r.id)}" class="pri" style="min-height:40px;padding:6px 14px">View</button></div>`).join('');
+ L.querySelectorAll('[data-av]').forEach(e=>e.onclick=()=>archDetail(e.dataset.av));
+ if(ARCHV&&!S.reports.some(r=>r.id===ARCHV&&r.arch))closeDetail()}
+function archDetail(id){const r=S.reports.find(x=>x.id===id);if(!r)return;const it=ITEMS[id]||[];it.forEach(normItem);ARCHV=id;const tips=it.reduce((a,i)=>a+i.tipAmt,0),D=$('arch-detail');
+ D.innerHTML=`<button id="ad-back" style="margin-bottom:12px">← Archived reports</button>
+<section class="card"><h2>${esc(rname(r))}</h2>
+<div class="sub" style="margin:0 0 6px">Period: ${esc(r.period)} · ${r.exp?'exported':'not exported'}</div>
+<div style="margin-bottom:4px"><b>Reason:</b> ${esc(r.reason||'-')}</div>${r.adv?`<div style="margin-bottom:4px"><b>Advance payment form:</b> ${esc(r.advForm||'-')}</div>`:''}
+<div class="sum" style="margin-top:12px"><div><b>${it.length}</b>expenses</div><div><b>${rtot(id).toFixed(2)}</b>total (${esc(base())})</div><div><b>${tips.toFixed(2)}</b>tips included</div></div>
+<div class="bar"><button class="pri" id="ad-pdf">Export PDF</button><button id="ad-zip">Download tickets &amp; invoices (ZIP)</button></div>
+<div class="bar" style="margin-top:8px"><button id="ad-res">Restore report</button><button id="ad-del">Delete report</button></div></section>
+<section class="card"><h2>Expenses</h2>${it.length?it.map((i,k)=>`<div class="row" style="align-items:flex-start"><span class="num">#${pad(k+1,2)}</span><div class="grow"><div><b>${esc(i.description||i.merchant||'')}</b> · ${esc(i.meal||'')}</div><div class="sub" style="margin:0">${esc(i.date)}${i.cur!==base()?' · Spent in '+esc(i.cur):''}${i.tipAmt?' · tip '+i.tipAmt.toFixed(2):''}</div>
+<div class="acts">${i.tickets.map((t,j)=>t.d?`<img class="thumb" data-avi="${k}:${j}" src="${t.d}" alt="Ticket ${k+1}-${j+1}">`:`<span class="chip" style="color:var(--ink)"><span class="cn">${esc(t.name)}</span></span>`).join('')}</div>
+<div class="acts">${i.invs.length?i.invs.map(f=>`<span class="chip"><span class="cn">${esc(f.name)}</span></span>`).join(''):'<span class="tag warn">No invoice</span>'}</div></div><div class="amt">${(i.amt+i.tipAmt).toFixed(2)} ${esc(base())}</div></div>`).join(''):'<p class="sub">This report has no expenses.</p>'}</section>`;
+ $('arch-main').hidden=true;D.hidden=false;scrollTo(0,0);
+ $('ad-back').onclick=closeDetail;
+ $('ad-pdf').onclick=()=>{VIEW=id;try{$('export').onclick()}finally{VIEW=null}};
+ $('ad-zip').onclick=()=>{VIEW=id;try{$('zip').onclick()}finally{VIEW=null}};
+ $('ad-res').onclick=()=>{r.arch=false;S.cur=id;saveMeta();closeDetail();resetForm();fillRep();render();tab('main')};
+ $('ad-del').onclick=()=>ask(`Delete ${rname(r)} with its ${it.length} expense(s) and all their files? This cannot be undone.`,'Delete report',()=>{S.reports=S.reports.filter(x=>x.id!==id);delete ITEMS[id];delI('items:'+id);saveMeta();closeDetail();renderArch()});
+ D.querySelectorAll('[data-avi]').forEach(m=>m.onclick=()=>{const[k,j]=m.dataset.avi.split(':'),t=it[+k].tickets[+j];if(t.d)open(t.d)})}
 /* expense form */
 $('f-date').value=new Date().toISOString().slice(0,10);
 function drawPrev(){const P=$('f-prev');P.innerHTML=tks.map((t,k)=>t.d?`<span style="position:relative"><img class="thumb" src="${t.d}" alt="Ticket file ${k+1}" data-pv="${k}"><button data-px="${k}" aria-label="Remove file" class="x">✕</button></span>`:`<span class="chip" style="color:var(--ink)"><span class="cn">${esc(t.name)}</span><a data-px="${k}" aria-label="Remove file">✕</a></span>`).join('');$('f-hint').textContent=tks.length?tks.length+' ticket file(s) added. Add more if the expense has several tickets or vouchers.':'Add one or more ticket files (photos or PDFs)';
@@ -268,13 +290,13 @@ function renderTypes(){const L=$('type-list');L.innerHTML=S.types.map((t,k)=>`<d
 $('type-add').onclick=()=>{const v=$('type-new').value.trim();if(!v)return;if(S.types.some(x=>x.toLowerCase()===v.toLowerCase()))return $('type-err').textContent='That type already exists.';S.types.push(v);$('type-new').value='';$('type-err').textContent='';saveMeta();fillTypes();renderTypes()};
 $('type-new').onkeydown=e=>{if(e.key==='Enter')$('type-add').click()};
 $('type-reset').onclick=()=>ask('Restore the default types (Breakfast, Lunch, Dinner, Snack)? Expenses already saved keep their type.','Restore',()=>{S.types=[...DEFTYPES];saveMeta();fillTypes();renderTypes()});
-function tab(n){$('v-main').hidden=n!=='main';$('v-set').hidden=n!=='set';$('t-main').classList.toggle('on',n==='main');$('t-set').classList.toggle('on',n==='set');if(n==='set')renderTypes();scrollTo(0,0)}
-$('t-main').onclick=()=>tab('main');$('t-set').onclick=()=>tab('set');
+function tab(n){$('v-main').hidden=n!=='main';$('v-arch').hidden=n!=='arch';$('v-set').hidden=n!=='set';['main','arch','set'].forEach(k=>$('t-'+k).classList.toggle('on',k===n));if(n==='set')renderTypes();if(n==='arch'){closeDetail();renderArch()}scrollTo(0,0)}
+$('t-main').onclick=()=>tab('main');$('t-arch').onclick=()=>tab('arch');$('t-set').onclick=()=>tab('set');
 const base=()=>S.base||'MXN',tv=i=>i.amt+(i.tipAmt||0);
 function syncFx(){const c=$('f-cur').value.trim().toUpperCase(),same=!c||c===base();$('f-conv').textContent=same?'':'Enter the amount in '+base()+' as charged by the bank.'}
 ['f-cur','f-amt'].forEach(i=>$(i).oninput=syncFx);
 $('set-base').value=base();$('set-base').onchange=()=>{S.base=$('set-base').value.trim().toUpperCase()||'MXN';$('set-base').value=S.base;saveMeta();syncFx();render()};
-const BUILD='2026-11-30T21:30Z';
+const BUILD='2026-11-30T21:43Z';
 const fmtB=iso=>new Date(iso).toLocaleString(undefined,{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
 $('foot').textContent='Last updated: '+fmtB(BUILD);$('upd-cur').textContent='Installed version: '+fmtB(BUILD);
 $('upd-btn').onclick=async()=>{const m=$('upd-msg'),b=$('upd-btn');b.disabled=true;$('upd-go').hidden=true;m.textContent='Checking...';
