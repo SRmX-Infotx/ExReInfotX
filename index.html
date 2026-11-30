@@ -65,8 +65,9 @@ footer{text-align:center;color:var(--mut);font-size:13px;margin:6px 0 0}
  .row{display:grid;grid-template-columns:auto 1fr auto;gap:8px 10px;align-items:start}
  .num{order:1}.grow{order:2}.amt{order:3}.thumbs{order:4;grid-column:1/-1;width:auto}
 }
-#view,#dlg{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:16px;z-index:5}
-#view{background:rgba(0,0,0,.8)}#dlg{background:rgba(0,0,0,.6);z-index:6}
+#view,#dlg,#fr{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:16px;z-index:5}
+#view{background:rgba(0,0,0,.8)}#dlg,#fr{background:rgba(0,0,0,.6);z-index:6}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;z-index:9;max-width:90%;font-size:15px;box-shadow:0 4px 16px rgba(0,0,0,.35)}
 #view img{max-width:100%;max-height:100%;border-radius:8px}
 </style></head><body><main>
 <h1 id="title">Expenses Report</h1>
@@ -132,6 +133,8 @@ footer{text-align:center;color:var(--mut);font-size:13px;margin:6px 0 0}
 <div id="view"><img alt=""></div>
 <div id="dlg"><div class="card" style="max-width:360px;margin:0"><p id="dlg-t" style="margin-top:0"></p><div style="display:flex;gap:8px;justify-content:flex-end"><button id="dlg-no">Cancel</button><button id="dlg-ok" class="pri"></button></div></div></div>
 
+<div id="fr"><div class="card" style="max-width:380px;margin:0"><p id="fr-t" style="margin-top:0"></p><div style="display:flex;flex-direction:column;gap:8px"><button class="pri" id="fr-share">Share...</button><button class="pri" id="fr-dl">Download</button><button id="fr-close">Close</button></div></div></div>
+<div id="toast" hidden></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" crossorigin="anonymous"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" crossorigin="anonymous"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" crossorigin="anonymous"></script>
@@ -246,7 +249,7 @@ function render(){
  L.querySelectorAll('[data-ri]').forEach(e=>e.onclick=()=>{const[id,j]=e.dataset.ri.split(':'),x=it.find(y=>y.id==id);ask(`Remove invoice file "${x.invs[+j].name}" from expense #${pad(it.indexOf(x)+1,2)}?`,'Remove file',()=>{x.invs.splice(+j,1);save();render()})});
  L.querySelectorAll('[data-del]').forEach(e=>e.onclick=()=>{const k=it.findIndex(x=>x.id==e.dataset.del),x=it[k];ask(`Delete expense #${pad(k+1,2)} "${x.description||x.merchant}" (${x.amt.toFixed(2)})? Its ticket and invoice files will be deleted too, and the remaining expenses will be renumbered. This cannot be undone.`,'Delete',()=>{ITEMS[S.cur]=IT().filter(y=>y.id!==x.id);save();render()})})}
 /* downloads */
-async function dl(blob,fn){try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);$('x-msg').textContent='Saved to your downloads: '+fn}catch(e){$('x-msg').textContent='Could not create the file.'}}
+async function dl(blob,fn){try{const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=fn;a.style.display='none';document.body.appendChild(a);a.click();setTimeout(()=>{a.remove();URL.revokeObjectURL(u)},300000);toast('Download started: '+fn)}catch(e){toast('Could not download the file.')}}
 async function shareOrSave(blob,fn){const file=new File([blob],fn,{type:blob.type||'application/octet-stream'});
  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:fn});$('x-msg').textContent='Shared: '+fn;return true}}catch(e){if(e&&e.name==='AbortError')return false}
  await dl(blob,fn);return true}
@@ -260,13 +263,22 @@ async function preview(blob,fn,done){PV={blob,fn,done};$('pv-t').textContent=fn;
   const w=Math.max(200,Math.min(B.clientWidth-24,820)),dpr=Math.min(window.devicePixelRatio||1,2.5);
   for(let n=1;n<=doc.numPages;n++){const pg=await doc.getPage(n),v0=pg.getViewport({scale:1}),v=pg.getViewport({scale:w/v0.width*dpr}),c=document.createElement('canvas');c.width=v.width;c.height=v.height;B.appendChild(c);await pg.render({canvasContext:c.getContext('2d'),viewport:v}).promise}
  }catch(e){if(!PV)return;B.innerHTML='';const f=document.createElement('iframe');f.src=PV.url=URL.createObjectURL(blob);f.style.cssText='width:100%;height:100%;border:0;background:#fff';B.appendChild(f)}}
-$('zip').onclick=async()=>{if(!window.JSZip)return $('x-msg').textContent='ZIP library did not load. Check your connection.';
- const r=R(),z=new JSZip(),f=z.folder(rname(r)),clean=s=>s.replace(/[\\/:*?"<>|]/g,'_');
- IT().forEach((i,k)=>{const n=pad(k+1,2),day=new Date(i.date+'T12:00:00').toLocaleDateString('en-US',{weekday:'long'}),
-  put=(o,nm,ext)=>{const s=o.b||o.d;if(s)f.file(clean(nm)+'.'+ext,s.split(',')[1],{base64:true})};
-  const T=i.tickets||[];T.forEach((t,j)=>put(t,`${n}-${day} meal ticket`+(T.length>1?' '+(j+1):''),t.pdf?'pdf':'jpg'));
-  (i.invs||[]).forEach(f=>put(f,`${n}-${f.name.replace(/\.[^.]+$/,'')}`,f.xml?'xml':f.pdf?'pdf':'jpg'))});
- const zb=await z.generateAsync({type:'blob'}),zn=rname(r)+'.zip';ask(`${zn} is ready (${(zb.size/1048576).toFixed(1)} MB).`,'Save / Share',()=>shareOrSave(zb,zn))};
+let TT;function toast(m,ms=5000){const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(TT);TT=setTimeout(()=>{t.hidden=true},ms)}
+function fileReady(blob,fn){const file=new File([blob],fn,{type:blob.type||'application/octet-stream'}),can=!!(navigator.canShare&&navigator.canShare({files:[file]}));
+ $('fr-t').textContent=`${fn} is ready (${(blob.size/1048576).toFixed(1)} MB).`;$('fr-share').hidden=!can;$('fr').style.display='flex';
+ $('fr-share').onclick=async()=>{try{await navigator.share({files:[file],title:fn})}catch(e){if(!e||e.name!=='AbortError')toast('The share menu could not open. Use Download instead.')}};
+ $('fr-dl').onclick=()=>dl(blob,fn);
+ $('fr-close').onclick=()=>{$('fr').style.display='none'}}
+$('zip').onclick=async()=>{if(!window.JSZip)return toast('The ZIP tool did not load. Check your connection and reload the page.');
+ const btn=$('zip'),lbl=btn.textContent,r=R(),z=new JSZip(),f=z.folder(rname(r)),clean=s=>s.replace(/[\\/:*?"<>|]/g,'_');
+ btn.disabled=true;btn.textContent='Preparing ZIP...';
+ try{IT().forEach((i,k)=>{const n=pad(k+1,2),day=new Date(i.date+'T12:00:00').toLocaleDateString('en-US',{weekday:'long'}),
+   put=(o,nm,ext)=>{const s=o.b||o.d;if(s)f.file(clean(nm)+'.'+ext,s.split(',')[1],{base64:true})};
+   const T=i.tickets||[];T.forEach((t,j)=>put(t,`${n}-${day} meal ticket`+(T.length>1?' '+(j+1):''),t.pdf?'pdf':'jpg'));
+   (i.invs||[]).forEach(v=>put(v,`${n}-${v.name.replace(/\.[^.]+$/,'')}`,v.xml?'xml':v.pdf?'pdf':'jpg'))});
+  const zb=await z.generateAsync({type:'blob',compression:'STORE'});fileReady(zb,rname(r)+'.zip')}
+ catch(e){toast('Could not create the ZIP: '+((e&&e.message)||e),9000)}
+ finally{btn.textContent=lbl;gate()}};
 $('export').onclick=()=>{
  if(!window.jspdf)return $('x-msg').textContent='PDF library did not load. Check your connection.';
  const {jsPDF}=window.jspdf,d=new jsPDF({unit:'mm',format:'a4'}),r=R(),H=S.p,it=IT(),c=base();let y=18;
@@ -299,7 +311,7 @@ $('f-tip').onchange=()=>{$('tip-wrap').hidden=!$('f-tip').checked;if(!$('f-tip')
 function syncFx(){const c=$('f-cur').value.trim().toUpperCase(),same=!c||c===base();$('f-conv').textContent=same?'':'Enter the amount in '+base()+' as charged by the bank.'}
 ['f-cur','f-amt'].forEach(i=>$(i).oninput=syncFx);
 $('set-base').value=base();$('set-base').onchange=()=>{S.base=$('set-base').value.trim().toUpperCase()||'MXN';$('set-base').value=S.base;saveMeta();syncFx();render()};
-const BUILD='2026-11-30T21:47Z';
+const BUILD='2026-11-30T21:56Z';
 const fmtB=iso=>new Date(iso).toLocaleString(undefined,{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
 $('foot').textContent='Last updated: '+fmtB(BUILD);$('upd-cur').textContent='Installed version: '+fmtB(BUILD);
 $('upd-btn').onclick=async()=>{const m=$('upd-msg'),b=$('upd-btn');b.disabled=true;$('upd-go').hidden=true;m.textContent='Checking...';
