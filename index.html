@@ -89,7 +89,9 @@ footer{text-align:center;color:var(--mut);font-size:13px;margin:6px 0 0}
 
 <section class="card"><h2>This report</h2><div class="grid">
 <div><label>Period</label><input id="h-period" type="month"></div></div>
-<div style="margin-top:10px"><label>Reason for the expenses report</label><input id="h-reason" placeholder="e.g. On-site support for client X, 12-16 Nov"></div></section></div>
+<div style="margin-top:10px"><label>Reason for the expenses report</label><input id="h-reason" placeholder="e.g. On-site support for client X, 12-16 Nov"></div>
+<label style="display:flex;align-items:center;gap:10px;margin-top:14px;font-size:16px;color:var(--ink)"><input type="checkbox" id="h-adv" style="width:24px;height:24px;min-height:0;padding:0;flex:0 0 24px">This report belongs to an advance payment</label>
+<div id="adv-wrap" hidden style="margin-top:10px"><label>Advance payment form</label><input id="h-advform" placeholder="Name of the form you submitted for the advance"></div></section></div>
 
 <section class="card"><h2>New expense</h2>
 <div class="drop"><label class="btn pri" style="margin:0;color:var(--accink)">📷 Scan ticket<input id="f-ticket" type="file" accept="image/*" capture="environment" hidden></label><label class="btn" style="margin:0">🖼 Photos from gallery<input id="f-ticket2" type="file" accept="image/*" multiple hidden></label><label class="btn" style="margin:0">📄 PDF tickets<input id="f-ticket3" type="file" multiple hidden></label>
@@ -169,10 +171,12 @@ $('view').onclick=()=>{$('view').style.display='none'};
 /* header bindings */
 function refTitle(){const t=rname(R());$('title').textContent=t;document.title=t}
 function renderSel(){const o=S.reports.filter(r=>!r.arch).sort((a,b)=>a.no-b.no);$('sel').innerHTML=o.map(r=>`<option value="${esc(r.id)}"${r.id===S.cur?' selected':''}>${esc(rname(r))} · ${esc(r.period)} · ${(ITEMS[r.id]||[]).length} exp.${r.exp?' · exported':''}</option>`).join('')}
-function fillRep(){$('h-period').value=R().period||'';$('h-reason').value=R().reason||''}
-function gate(){const it=IT(),r=R(),need=[];if(!S.p.id.trim())need.push('user ID');if(!(r.reason||'').trim())need.push('reason');$('export').disabled=!it.length||need.length>0;$('zip').disabled=!it.length;$('x-hint').textContent=need.length?'Also required before export: '+need.join(' and ')+'.':''}
+function showAdv(){$('adv-wrap').hidden=!$('h-adv').checked}
+function fillRep(){$('h-period').value=R().period||'';$('h-reason').value=R().reason||'';$('h-adv').checked=!!R().adv;$('h-advform').value=R().advForm||'';showAdv()}
+$('h-adv').onchange=()=>{const r=R();r.adv=$('h-adv').checked;r.exp=false;saveMeta();showAdv();renderSel();gate()};
+function gate(){const it=IT(),r=R(),need=[];if(!S.p.id.trim())need.push('user ID');if(!(r.reason||'').trim())need.push('reason');if(r.adv&&!(r.advForm||'').trim())need.push('advance payment form');$('export').disabled=!it.length||need.length>0;$('zip').disabled=!it.length;$('x-hint').textContent=need.length?'Also required before export: '+need.join(' and ')+'.':''}
 [['h-name','name'],['h-id','id'],['h-approver','approver']].forEach(([i,k])=>{$(i).value=S.p[k]||'';$(i).oninput=()=>{S.p[k]=$(i).value;saveMeta();refTitle();renderSel();gate()}});
-[['h-period','period'],['h-reason','reason']].forEach(([i,k])=>{$(i).oninput=()=>{R()[k]=$(i).value;R().exp=false;saveMeta();renderSel();gate()}});
+[['h-period','period'],['h-reason','reason'],['h-advform','advForm']].forEach(([i,k])=>{$(i).oninput=()=>{R()[k]=$(i).value;R().exp=false;saveMeta();renderSel();gate()}});
 $('h-seq').value=S.seq;$('h-seq').oninput=()=>{S.seq=Math.max(1,parseInt($('h-seq').value)||1);saveMeta()};
 function resetForm(){tks=[];invs=[];drawPrev();drawInv();$('f-cur').value=S.lastCur||base();syncFx();$('f-desc').value='';$('f-amt').value='';['f-ticket','f-ticket2','f-ticket3','f-inv'].forEach(i=>$(i).value='');$('f-err').textContent=''}
 $('sel').onchange=()=>{S.cur=$('sel').value;saveMeta();resetForm();fillRep();$('x-msg').textContent='';render()};
@@ -242,7 +246,7 @@ $('export').onclick=()=>{
  const {jsPDF}=window.jspdf,d=new jsPDF({unit:'mm',format:'a4'}),r=R(),H=S.p,it=IT(),c=base();let y=18;
  if(S.logo){try{const l=S.logo,k=Math.min(45/l.w,22/l.h),lw=l.w*k,lh=l.h*k;d.addImage(l.d,l.t,196-lw,10,lw,lh)}catch(e){}}
  d.setFontSize(18);d.text(rname(r),14,y);y+=9;d.setFontSize(10);
- [['Report no.',rno(r)],['Employee',H.name],['User ID',H.id],['Period',r.period],['Approver',H.approver],['Reporting currency',c]].forEach(x=>{d.text(x[0]+': '+(x[1]||'-'),14,y);y+=5.5});
+ [['Report no.',rno(r)],['Employee',H.name],['User ID',H.id],['Period',r.period],['Approver',H.approver],['Reporting currency',c],...(r.adv?[['Advance payment form',r.advForm||'-']]:[])].forEach(x=>{d.text(x[0]+': '+(x[1]||'-'),14,y);y+=5.5});
  const rl=d.splitTextToSize('Reason: '+r.reason,182);d.text(rl,14,y);y+=5.5*rl.length+3;
  const hdr=()=>{d.setFontSize(8);d.setFont(undefined,'bold');d.text('#',14,y);d.text('Date',22,y);d.text('Description',42,y);d.text('Type',86,y);d.text('Amount '+c,128,y,{align:'right'});d.text('Currency',132,y);d.text('Invoice',152,y);y+=2.5;d.line(14,y,196,y);y+=4.5};
  hdr();
@@ -267,7 +271,7 @@ const base=()=>S.base||'MXN',tv=i=>i.amt;
 function syncFx(){const c=$('f-cur').value.trim().toUpperCase(),same=!c||c===base();$('f-conv').textContent=same?'':'Enter the amount in '+base()+' as charged by the bank.'}
 ['f-cur','f-amt'].forEach(i=>$(i).oninput=syncFx);
 $('set-base').value=base();$('set-base').onchange=()=>{S.base=$('set-base').value.trim().toUpperCase()||'MXN';$('set-base').value=S.base;saveMeta();syncFx();render()};
-const BUILD='2026-11-28T19:34Z';
+const BUILD='2026-11-30T05:52Z';
 const fmtB=iso=>new Date(iso).toLocaleString(undefined,{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
 $('foot').textContent='Last updated: '+fmtB(BUILD);$('upd-cur').textContent='Installed version: '+fmtB(BUILD);
 $('upd-btn').onclick=async()=>{const m=$('upd-msg'),b=$('upd-btn');b.disabled=true;$('upd-go').hidden=true;m.textContent='Checking...';
