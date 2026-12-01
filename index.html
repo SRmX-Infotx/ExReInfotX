@@ -101,23 +101,24 @@ footer{text-align:center;color:var(--mut);font-size:13px;margin:6px 0 0}
 <div><label>Description</label><input id="f-desc" placeholder="e.g. Lunch during site visit"></div>
 <div><label>Amount without tip (<span id="f-base2"></span>)</label><input id="f-amt" type="number" step="0.01" min="0" inputmode="decimal"></div>
 <div><label>Type</label><select id="f-meal"></select></div>
-<div><label>Expense currency</label><input id="f-cur" list="cur-list" maxlength="4" autocapitalize="characters" autocomplete="off"></div>
 </div>
 <datalist id="cur-list"><option>USD</option><option>MXN</option><option>EUR</option><option>CAD</option><option>GBP</option></datalist>
 <div id="f-conv" class="sub" style="margin:8px 0 0"></div>
 <label style="display:flex;align-items:center;gap:10px;margin-top:12px;font-size:16px;color:var(--ink)"><input type="checkbox" id="f-tip" style="width:24px;height:24px;min-height:0;padding:0;flex:0 0 24px">This expense includes a tip</label>
 <div id="tip-wrap" hidden style="margin-top:10px;max-width:260px"><label>Tip amount (<span id="f-base3"></span>)</label><input id="f-tipamt" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0.00"></div>
+<label style="display:flex;align-items:center;gap:10px;margin-top:12px;font-size:16px;color:var(--ink)"><input type="checkbox" id="f-dc" style="width:24px;height:24px;min-height:0;padding:0;flex:0 0 24px">Different currency</label>
+<div id="dc-wrap" hidden class="grid" style="margin-top:10px;max-width:520px"><div><label>Currency</label><input id="f-cur" list="cur-list" maxlength="4" autocapitalize="characters" autocomplete="off" placeholder="CHF"></div><div><label>Amount in that currency</label><input id="f-famt" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0.00"></div></div>
 <div class="drop" style="margin-top:12px"><label class="btn" style="margin:0">🧾 Attach invoice files (PDF + XML)<input id="f-inv" type="file" multiple hidden></label><div id="f-invname" class="chips"></div></div>
 <div style="margin-top:12px"><button class="pri" id="add">Add expense</button> <span id="f-err" class="bad"></span></div></section>
 
 <section class="card"><h2>Expenses vs. documents</h2>
 <div class="sum"><div><b id="s-n">0</b>expenses</div><div><b id="s-t">0</b>ticket files</div><div><b id="s-i">0</b>invoices</div><div><b id="s-tot">0.00</b>total (<span id="s-base"></span>)</div><div><b id="s-tips">0.00</b>tips included</div></div>
-<div id="alert"></div><div id="list"></div>
+<div id="alert"></div><div id="list"></div><div id="fx-sum" class="sub" hidden style="margin:12px 0 0"></div>
 <div class="bar"><button class="pri" id="export">Export PDF for approval</button><button id="zip">Download tickets &amp; invoices (ZIP)</button></div>
 <div id="x-hint" class="warn" style="margin-top:8px;font-size:14px"></div><div id="x-msg" class="sub" style="margin-top:8px"></div></section>
 </div>
 <div id="v-arch" hidden><div id="arch-main"><section class="card"><h2>Archived reports</h2><p class="sub" id="arch-empty">No archived reports yet. Use "Archive this report" in the Reports tab to move a finished report here.</p><div id="arch-list"></div></section></div><div id="arch-detail" hidden></div></div>
-<div id="v-set" hidden><section class="card"><h2>Report currency</h2><p class="sub">The report and its total are in this currency (default MXN). Enter every amount in this currency, as charged by the bank. Each expense can also note the currency it was spent in, for reference only: it is not used in any calculation.</p><div class="grid"><div><label>Currency code</label><input id="set-base" maxlength="4" autocapitalize="characters"></div></div></section><section class="card"><h2>Expense types</h2><p class="sub">These appear in the Type list when you add an expense. Renaming or removing a type does not change expenses already saved.</p>
+<div id="v-set" hidden><section class="card"><h2>Language / Idioma</h2><select id="set-lang"><option value="en">English</option><option value="es">Español</option></select></section><section class="card"><h2>Report currency</h2><p class="sub">The report and its total are in this currency. Enter every amount in this currency, as charged by the bank. An expense paid in another currency can note that currency and amount: those amounts are totaled separately and never added to the report total.</p><div class="grid"><div><label>Currency code</label><input id="set-base" maxlength="4" autocapitalize="characters"></div></div></section><section class="card"><h2>Expense types</h2><p class="sub">These appear in the Type list when you add an expense. Renaming or removing a type does not change expenses already saved.</p>
 <div id="type-list"></div>
 <div class="drop" style="margin-top:12px"><input id="type-new" placeholder="New type, e.g. Taxi" style="flex:2 1 200px"><button class="pri" id="type-add" style="flex:1 1 120px">Add type</button></div>
 <div id="type-err" class="bad" style="margin-top:8px"></div>
@@ -146,13 +147,14 @@ let S=null,ITEMS={},DB=null,LEG=null,tks=[],invs=[];
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S){S={p:{name:'',id:'',approver:'',cur:'USD'},seq:1,cur:null,reports:[]};
  try{const o=JSON.parse(localStorage.getItem(OLD));if(o&&o.hdr){const h=o.hdr,r={id:'r'+Date.now(),no:o.seq||1,period:h.period||mon(),reason:h.reason||''};S.p={name:h.name||'',id:h.id||'',approver:h.approver||'',cur:h.cur||'USD'};S.reports.push(r);S.cur=r.id;S.seq=r.no+1;ITEMS[r.id]=o.items||[];LEG=r.id}}catch(e){}}
+let LANG=S.lang||(/^es/i.test(navigator.language||'')?'es':'en');S.lang=LANG;
 let VIEW=null,ARCHV=null;
 const R=()=>S.reports.find(r=>r.id===(VIEW||S.cur)),IT=()=>{const k=VIEW||S.cur;return ITEMS[k]||(ITEMS[k]=[])};
 const pre=()=>((S.p.id||'').replace(/[^A-Za-z0-9]/g,'').toUpperCase())||'XX';
-const rno=r=>pre()+'-'+pad(r.no),rname=r=>'Expenses Report '+rno(r);
+const rno=r=>pre()+'-'+pad(r.no),rname=r=>(LANG==='es'?'Reporte de Gastos ':'Expenses Report ')+rno(r);
 function newReport(){while(S.reports.some(r=>r.no===S.seq))S.seq++;const r={id:'r'+Date.now(),no:S.seq,period:mon(),reason:''};S.seq++;S.reports.push(r);S.cur=r.id;ITEMS[r.id]=[];saveMeta()}
 if(!S.reports.length)newReport();if(!R()||R().arch){const a=S.reports.find(r=>!r.arch);if(a)S.cur=a.id;else newReport()}
-const DEFTYPES=['Breakfast','Lunch','Dinner','Snack'];if(!Array.isArray(S.types)||!S.types.length)S.types=[...DEFTYPES];
+const DEFTYPES=['Breakfast','Lunch','Dinner','Snack'],DEFES=['Desayuno','Comida','Cena','Snack'],defT=()=>[...(LANG==='es'?DEFES:DEFTYPES)];if(!Array.isArray(S.types)||!S.types.length)S.types=defT();
 if(S.v!==2){S.base='MXN';S.v=2}
 /* storage: small data in localStorage, tickets/invoices in IndexedDB */
 function idb(){return new Promise(r=>{try{const q=indexedDB.open('exp-rep',1);q.onupgradeneeded=()=>q.result.createObjectStore('s');q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch(e){r(null)}})}
@@ -184,27 +186,29 @@ function gate(){const it=IT(),r=R(),need=[];if(!S.p.id.trim())need.push('user ID
 [['h-name','name'],['h-id','id'],['h-approver','approver']].forEach(([i,k])=>{$(i).value=S.p[k]||'';$(i).oninput=()=>{S.p[k]=$(i).value;saveMeta();refTitle();renderSel();gate()}});
 [['h-period','period'],['h-reason','reason'],['h-advform','advForm']].forEach(([i,k])=>{$(i).oninput=()=>{R()[k]=$(i).value;R().exp=false;saveMeta();renderSel();gate()}});
 $('h-seq').value=S.seq;$('h-seq').oninput=()=>{S.seq=Math.max(1,parseInt($('h-seq').value)||1);saveMeta()};
-function resetForm(){tks=[];invs=[];drawPrev();drawInv();$('f-cur').value=S.lastCur||base();syncFx();$('f-tip').checked=false;$('tip-wrap').hidden=true;$('f-tipamt').value='';$('f-desc').value='';$('f-amt').value='';['f-ticket','f-ticket2','f-ticket3','f-inv'].forEach(i=>$(i).value='');$('f-err').textContent=''}
+function resetForm(){tks=[];invs=[];drawPrev();drawInv();$('f-dc').checked=false;$('f-cur').value='';$('f-famt').value='';syncFx();$('f-tip').checked=false;$('tip-wrap').hidden=true;$('f-tipamt').value='';$('f-desc').value='';$('f-amt').value='';['f-ticket','f-ticket2','f-ticket3','f-inv'].forEach(i=>$(i).value='');$('f-err').textContent=''}
 $('sel').onchange=()=>{S.cur=$('sel').value;saveMeta();resetForm();fillRep();$('x-msg').textContent='';render()};
 $('newr').onclick=()=>{newReport();$('h-seq').value=S.seq;resetForm();fillRep();$('x-msg').textContent='';render()};
 $('delr').onclick=()=>{const r=R(),n=IT().length;ask(`Delete ${rname(r)} with its ${n} expense(s) and all their ticket and invoice files? This cannot be undone. Export the PDF and ZIP first if you still need them.`,'Delete report',()=>{S.reports=S.reports.filter(x=>x.id!==r.id);delete ITEMS[r.id];delI('items:'+r.id);{const a=S.reports.filter(x=>!x.arch).sort((x,y)=>x.no-y.no);if(!a.length)newReport();else S.cur=a[0].id}saveMeta();$('h-seq').value=S.seq;resetForm();fillRep();render()})};
 $('archr').onclick=()=>{const r=R(),go=()=>{r.arch=true;const a=S.reports.filter(x=>!x.arch).sort((x,y)=>x.no-y.no);if(!a.length)newReport();else S.cur=a[0].id;saveMeta();$('h-seq').value=S.seq;resetForm();fillRep();render();$('arch-msg').textContent=rname(r)+' archived. Find it in the Archived tab.'};r.exp?go():ask(rname(r)+' has not been exported yet. Archive it anyway? You can restore it later.','Archive',go)};
-const normItem=i=>{if(!i.tickets){i.tickets=i.ticket?[i.ticket]:[];delete i.ticket}if(!i.invs){i.invs=i.inv?[i.inv]:[];delete i.inv}if(!i.cur)i.cur=base();if(i.tipAmt==null)i.tipAmt=0;if(i.tip==null)i.tip=i.tipAmt>0;delete i.fx};
+const fxTotals=its=>{const o={};its.forEach(i=>{if(i.dc&&i.fcur&&i.famt>0)o[i.fcur]=(o[i.fcur]||0)+i.famt});return o};
+const fxText=o=>Object.entries(o).map(([k,v])=>k+' '+v.toFixed(2)).join(' · ');
+const normItem=i=>{if(!i.tickets){i.tickets=i.ticket?[i.ticket]:[];delete i.ticket}if(!i.invs){i.invs=i.inv?[i.inv]:[];delete i.inv}if(i.dc==null){i.dc=!!(i.cur&&i.cur!==base());i.fcur=i.dc?i.cur:'';i.famt=null}delete i.cur;if(i.tipAmt==null)i.tipAmt=0;if(i.tip==null)i.tip=i.tipAmt>0;delete i.fx};
 const rtot=id=>(ITEMS[id]||[]).reduce((a,i)=>a+i.amt+(i.tipAmt||0),0);
 function closeDetail(){ARCHV=null;$('arch-detail').hidden=true;$('arch-detail').innerHTML='';$('arch-main').hidden=false}
 function renderArch(){const a=S.reports.filter(r=>r.arch).sort((x,y)=>y.no-x.no),L=$('arch-list');$('t-arch').textContent=`Archived (${a.length})`;$('arch-empty').hidden=!!a.length;
  L.innerHTML=a.map(r=>`<div class="row"><div class="grow"><b>${esc(rname(r))}</b><div class="sub" style="margin:0">${esc(r.period)} · ${(ITEMS[r.id]||[]).length} expense(s) · ${rtot(r.id).toFixed(2)} ${esc(base())}${r.exp?' · exported':' · not exported'}</div></div><button data-av="${esc(r.id)}" class="pri" style="min-height:40px;padding:6px 14px">View</button></div>`).join('');
  L.querySelectorAll('[data-av]').forEach(e=>e.onclick=()=>archDetail(e.dataset.av));
  if(ARCHV&&!S.reports.some(r=>r.id===ARCHV&&r.arch))closeDetail()}
-function archDetail(id){const r=S.reports.find(x=>x.id===id);if(!r)return;const it=ITEMS[id]||[];it.forEach(normItem);ARCHV=id;const tips=it.reduce((a,i)=>a+i.tipAmt,0),D=$('arch-detail');
+function archDetail(id){const r=S.reports.find(x=>x.id===id);if(!r)return;const it=ITEMS[id]||[];it.forEach(normItem);ARCHV=id;const tips=it.reduce((a,i)=>a+i.tipAmt,0),fxt=fxText(fxTotals(it)),D=$('arch-detail');
  D.innerHTML=`<button id="ad-back" style="margin-bottom:12px">← Archived reports</button>
 <section class="card"><h2>${esc(rname(r))}</h2>
 <div class="sub" style="margin:0 0 6px">Period: ${esc(r.period)} · ${r.exp?'exported':'not exported'}</div>
 <div style="margin-bottom:4px"><b>Reason:</b> ${esc(r.reason||'-')}</div>${r.adv?`<div style="margin-bottom:4px"><b>Advance payment form:</b> ${esc(r.advForm||'-')}</div>`:''}
-<div class="sum" style="margin-top:12px"><div><b>${it.length}</b>expenses</div><div><b>${rtot(id).toFixed(2)}</b>total (${esc(base())})</div><div><b>${tips.toFixed(2)}</b>tips included</div></div>
+<div class="sum" style="margin-top:12px"><div><b>${it.length}</b>expenses</div><div><b>${rtot(id).toFixed(2)}</b>total (${esc(base())})</div><div><b>${tips.toFixed(2)}</b>tips included</div></div>${fxt?`<div class="sub" style="margin:10px 0 0">Totals in other currencies (not included in the total): ${esc(fxt)}</div>`:''}
 <div class="bar"><button class="pri" id="ad-pdf">Export PDF</button><button id="ad-zip">Download tickets &amp; invoices (ZIP)</button></div>
 <div class="bar" style="margin-top:8px"><button id="ad-res">Restore report</button><button id="ad-del">Delete report</button></div></section>
-<section class="card"><h2>Expenses</h2>${it.length?it.map((i,k)=>`<div class="row" style="align-items:flex-start"><span class="num">#${pad(k+1,2)}</span><div class="grow"><div><b>${esc(i.description||i.merchant||'')}</b> · ${esc(i.meal||'')}</div><div class="sub" style="margin:0">${esc(i.date)}${i.cur!==base()?' · Spent in '+esc(i.cur):''}${i.tipAmt?' · tip '+i.tipAmt.toFixed(2):''}</div>
+<section class="card"><h2>Expenses</h2>${it.length?it.map((i,k)=>`<div class="row" style="align-items:flex-start"><span class="num">#${pad(k+1,2)}</span><div class="grow"><div><b>${esc(i.description||i.merchant||'')}</b> · ${esc(i.meal||'')}</div><div class="sub" style="margin:0">${esc(i.date)}${i.dc&&i.fcur?' · '+esc(i.fcur)+(i.famt?' '+i.famt.toFixed(2):''):''}${i.tipAmt?' · tip '+i.tipAmt.toFixed(2):''}</div>
 <div class="acts">${i.tickets.map((t,j)=>t.d?`<img class="thumb" data-avi="${k}:${j}" src="${t.d}" alt="Ticket ${k+1}-${j+1}">`:`<span class="chip" style="color:var(--ink)"><span class="cn">${esc(t.name)}</span></span>`).join('')}</div>
 <div class="acts">${i.invs.length?i.invs.map(f=>`<span class="chip"><span class="cn">${esc(f.name)}</span></span>`).join(''):'<span class="tag warn">No invoice</span>'}</div></div><div class="amt">${(i.amt+i.tipAmt).toFixed(2)} ${esc(base())}</div></div>`).join(''):'<p class="sub">This report has no expenses.</p>'}</section>`;
  $('arch-main').hidden=true;D.hidden=false;scrollTo(0,0);
@@ -225,23 +229,26 @@ $('f-inv').onchange=async e=>{const fs=[...e.target.files];e.target.value='';let
 $('add').onclick=()=>{const m=$('f-desc').value.trim(),a=parseFloat($('f-amt').value),d=$('f-date').value;
  if(!tks.length)return $('f-err').textContent='Add at least one ticket file first.';
  if(!m||!(a>=0)||!d)return $('f-err').textContent='Date, description and amount are required.';
- const cur=$('f-cur').value.trim().toUpperCase()||base();S.lastCur=cur;const tipOn=$('f-tip').checked,tipv=tipOn?Math.max(0,parseFloat($('f-tipamt').value)||0):0;if(tipOn&&!(tipv>0))return $('f-err').textContent='Enter the tip amount.';const it=IT();it.push({id:Date.now(),date:d,description:m,amt:a,cur,meal:$('f-meal').value,tip:tipOn,tipAmt:tipv,tickets:tks,invs});it.sort((x,y)=>x.date.localeCompare(y.date)||x.id-y.id);save();resetForm();render()};
+ const dcOn=$('f-dc').checked,fcur=dcOn?$('f-cur').value.trim().toUpperCase():'',famt=dcOn?(parseFloat($('f-famt').value)||0):0;if(dcOn&&(!fcur||!(famt>0)))return $('f-err').textContent='Enter the currency and the amount in that currency.';const tipOn=$('f-tip').checked,tipv=tipOn?Math.max(0,parseFloat($('f-tipamt').value)||0):0;if(tipOn&&!(tipv>0))return $('f-err').textContent='Enter the tip amount.';const it=IT();it.push({id:Date.now(),date:d,description:m,amt:a,dc:dcOn,fcur,famt:dcOn?famt:null,meal:$('f-meal').value,tip:tipOn,tipAmt:tipv,tickets:tks,invs});it.sort((x,y)=>x.date.localeCompare(y.date)||x.id-y.id);save();resetForm();render()};
 function render(){
- const it=IT();it.forEach(i=>{if(!i.tickets){i.tickets=i.ticket?[i.ticket]:[];delete i.ticket}if(!i.invs){i.invs=i.inv?[i.inv]:[];delete i.inv}if(!i.cur)i.cur=base();delete i.fx;if(i.tipAmt==null)i.tipAmt=0;if(i.tip==null)i.tip=i.tipAmt>0;});const t=it.reduce((a,i)=>a+i.tickets.length,0),n=it.filter(i=>i.invs.length).length,tot=it.reduce((s,i)=>s+tv(i),0);
+ const it=IT();it.forEach(i=>{if(!i.tickets){i.tickets=i.ticket?[i.ticket]:[];delete i.ticket}if(!i.invs){i.invs=i.inv?[i.inv]:[];delete i.inv}if(i.dc==null){i.dc=!!(i.cur&&i.cur!==base());i.fcur=i.dc?i.cur:'';i.famt=null}delete i.cur;delete i.fx;if(i.tipAmt==null)i.tipAmt=0;if(i.tip==null)i.tip=i.tipAmt>0;});const t=it.reduce((a,i)=>a+i.tickets.length,0),n=it.filter(i=>i.invs.length).length,tot=it.reduce((s,i)=>s+tv(i),0);
  $('s-n').textContent=it.length;$('s-t').textContent=t;$('s-i').textContent=n;$('s-tot').textContent=tot.toFixed(2);$('s-tips').textContent=it.reduce((a,i)=>a+(i.tipAmt||0),0).toFixed(2);
  const miss=it.filter(i=>!i.invs.length),part=it.filter(i=>i.invs.length&&!(hasPdf(i)&&hasXml(i)));
  $('alert').innerHTML=(miss.length?`<div class="msg">${miss.length} expense(s) have no invoice (#${miss.map(i=>pad(it.indexOf(i)+1,2)).join(', #')}). You can still export the PDF; these will be marked "No invoice".</div>`:'')+(part.length?`<div class="msg">${part.length} expense(s) have an incomplete invoice (PDF and XML expected): #${part.map(i=>pad(it.indexOf(i)+1,2)).join(', #')}.</div>`:'');
- refTitle();renderSel();renderArch();gate();$('s-base').textContent=base();$('f-base2').textContent=$('f-base3').textContent=base();
+ refTitle();renderSel();renderArch();gate();$('s-base').textContent=base();$('f-base2').textContent=$('f-base3').textContent=base();{const ft=fxText(fxTotals(it));$('fx-sum').hidden=!ft;$('fx-sum').textContent=ft?'Totals in other currencies (not included in the total): '+ft:''}
  $('list').innerHTML=it.length?it.map((i,k)=>`<div class="row"><span class="num">#${pad(k+1,2)}</span>
  ${i.tickets.some(t=>t.d)?`<div class="thumbs">${i.tickets.map((t,j)=>t.d?`<span style="position:relative"><img class="thumb" data-v="${i.id}:${j}" src="${t.d}" alt="Ticket ${k+1}-${j+1}">${i.tickets.length>1?`<button data-rt="${i.id}:${j}" aria-label="Remove file" class="x">✕</button>`:''}</span>`:'').join('')}</div>`:''}
  <div class="grow"><div><b>${esc(i.description||i.merchant)}</b> · ${esc(i.meal)}</div><div class="sub" style="margin:0">${esc(i.date)}</div>
- ${i.tickets.some(t=>!t.d)?`<div class="acts">${i.tickets.map((t,j)=>t.d?'':`<span class="chip" style="color:var(--ink)"><span class="cn">${esc(t.name)}</span>${i.tickets.length>1?`<a data-rt="${i.id}:${j}" aria-label="Remove file">✕</a>`:''}</span>`).join('')}</div>`:''}<div class="acts"><span class="tag ok">Tickets ✓ ${i.tickets.length}</span><span class="tag" style="display:inline-flex;align-items:center;gap:8px;color:var(--ink)"><label style="display:inline-flex;align-items:center;gap:6px;margin:0;color:var(--ink);font-size:13px"><input type="checkbox" data-tipc="${i.id}"${i.tip?' checked':''} style="width:18px;height:18px;min-height:0;padding:0">Tip</label>${i.tip?`<input type="number" step="0.01" min="0" inputmode="decimal" data-tip="${i.id}" value="${i.tipAmt||''}" placeholder="0.00" style="width:84px;min-height:32px;padding:3px 8px;font-size:14px">`:''}</span>${i.invs.length?`<span class="tag ${hasPdf(i)?'ok':'warn'}">Invoice PDF ${hasPdf(i)?'✓':'missing'}</span><span class="tag ${hasXml(i)?'ok':'warn'}">XML ${hasXml(i)?'✓':'missing'}</span>`:'<span class="tag warn">No invoice</span>'}</div>${i.invs.length?`<div class="acts">${i.invs.map((f,j)=>`<span class="chip"><span class="cn">${f.d?`<a data-vi="${i.id}:${j}" style="text-decoration:underline;padding:0;margin:0;font-size:inherit">${esc(f.name)}</a>`:esc(f.name)}</span><a data-ri="${i.id}:${j}" aria-label="Remove">✕</a></span>`).join('')}</div>`:''}
+ ${i.tickets.some(t=>!t.d)?`<div class="acts">${i.tickets.map((t,j)=>t.d?'':`<span class="chip" style="color:var(--ink)"><span class="cn">${esc(t.name)}</span>${i.tickets.length>1?`<a data-rt="${i.id}:${j}" aria-label="Remove file">✕</a>`:''}</span>`).join('')}</div>`:''}<div class="acts"><span class="tag ok">Tickets ✓ ${i.tickets.length}</span><span class="tag" style="display:inline-flex;align-items:center;gap:8px;color:var(--ink)"><label style="display:inline-flex;align-items:center;gap:6px;margin:0;color:var(--ink);font-size:13px"><input type="checkbox" data-tipc="${i.id}"${i.tip?' checked':''} style="width:18px;height:18px;min-height:0;padding:0">Tip</label>${i.tip?`<input type="number" step="0.01" min="0" inputmode="decimal" data-tip="${i.id}" value="${i.tipAmt||''}" placeholder="0.00" style="width:84px;min-height:32px;padding:3px 8px;font-size:14px">`:''}</span><span class="tag" style="display:inline-flex;align-items:center;gap:8px;color:var(--ink)"><label style="display:inline-flex;align-items:center;gap:6px;margin:0;color:var(--ink);font-size:13px"><input type="checkbox" data-dcc="${i.id}"${i.dc?' checked':''} style="width:18px;height:18px;min-height:0;padding:0">Different currency</label>${i.dc?`<input data-fc="${i.id}" value="${esc(i.fcur||'')}" maxlength="4" list="cur-list" autocapitalize="characters" placeholder="CHF" style="width:72px;min-height:32px;padding:3px 8px;font-size:14px"><input type="number" step="0.01" min="0" inputmode="decimal" data-fa="${i.id}" value="${i.famt||''}" placeholder="0.00" style="width:96px;min-height:32px;padding:3px 8px;font-size:14px">`:''}</span>${i.invs.length?`<span class="tag ${hasPdf(i)?'ok':'warn'}">Invoice PDF ${hasPdf(i)?'✓':'missing'}</span><span class="tag ${hasXml(i)?'ok':'warn'}">XML ${hasXml(i)?'✓':'missing'}</span>`:'<span class="tag warn">No invoice</span>'}</div>${i.invs.length?`<div class="acts">${i.invs.map((f,j)=>`<span class="chip"><span class="cn">${f.d?`<a data-vi="${i.id}:${j}" style="text-decoration:underline;padding:0;margin:0;font-size:inherit">${esc(f.name)}</a>`:esc(f.name)}</span><a data-ri="${i.id}:${j}" aria-label="Remove">✕</a></span>`).join('')}</div>`:''}
  <div class="acts"><label class="btn">+ Ticket files<input type="file" multiple hidden data-at="${i.id}"></label><label class="btn">+ Invoice files (PDF + XML)<input type="file" multiple hidden data-a="${i.id}"></label><button data-del="${i.id}">Delete</button></div></div>
- <div class="amt" style="text-align:right">${tv(i).toFixed(2)} ${esc(base())}${i.tipAmt?`<div class="sub" style="margin:0;font-weight:400;font-size:13px">incl. tip ${i.tipAmt.toFixed(2)}</div>`:''}${i.cur!==base()?`<div class="sub" style="margin:0;font-weight:400;font-size:13px">Spent in ${esc(i.cur)}</div>`:''}</div></div>`).join(''):'<p class="sub">No expenses in this report yet. Scan your first ticket above.</p>';
+ <div class="amt" style="text-align:right">${tv(i).toFixed(2)} ${esc(base())}${i.tipAmt?`<div class="sub" style="margin:0;font-weight:400;font-size:13px">incl. tip ${i.tipAmt.toFixed(2)}</div>`:''}${i.dc&&i.fcur?`<div class="sub" style="margin:0;font-weight:400;font-size:13px">Different currency: ${esc(i.fcur)}${i.famt?' '+i.famt.toFixed(2):''}</div>`:''}</div></div>`).join(''):'<p class="sub">No expenses in this report yet. Scan your first ticket above.</p>';
  const L=$('list');
  L.querySelectorAll('[data-v]').forEach(e=>e.onclick=()=>{const[id,j]=e.dataset.v.split(':'),t=it.find(x=>x.id==id).tickets[+j];if(t.d)open(t.d)});
  L.querySelectorAll('[data-rt]').forEach(e=>e.onclick=()=>{const[id,j]=e.dataset.rt.split(':'),x=it.find(y=>y.id==id);ask(`Remove this ticket file from expense #${pad(it.indexOf(x)+1,2)}? It will be deleted. This cannot be undone.`,'Remove file',()=>{x.tickets.splice(+j,1);save();render()})});
  L.querySelectorAll('[data-at]').forEach(e=>e.onchange=async()=>{const x=it.find(y=>y.id==e.dataset.at);let bad=0;for(const f of [...e.files]){try{x.tickets.push(await readInv(f))}catch{bad++}}save();render();if(bad)$('x-msg').textContent='Some files were skipped: choose PDFs or photos.'});
+ L.querySelectorAll('[data-dcc]').forEach(e=>e.onchange=()=>{const x=it.find(y=>y.id==e.dataset.dcc);x.dc=e.checked;if(!e.checked){x.fcur='';x.famt=null}save();render()});
+ L.querySelectorAll('[data-fc]').forEach(e=>e.onchange=()=>{const x=it.find(y=>y.id==e.dataset.fc);x.fcur=e.value.trim().toUpperCase();save();render()});
+ L.querySelectorAll('[data-fa]').forEach(e=>e.onchange=()=>{const x=it.find(y=>y.id==e.dataset.fa),v=parseFloat(e.value);x.famt=v>0?v:null;save();render()});
  L.querySelectorAll('[data-tipc]').forEach(e=>e.onchange=()=>{const x=it.find(y=>y.id==e.dataset.tipc);x.tip=e.checked;if(!e.checked)x.tipAmt=0;save();render()});
  L.querySelectorAll('[data-tip]').forEach(e=>e.onchange=()=>{const x=it.find(y=>y.id==e.dataset.tip);x.tipAmt=Math.max(0,parseFloat(e.value)||0);save();render()});
  L.querySelectorAll('[data-vi]').forEach(e=>e.onclick=()=>{const[id,j]=e.dataset.vi.split(':');open(it.find(x=>x.id==id).invs[+j].d)});
@@ -272,9 +279,9 @@ function fileReady(blob,fn){const file=new File([blob],fn,{type:blob.type||'appl
 $('zip').onclick=async()=>{if(!window.JSZip)return toast('The ZIP tool did not load. Check your connection and reload the page.');
  const btn=$('zip'),lbl=btn.textContent,r=R(),z=new JSZip(),f=z.folder(rname(r)),clean=s=>s.replace(/[\\/:*?"<>|]/g,'_');
  btn.disabled=true;btn.textContent='Preparing ZIP...';
- try{IT().forEach((i,k)=>{const n=pad(k+1,2),day=new Date(i.date+'T12:00:00').toLocaleDateString('en-US',{weekday:'long'}),
+ try{IT().forEach((i,k)=>{const n=pad(k+1,2),day=new Date(i.date+'T12:00:00').toLocaleDateString(LANG==='es'?'es-MX':'en-US',{weekday:'long'}).replace(/^./,ch=>ch.toUpperCase()),
    put=(o,nm,ext)=>{const s=o.b||o.d;if(s)f.file(clean(nm)+'.'+ext,s.split(',')[1],{base64:true})};
-   const T=i.tickets||[];T.forEach((t,j)=>put(t,`${n}-${day} meal ticket`+(T.length>1?' '+(j+1):''),t.pdf?'pdf':'jpg'));
+   const T=i.tickets||[];T.forEach((t,j)=>put(t,`${n}-${day} ${tr('meal ticket')}`+(T.length>1?' '+(j+1):''),t.pdf?'pdf':'jpg'));
    (i.invs||[]).forEach(v=>put(v,`${n}-${v.name.replace(/\.[^.]+$/,'')}`,v.xml?'xml':v.pdf?'pdf':'jpg'))});
   const zb=await z.generateAsync({type:'blob',compression:'STORE'});fileReady(zb,rname(r)+'.zip')}
  catch(e){toast('Could not create the ZIP: '+((e&&e.message)||e),9000)}
@@ -284,17 +291,136 @@ $('export').onclick=()=>{
  const {jsPDF}=window.jspdf,d=new jsPDF({unit:'mm',format:'a4'}),r=R(),H=S.p,it=IT(),c=base();let y=18;
  if(S.logo){try{const l=S.logo,k=Math.min(45/l.w,22/l.h),lw=l.w*k,lh=l.h*k;d.addImage(l.d,l.t,196-lw,10,lw,lh)}catch(e){}}
  d.setFontSize(18);d.text(rname(r),14,y);y+=9;d.setFontSize(10);
- [['Report no.',rno(r)],['Employee',H.name],['User ID',H.id],['Period',r.period],['Approver',H.approver],['Reporting currency',c],...(r.adv?[['Advance payment form',r.advForm||'-']]:[])].forEach(x=>{d.text(x[0]+': '+(x[1]||'-'),14,y);y+=5.5});
- const rl=d.splitTextToSize('Reason: '+r.reason,182);d.text(rl,14,y);y+=5.5*rl.length+3;
- const hdr=()=>{d.setFontSize(8);d.setFont(undefined,'bold');d.text('#',14,y);d.text('Date',22,y);d.text('Description',42,y);d.text('Type',82,y);d.text('Amount',114,y,{align:'right'});d.text('Tip',130,y,{align:'right'});d.text('Total '+c,148,y,{align:'right'});d.text('Currency',151,y);d.text('Invoice',166,y);y+=2.5;d.line(14,y,196,y);y+=4.5};
+ [[tr('Report no.'),rno(r)],[tr('Employee'),H.name],[tr('User ID'),H.id],[tr('Period'),r.period],[tr('Approver'),H.approver],[tr('Reporting currency'),c],...(r.adv?[[tr('Advance payment form'),r.advForm||'-']]:[])].forEach(x=>{d.text(x[0]+': '+(x[1]||'-'),14,y);y+=5.5});
+ const rl=d.splitTextToSize(tr('Reason: ')+r.reason,182);d.text(rl,14,y);y+=5.5*rl.length+3;
+ const hdr=()=>{d.setFontSize(8);d.setFont(undefined,'bold');d.text('#',14,y);d.text(tr('Date'),22,y);d.text(tr('Description'),42,y);d.text(tr('Type'),82,y);d.text(tr('Amount'),114,y,{align:'right'});d.text(tr('Tip'),130,y,{align:'right'});d.text(tr('Total ')+c,148,y,{align:'right'});d.text(tr('Other curr.'),151,y);d.text(tr('Invoice'),170,y);y+=2.5;d.line(14,y,196,y);y+=4.5};
  hdr();
- it.forEach((i,k)=>{const L=d.splitTextToSize(i.description||i.merchant||'',38).slice(0,3),h=Math.max(6,L.length*3.8+2.2),tp=i.tipAmt||0;if(y+h>272){d.addPage();y=18;hdr()}d.setFont(undefined,'normal');d.setFontSize(8);d.text(pad(k+1,2),14,y);d.text(i.date,22,y);d.text(L,42,y);d.text((i.meal||'').slice(0,11),82,y);d.text(i.amt.toFixed(2),114,y,{align:'right'});d.text(tp?tp.toFixed(2):'-',130,y,{align:'right'});d.text((i.amt+tp).toFixed(2),148,y,{align:'right'});d.text(i.cur||c,151,y);d.text(!i.invs.length?'No invoice':hasPdf(i)&&hasXml(i)?'PDF+XML':hasXml(i)?'XML only':'PDF only',166,y);y+=h});
+ it.forEach((i,k)=>{const L=d.splitTextToSize(i.description||i.merchant||'',38).slice(0,3),h=Math.max(6,L.length*3.8+2.2),tp=i.tipAmt||0;if(y+h>272){d.addPage();y=18;hdr()}d.setFont(undefined,'normal');d.setFontSize(8);d.text(pad(k+1,2),14,y);d.text(i.date,22,y);d.text(L,42,y);d.text((i.meal||'').slice(0,11),82,y);d.text(i.amt.toFixed(2),114,y,{align:'right'});d.text(tp?tp.toFixed(2):'-',130,y,{align:'right'});d.text((i.amt+tp).toFixed(2),148,y,{align:'right'});d.text(i.dc&&i.fcur?i.fcur+(i.famt?' '+i.famt.toFixed(2):''):'-',151,y);d.text(!i.invs.length?tr('No invoice'):hasPdf(i)&&hasXml(i)?'PDF+XML':hasXml(i)?tr('XML only'):tr('PDF only'),170,y);y+=h});
  const sA=it.reduce((q,i)=>q+i.amt,0),sT=it.reduce((q,i)=>q+(i.tipAmt||0),0);
- d.setFont(undefined,'bold');d.setFontSize(9);d.line(14,y-2,196,y-2);d.text('TOTAL '+c,42,y+4);d.text(sA.toFixed(2),114,y+4,{align:'right'});d.text(sT.toFixed(2),130,y+4,{align:'right'});d.text((sA+sT).toFixed(2),148,y+4,{align:'right'});
- d.setFont(undefined,'normal');d.setFontSize(8);d.text('Amounts are in '+c+', as charged by the bank. Total = amount + tip. Tips total: '+sT.toFixed(2)+' '+c+'.',14,y+11);y+=26;
+ d.setFont(undefined,'bold');d.setFontSize(9);d.line(14,y-2,196,y-2);d.text(tr('TOTAL ')+c,42,y+4);d.text(sA.toFixed(2),114,y+4,{align:'right'});d.text(sT.toFixed(2),130,y+4,{align:'right'});d.text((sA+sT).toFixed(2),148,y+4,{align:'right'});
+ d.setFont(undefined,'normal');d.setFontSize(8);d.text(tr('Amounts are in ')+c+tr(', as charged by the bank. Total = amount + tip. Tips total: ')+sT.toFixed(2)+' '+c+'.',14,y+11);{const fxl=fxText(fxTotals(it));if(fxl){const fl=d.splitTextToSize(tr('Other currencies (reference, not included in the total): ')+fxl,182);d.text(fl,14,y+16);y+=4*fl.length}}y+=26;
  if(y>260){d.addPage();y=30}
- d.setFont(undefined,'normal');d.setFontSize(9);d.line(14,y,70,y);d.line(77,y,133,y);d.line(140,y,196,y);d.text('Employee signature',14,y+5);d.text(d.splitTextToSize('Approved by: '+(H.approver||''),56),77,y+5);d.text('Accounting personnel',140,y+5);
+ d.setFont(undefined,'normal');d.setFontSize(9);d.line(14,y,70,y);d.line(77,y,133,y);d.line(140,y,196,y);d.text(tr('Employee signature'),14,y+5);d.text(d.splitTextToSize(tr('Approved by: ')+(H.approver||''),56),77,y+5);d.text(tr('Accounting personnel'),140,y+5);
  preview(d.output('blob'),rname(r)+'.pdf',()=>{r.exp=true;saveMeta();renderSel()})};
+/* ---- language (English / Spanish) ---- */
+const ES={
+'Expenses Report':'Reporte de gastos',
+'Several reports can be open at once. Pick the one you are working on.':'Puedes tener varios reportes abiertos a la vez. Elige el que estás trabajando.',
+'Reports':'Reportes','Settings':'Ajustes','My reports':'Mis reportes','+ New report':'+ Nuevo reporte',
+'Archive this report':'Archivar este reporte','Delete this report':'Eliminar este reporte',
+'Employee details':'Datos del empleado','Employee name':'Nombre del empleado','User ID (e.g. SR3)':'ID de usuario (p. ej. SR3)',
+'Approver':'Aprobador','Next report no.':'Siguiente no. de reporte','This report':'Este reporte','Period':'Periodo',
+'Reason for the expenses report':'Motivo del reporte de gastos',
+'e.g. On-site support for client X, 12-16 Nov':'p. ej. Soporte en sitio al cliente X, 12-16 nov',
+'This report belongs to an advance payment':'Este reporte pertenece a un pago anticipado',
+'Advance payment form':'Formulario de pago anticipado',
+'Name of the form you submitted for the advance':'Nombre del formulario que presentaste para el anticipo',
+'New expense':'Nuevo gasto','📷 Scan ticket':'📷 Escanear ticket','🖼 Photos from gallery':'🖼 Fotos de la galería',
+'📄 PDF tickets':'📄 Tickets en PDF','Add one or more ticket files':'Agrega uno o más archivos de ticket',
+'Date':'Fecha','Description':'Descripción','e.g. Lunch during site visit':'p. ej. Comida durante visita a sitio',
+'Amount without tip (':'Importe sin propina (','Type':'Tipo','Expense currency':'Moneda del gasto',
+'This expense includes a tip':'Este gasto incluye propina','Tip amount (':'Importe de la propina (',
+'🧾 Attach invoice files (PDF + XML)':'🧾 Adjuntar archivos de factura (PDF + XML)','Add expense':'Agregar gasto',
+'Expenses vs. documents':'Gastos y documentos','expenses':'gastos','ticket files':'archivos de ticket','invoices':'facturas',
+'tips included':'propinas incluidas','Export PDF for approval':'Exportar PDF para aprobación',
+'Download tickets & invoices (ZIP)':'Descargar tickets y facturas (ZIP)','Archived reports':'Reportes archivados',
+'No archived reports yet. Use "Archive this report" in the Reports tab to move a finished report here.':'Aún no hay reportes archivados. Usa "Archivar este reporte" en la pestaña Reportes para mover aquí un reporte terminado.',
+'Report currency':'Moneda del reporte',
+'The report and its total are in this currency. Enter every amount in this currency, as charged by the bank. An expense paid in another currency can note that currency and amount: those amounts are totaled separately and never added to the report total.':'El reporte y su total están en esta moneda. Captura cada importe en esta moneda, tal como lo cobró el banco. Un gasto pagado en otra moneda puede indicar esa moneda y ese importe: se suman por separado y nunca se agregan al total del reporte.',
+'Different currency':'Otra moneda','Amount in that currency':'Importe en esa moneda','Other curr.':'Otra mon.',
+'Other currencies (reference, not included in the total): ':'Otras monedas (referencia, no incluidas en el total): ',
+'Enter the currency and the amount in that currency.':'Captura la moneda y el importe en esa moneda.',
+'Currency code':'Código de moneda','Expense types':'Tipos de gasto',
+'These appear in the Type list when you add an expense. Renaming or removing a type does not change expenses already saved.':'Aparecen en la lista Tipo al agregar un gasto. Cambiar el nombre o quitar un tipo no modifica los gastos ya guardados.',
+'New type, e.g. Taxi':'Nuevo tipo, p. ej. Taxi','Add type':'Agregar tipo','Restore default types':'Restaurar tipos predeterminados',
+'PDF logo':'Logo del PDF',
+'Optional. The logo appears in the upper right corner of the PDF report. It is stored on this device only.':'Opcional. El logo aparece en la esquina superior derecha del reporte en PDF. Se guarda solo en este dispositivo.',
+'Logo preview':'Vista previa del logo','🖼 Choose logo':'🖼 Elegir logo','Remove logo':'Quitar logo',
+'App updates':'Actualizaciones de la app','Check for updates':'Buscar actualizaciones','Update now':'Actualizar ahora',
+'Close':'Cerrar','Save / Share':'Guardar / Compartir','Cancel':'Cancelar','Share...':'Compartir...','Download':'Descargar',
+'Type name':'Nombre del tipo','Move up':'Subir','Remove type':'Quitar tipo','Remove file':'Quitar archivo','Remove':'Quitar',
+'Reason:':'Motivo:','Advance payment form:':'Formulario de pago anticipado:','← Archived reports':'← Reportes archivados',
+'Export PDF':'Exportar PDF','Restore report':'Restaurar reporte','Delete report':'Eliminar reporte','Expenses':'Gastos',
+'This report has no expenses.':'Este reporte no tiene gastos.','View':'Ver','Restore':'Restaurar','Delete':'Eliminar','Archive':'Archivar',
+'Invoice PDF ✓':'Factura PDF ✓','Invoice PDF missing':'Factura PDF: falta','XML missing':'XML: falta','No invoice':'Sin factura',
+'+ Ticket files':'+ Archivos de ticket','+ Invoice files (PDF + XML)':'+ Archivos de factura (PDF + XML)','Tip':'Propina',
+'No expenses in this report yet. Scan your first ticket above.':'Aún no hay gastos en este reporte. Escanea arriba tu primer ticket.',
+'Add one or more ticket files (photos or PDFs)':'Agrega uno o más archivos de ticket (fotos o PDF)',
+'Some files were skipped: choose PDFs or photos.':'Se omitieron algunos archivos: elige PDF o fotos.',
+'Some files were skipped: choose PDF, XML or photo.':'Se omitieron algunos archivos: elige PDF, XML o foto.',
+'Add at least one ticket file first.':'Primero agrega al menos un archivo de ticket.',
+'Date, description and amount are required.':'Fecha, descripción e importe son obligatorios.',
+'Enter the tip amount.':'Captura el importe de la propina.',
+'Choose an image file (PNG or JPG).':'Elige un archivo de imagen (PNG o JPG).',
+'Storage is full: export a report and delete it.':'El almacenamiento está lleno: exporta un reporte y elimínalo.',
+'Could not download the file.':'No se pudo descargar el archivo.',
+'The share menu could not open. Use Download instead.':'No se pudo abrir el menú de compartir. Usa Descargar.',
+'The ZIP tool did not load. Check your connection and reload the page.':'La herramienta ZIP no cargó. Revisa tu conexión y recarga la página.',
+'PDF library did not load. Check your connection.':'La herramienta de PDF no cargó. Revisa tu conexión.',
+'Preparing ZIP...':'Preparando ZIP...','Preparing preview...':'Preparando vista previa...','Checking...':'Buscando...',
+'Type names must be unique and not empty.':'Los nombres de tipo deben ser únicos y no estar vacíos.',
+'Keep at least one type.':'Conserva al menos un tipo.','That type already exists.':'Ese tipo ya existe.',
+'You have the latest version.':'Tienes la versión más reciente.',
+'Could not check for updates. Connect to the internet and try again.':'No se pudo buscar actualizaciones. Conéctate a internet e inténtalo de nuevo.',
+'Remove the logo from the PDF reports?':'¿Quitar el logo de los reportes en PDF?',
+'Restore the default types (Breakfast, Lunch, Dinner, Snack)? Expenses already saved keep their type.':'¿Restaurar los tipos predeterminados (Desayuno, Comida, Cena, Snack)? Los gastos ya guardados conservan su tipo.',
+/* PDF and file names */
+'Report no.':'No. de reporte','Employee':'Empleado','User ID':'ID de usuario','Reporting currency':'Moneda del reporte',
+'Reason: ':'Motivo: ','Amount':'Importe','Total ':'Total ','Currency':'Moneda','Invoice':'Factura','PDF+XML':'PDF+XML',
+'XML only':'Solo XML','PDF only':'Solo PDF','TOTAL ':'TOTAL ','Amounts are in ':'Los importes están en ',
+', as charged by the bank. Total = amount + tip. Tips total: ':', tal como los cobró el banco. Total = importe + propina. Total de propinas: ',
+'Employee signature':'Firma del empleado','Approved by: ':'Aprobado por: ','Accounting personnel':'Personal de contabilidad',
+'meal ticket':'ticket de comida'
+};
+const RULES=[
+[/^Last updated: (.*)$/,'Última actualización: $1'],
+[/^Installed version: (.*)$/,'Versión instalada: $1'],
+[/^Archived \((\d+)\)$/,'Archivados ($1)'],
+[/^(Reporte de Gastos \S+ · \S+ · )(\d+) exp\.( · exported)?$/,m=>`${m[1]}${m[2]} gastos${m[3]?' · exportado':''}`],
+[/^(\S+) · (\d+) expense\(s\) · ([\d.]+) (\S+)( · exported| · not exported)$/,m=>`${m[1]} · ${m[2]} gasto(s) · ${m[3]} ${m[4]} · ${m[5].includes('not')?'no exportado':'exportado'}`],
+[/^Period: (.*) · (exported|not exported)$/,m=>`Periodo: ${m[1]} · ${m[2]==='exported'?'exportado':'no exportado'}`],
+[/^(\d{4}-\d{2}-\d{2})(.*) · tip ([\d.]+)$/,'$1$2 · propina $3'],
+[/^Different currency: (.*)$/,'Otra moneda: $1'],[/^Totals in other currencies \(not included in the total\): (.*)$/,'Totales en otras monedas (no incluidos en el total): $1'],
+[/^incl\. tip ([\d.]+)$/,'incluye propina $1'],
+[/^(\d+) expense\(s\) have no invoice \(#(.*)\)\. You can still export the PDF; these will be marked "No invoice"\.$/,'$1 gasto(s) no tienen factura (#$2). Aún puedes exportar el PDF; se marcarán como "Sin factura".'],
+[/^(\d+) expense\(s\) have an incomplete invoice \(PDF and XML expected\): #(.*)\.$/,'$1 gasto(s) tienen la factura incompleta (se esperan PDF y XML): #$2.'],
+[/^Also required before export: (.*)\.$/,m=>'También se requiere para exportar: '+m[1].split(' and ').map(x=>({'user ID':'ID de usuario','reason':'motivo','advance payment form':'formulario de pago anticipado'}[x]||x)).join(' y ')+'.'],
+[/^(\d+) ticket file\(s\) added\. Add more if the expense has several tickets or vouchers\.$/,'$1 archivo(s) de ticket agregado(s). Agrega más si el gasto tiene varios tickets o vouchers.'],
+[/^Delete (.+) with its (\d+) expense\(s\) and all their ticket and invoice files\? This cannot be undone\. Export the PDF and ZIP first if you still need them\.$/,'¿Eliminar $1 con sus $2 gasto(s) y todos sus archivos de ticket y factura? No se puede deshacer. Exporta primero el PDF y el ZIP si aún los necesitas.'],
+[/^Delete (.+) with its (\d+) expense\(s\) and all their files\? This cannot be undone\.$/,'¿Eliminar $1 con sus $2 gasto(s) y todos sus archivos? No se puede deshacer.'],
+[/^(.+) archived\. Find it in the Archived tab\.$/,'$1 archivado. Encuéntralo en la pestaña Archivados.'],
+[/^(.+) restored\.$/,'$1 restaurado.'],
+[/^(.+) has not been exported yet\. Archive it anyway\? You can restore it later\.$/,'$1 aún no se ha exportado. ¿Archivarlo de todos modos? Puedes restaurarlo después.'],
+[/^Remove this ticket file from expense #(\S+)\? It will be deleted\. This cannot be undone\.$/,'¿Quitar este archivo de ticket del gasto #$1? Se eliminará. No se puede deshacer.'],
+[/^Remove invoice file "([\s\S]*)" from expense #(\S+)\?$/,'¿Quitar el archivo de factura "$1" del gasto #$2?'],
+[/^Delete expense #(\S+) "([\s\S]*)" \((.*)\)\? Its ticket and invoice files will be deleted too, and the remaining expenses will be renumbered\. This cannot be undone\.$/,'¿Eliminar el gasto #$1 "$2" ($3)? También se eliminarán sus archivos de ticket y factura, y los demás gastos se renumerarán. No se puede deshacer.'],
+[/^Remove the type "([\s\S]*)"\? Expenses already saved with this type keep it\.$/,'¿Quitar el tipo "$1"? Los gastos ya guardados con este tipo lo conservan.'],
+[/^Download started: (.*)$/,'Descarga iniciada: $1'],
+[/^Shared: (.*)$/,'Compartido: $1'],
+[/^(.*) is ready \(([\d.]+) MB\)\.$/,'$1 está listo ($2 MB).'],
+[/^Could not create the ZIP: (.*)$/,'No se pudo crear el ZIP: $1'],
+[/^Enter the amount in (\S+) as charged by the bank\.$/,'Captura el importe en $1 tal como lo cobró el banco.'],
+[/^A new version is available \(updated (.*)\)\. Your reports and files are kept\.$/,'Hay una versión nueva (actualizada $1). Tus reportes y archivos se conservan.']
+];
+function tr(s){if(LANG!=='es'||typeof s!=='string')return s;if(Object.prototype.hasOwnProperty.call(ES,s))return ES[s];
+ for(const [re,f] of RULES){const m=s.match(re);if(m)return typeof f==='function'?f(m):s.replace(re,f)}return s}
+const ORIG=new WeakMap(),AT=['placeholder','aria-label','title','alt'];let OBS=null;
+function trS(raw){const m=raw.match(/^(\s*)([\s\S]*?)(\s*)$/),k=m[2];if(!k)return raw;const v=tr(k);return v===k?raw:m[1]+v+m[3]}
+function trText(n){const raw=n.nodeValue,v=trS(raw);if(v!==raw){ORIG.set(n,raw);n.nodeValue=v}}
+function trAttr(el,a){const raw=el.getAttribute(a);if(!raw)return;const v=trS(raw);if(v!==raw){if(!el.hasAttribute('data-o-'+a))el.setAttribute('data-o-'+a,raw);el.setAttribute(a,v)}}
+function walk(r){if(r.nodeType===3){trText(r);return}if(r.nodeType!==1||/^(SCRIPT|STYLE)$/.test(r.tagName))return;for(const a of AT)if(r.hasAttribute(a))trAttr(r,a);r.childNodes.forEach(walk)}
+function restoreAll(){const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT),arr=[];let n;while(n=w.nextNode())arr.push(n);arr.forEach(n=>{if(ORIG.has(n)){n.nodeValue=ORIG.get(n);ORIG.delete(n)}});
+ document.querySelectorAll('*').forEach(el=>{for(const a of AT){const o=el.getAttribute('data-o-'+a);if(o!==null){el.setAttribute(a,o);el.removeAttribute('data-o-'+a)}}})}
+function startObs(){const cfg={childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:AT};
+ OBS=new MutationObserver(ms=>{if(LANG!=='es')return;OBS.disconnect();try{ms.forEach(m=>{if(m.type==='childList')m.addedNodes.forEach(walk);else if(m.type==='characterData')trText(m.target);else if(m.type==='attributes')trAttr(m.target,m.attributeName)})}finally{OBS.observe(document.body,cfg)}});OBS.observe(document.body,cfg)}
+function setLang(l){const same=(a,b)=>a.length===b.length&&a.every((x,i)=>x===b[i]);
+ if(l==='es'&&same(S.types,DEFTYPES))S.types=[...DEFES];else if(l==='en'&&same(S.types,DEFES))S.types=[...DEFTYPES];
+ LANG=S.lang=l;saveMeta();document.documentElement.lang=l;if(l==='en')restoreAll();
+ ['x-msg','arch-msg','upd-msg'].forEach(i=>$(i).textContent='');$('upd-go').hidden=true;
+ setFoot();fillTypes();renderTypes();fillRep();drawPrev();drawInv();render();if(ARCHV&&!$('arch-detail').hidden)archDetail(ARCHV);
+ if(l==='es')walk(document.body)}
+$('set-lang').value=LANG;$('set-lang').onchange=()=>setLang($('set-lang').value);
+
 /* start */
 function fillTypes(){const sel=$('f-meal'),cur=sel.value;sel.innerHTML=S.types.map(t=>`<option>${esc(t)}</option>`).join('');if(S.types.includes(cur))sel.value=cur;else if(S.types.includes('Lunch'))sel.value='Lunch'}
 function renderTypes(){const L=$('type-list');L.innerHTML=S.types.map((t,k)=>`<div class="trow"><input value="${esc(t)}" data-tn="${k}" aria-label="Type name"><button data-tu="${k}" aria-label="Move up"${k?'':' disabled'}>▲</button><button data-tx="${k}" aria-label="Remove type">✕</button></div>`).join('');
@@ -303,17 +429,18 @@ function renderTypes(){const L=$('type-list');L.innerHTML=S.types.map((t,k)=>`<d
  L.querySelectorAll('[data-tx]').forEach(e=>e.onclick=()=>{const k=+e.dataset.tx;if(S.types.length<2){$('type-err').textContent='Keep at least one type.';return}ask(`Remove the type "${S.types[k]}"? Expenses already saved with this type keep it.`,'Remove type',()=>{S.types.splice(k,1);saveMeta();fillTypes();renderTypes()})})}
 $('type-add').onclick=()=>{const v=$('type-new').value.trim();if(!v)return;if(S.types.some(x=>x.toLowerCase()===v.toLowerCase()))return $('type-err').textContent='That type already exists.';S.types.push(v);$('type-new').value='';$('type-err').textContent='';saveMeta();fillTypes();renderTypes()};
 $('type-new').onkeydown=e=>{if(e.key==='Enter')$('type-add').click()};
-$('type-reset').onclick=()=>ask('Restore the default types (Breakfast, Lunch, Dinner, Snack)? Expenses already saved keep their type.','Restore',()=>{S.types=[...DEFTYPES];saveMeta();fillTypes();renderTypes()});
+$('type-reset').onclick=()=>ask('Restore the default types (Breakfast, Lunch, Dinner, Snack)? Expenses already saved keep their type.','Restore',()=>{S.types=defT();saveMeta();fillTypes();renderTypes()});
 function tab(n){$('v-main').hidden=n!=='main';$('v-arch').hidden=n!=='arch';$('v-set').hidden=n!=='set';['main','arch','set'].forEach(k=>$('t-'+k).classList.toggle('on',k===n));if(n==='set')renderTypes();if(n==='arch'){closeDetail();renderArch()}scrollTo(0,0)}
 $('t-main').onclick=()=>tab('main');$('t-arch').onclick=()=>tab('arch');$('t-set').onclick=()=>tab('set');
 const base=()=>S.base||'MXN',tv=i=>i.amt+(i.tipAmt||0);
 $('f-tip').onchange=()=>{$('tip-wrap').hidden=!$('f-tip').checked;if(!$('f-tip').checked)$('f-tipamt').value='';else $('f-tipamt').focus()};
-function syncFx(){const c=$('f-cur').value.trim().toUpperCase(),same=!c||c===base();$('f-conv').textContent=same?'':'Enter the amount in '+base()+' as charged by the bank.'}
-['f-cur','f-amt'].forEach(i=>$(i).oninput=syncFx);
+function syncFx(){const on=$('f-dc').checked;$('dc-wrap').hidden=!on;$('f-conv').textContent=on?'Enter the amount in '+base()+' as charged by the bank.':''}
+$('f-dc').onchange=()=>{syncFx();if($('f-dc').checked)$('f-cur').focus()};
 $('set-base').value=base();$('set-base').onchange=()=>{S.base=$('set-base').value.trim().toUpperCase()||'MXN';$('set-base').value=S.base;saveMeta();syncFx();render()};
-const BUILD='2026-11-30T21:56Z';
+const BUILD='2026-12-01T19:54Z';
 const fmtB=iso=>new Date(iso).toLocaleString(undefined,{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
-$('foot').textContent='Last updated: '+fmtB(BUILD);$('upd-cur').textContent='Installed version: '+fmtB(BUILD);
+function setFoot(){$('foot').textContent=tr('Last updated: ')+fmtB(BUILD);$('upd-cur').textContent=tr('Installed version: ')+fmtB(BUILD)}
+setFoot();
 $('upd-btn').onclick=async()=>{const m=$('upd-msg'),b=$('upd-btn');b.disabled=true;$('upd-go').hidden=true;m.textContent='Checking...';
  try{const r=await fetch('index.html?v='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error('http');const x=(await r.text()).match(/const BUILD='([^']+)'/);if(!x)throw new Error('parse');
   if(new Date(x[1])>new Date(BUILD)){m.textContent='A new version is available (updated '+fmtB(x[1])+'). Your reports and files are kept.';$('upd-go').hidden=false}else m.textContent='You have the latest version.'}
@@ -325,6 +452,7 @@ function logoImg(file){return new Promise((res,rej)=>{const fr=new FileReader();
 $('logo-file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{if(!f.type.startsWith('image/'))throw 0;S.logo=await logoImg(f);saveMeta();$('logo-err').textContent='';showLogo()}catch{$('logo-err').textContent='Choose an image file (PNG or JPG).'}};
 $('logo-del').onclick=()=>ask('Remove the logo from the PDF reports?','Remove logo',()=>{delete S.logo;saveMeta();showLogo()});
 fillTypes();fillRep();resetForm();showLogo();render();
+document.documentElement.lang=LANG;if(LANG==='es')walk(document.body);startObs();
 (async()=>{DB=await idb();await Promise.all(S.reports.map(async r=>{let v=await getI('items:'+r.id);if(!v&&r.id===LEG)v=await getI('items');if(v)ITEMS[r.id]=v;else if(!ITEMS[r.id])ITEMS[r.id]=[]}));
  if(LEG){saveMeta();S.reports.forEach(r=>putI('items:'+r.id,ITEMS[r.id]))}render()})();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
