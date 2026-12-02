@@ -23,11 +23,16 @@
 */
 
 // Date and time of this version. It is shown in the footer and compared by Check for updates.
-const BUILD = '2026-12-02T21:28Z';
+const BUILD = '2026-12-02T21:35Z';
 
 // Release history, newest first. To publish a new version: add an entry at the top, with the
 // notes in English (en) and Spanish (es). The first entry is the installed version number.
 const RELEASES = [
+  {
+    v: '1.3.1',
+    en: ['ZIP: invoice files are now named "01-Description invoice.pdf" and "01-Description xml.xml".'],
+    es: ['ZIP: los archivos de factura ahora se llaman "01-Descripción invoice.pdf" y "01-Descripción xml.xml".'],
+  },
   {
     v: '1.3.0',
     en: [
@@ -1140,9 +1145,15 @@ $('zip').onclick = async () => {
           t.pdf ? 'pdf' : 'jpg',
         ),
       );
-      (i.invs || []).forEach((v) =>
-        put(v, `${n}-${v.name.replace(/\.[^.]+$/, '')}`, v.xml ? 'xml' : v.pdf ? 'pdf' : 'jpg'),
-      );
+      // Invoice files are renamed to: <number>-<description> invoice.pdf  and  <number>-<description> xml.xml
+      const desc = clean(i.description || i.merchant || i.type || '').trim().slice(0, 60),
+        V = i.invs || [],
+        same = (v) => V.filter((o) => !!o.xml === !!v.xml);
+      V.forEach((v) => {
+        const sfx = v.xml ? 'xml' : 'invoice',
+          num = same(v).length > 1 ? ' ' + (same(v).indexOf(v) + 1) : '';
+        put(v, `${n}-${desc} ${sfx}${num}`, v.xml ? 'xml' : v.pdf ? 'pdf' : 'jpg');
+      });
     });
     const zb = await z.generateAsync({ type: 'blob', compression: 'STORE' });
     fileReady(zb, rname(r) + '.zip');
