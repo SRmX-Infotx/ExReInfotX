@@ -23,11 +23,16 @@
 */
 
 // Date and time of this version. It is shown in the footer and compared by Check for updates.
-const BUILD = '2026-12-02T21:43Z';
+const BUILD = '2026-12-02T21:46Z';
 
 // Release history, newest first. To publish a new version: add an entry at the top, with the
 // notes in English (en) and Spanish (es). The first entry is the installed version number.
 const RELEASES = [
+  {
+    v: '1.3.3',
+    en: ['PDF header color changed from blue to black (set in config.js).'],
+    es: ['El color del encabezado del PDF cambió de azul a negro (se define en config.js).'],
+  },
   {
     v: '1.3.2',
     en: [

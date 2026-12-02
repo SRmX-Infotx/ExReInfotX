@@ -12,6 +12,6 @@ window.APP_CONFIG = {
     date:  '01.20.2024',                 // document date, bottom row
     ver:   'V1.1',                       // document version, bottom row
     code:  'PG',                         // initials / code, bottom row
-    color: '#2B4BA0'                     // accent color of the header (hex, e.g. #2B4BA0)
+    color: '#000000'                     // accent color of the header (hex, e.g. #2B4BA0)
   }
 };
