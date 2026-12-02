@@ -86,12 +86,12 @@ footer{text-align:center;color:var(--mut);font-size:13px;margin:6px 0 0}
 <div><label>Employee name</label><input id="h-name"></div>
 <div><label>User ID (e.g. SR3)</label><input id="h-id"></div>
 <div><label>Approver</label><input id="h-approver"></div>
-<div><label>Account</label><input id="h-account" placeholder="e.g. BBVA Nomina"></div>
 
 <div><label>Next report no.</label><input id="h-seq" type="number" min="1" step="1" inputmode="numeric"></div></div></section>
 
 <section class="card"><h2>This report</h2><div class="grid">
-<div><label>Period</label><input id="h-period" type="month"></div></div>
+<div><label>Period</label><input id="h-period" type="month"></div>
+<div><label>Account</label><input id="h-account" placeholder="e.g. BBVA Nomina"></div></div>
 <div style="margin-top:10px"><label>Reason for the expenses report</label><input id="h-reason" placeholder="e.g. On-site support for client X, 12-16 Nov"></div>
 <label style="display:flex;align-items:center;gap:10px;margin-top:14px;font-size:16px;color:var(--ink)"><input type="checkbox" id="h-adv" style="width:24px;height:24px;min-height:0;padding:0;flex:0 0 24px">This report belongs to an advance payment</label>
 <div id="adv-wrap" hidden style="margin-top:10px"><label>Advance payment form</label><input id="h-advform" placeholder="Name of the form you submitted for the advance"></div></section></div>
@@ -131,12 +131,7 @@ footer{text-align:center;color:var(--mut);font-size:13px;margin:6px 0 0}
 <div class="drop" style="margin-top:12px"><input id="type-new" placeholder="New type, e.g. Taxi" style="flex:2 1 200px"><button class="pri" id="type-add" style="flex:1 1 120px">Add type</button></div>
 <div id="type-err" class="bad" style="margin-top:8px"></div>
 <button id="type-reset" style="margin-top:12px">Restore default types</button></section>
-<section class="card"><h2>PDF header</h2><p class="sub">These values appear in the header box at the top of the exported PDF (document format).</p>
-<div class="grid"><div style="grid-column:1/-1"><label>Document title</label><input id="hd-title"></div>
-<div><label>Area / code</label><input id="hd-area"></div><div><label>Department</label><input id="hd-dept"></div>
-<div><label>Document date</label><input id="hd-date"></div><div><label>Version</label><input id="hd-ver"></div><div><label>Initials</label><input id="hd-code"></div></div>
-<button id="hd-reset" style="margin-top:12px">Reset header</button></section>
-<section class="card"><h2>PDF logo</h2><p class="sub">Optional. The logo appears in the upper right corner of the PDF report. It is stored on this device only.</p>
+<section class="card" id="logo-card"><h2>PDF logo</h2><p class="sub">Optional. The logo appears in the upper right corner of the PDF report. It is stored on this device only.</p>
 <div id="logo-wrap" hidden style="margin-bottom:12px"><img id="logo-prev" alt="Logo preview"></div>
 <div class="drop"><label class="btn pri" style="margin:0;color:var(--accink)">🖼 Choose logo<input id="logo-file" type="file" accept="image/*" hidden></label><button id="logo-del" hidden>Remove logo</button></div>
 <div id="logo-err" class="bad" style="margin-top:8px"></div></section>
@@ -149,6 +144,7 @@ footer{text-align:center;color:var(--mut);font-size:13px;margin:6px 0 0}
 
 <div id="fr"><div class="card" style="max-width:380px;margin:0"><p id="fr-t" style="margin-top:0"></p><div style="display:flex;flex-direction:column;gap:8px"><button class="pri" id="fr-share">Share...</button><button class="pri" id="fr-dl">Download</button><button id="fr-close">Close</button></div></div></div>
 <div id="toast" hidden></div>
+<script src="config.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" crossorigin="anonymous"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" crossorigin="anonymous"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" crossorigin="anonymous"></script>
@@ -165,7 +161,7 @@ let VIEW=null,ARCHV=null;
 const R=()=>S.reports.find(r=>r.id===(VIEW||S.cur)),IT=()=>{const k=VIEW||S.cur;return ITEMS[k]||(ITEMS[k]=[])};
 const pre=()=>((S.p.id||'').replace(/[^A-Za-z0-9]/g,'').toUpperCase())||'XX';
 const rno=r=>pre()+'-'+pad(r.no),rname=r=>(LANG==='es'?'Reporte de Gastos ':'Expenses Report ')+rno(r);
-function newReport(){while(S.reports.some(r=>r.no===S.seq))S.seq++;const r={id:'r'+Date.now(),no:S.seq,period:mon(),reason:''};S.seq++;S.reports.push(r);S.cur=r.id;ITEMS[r.id]=[];saveMeta()}
+function newReport(){while(S.reports.some(r=>r.no===S.seq))S.seq++;const r={id:'r'+Date.now(),no:S.seq,period:mon(),reason:'',account:S.lastAcct||(S.p&&S.p.account)||''};S.seq++;S.reports.push(r);S.cur=r.id;ITEMS[r.id]=[];saveMeta()}
 if(!S.reports.length)newReport();if(!R()||R().arch){const a=S.reports.find(r=>!r.arch);if(a)S.cur=a.id;else newReport()}
 const DEFTYPES=['Breakfast','Lunch','Dinner','Flight','Hotel','Gasoline','Transport','Others'],DEFES=['Desayuno','Comida','Cena','Vuelo','Hotel','Gasolina','Transporte','Otros'],OLDT=[['Breakfast','Lunch','Dinner','Snack'],['Desayuno','Comida','Cena','Snack']],defT=()=>[...(LANG==='es'?DEFES:DEFTYPES)],isDef=t=>DEFTYPES.includes(t)||DEFES.includes(t);
 if(!Array.isArray(S.types)||!S.types.length||OLDT.some(o=>o.length===S.types.length&&o.every((x,i)=>x===S.types[i])))S.types=defT();
@@ -173,6 +169,7 @@ else{const idx=t=>{const k=DEFTYPES.indexOf(t);return k>=0?k:DEFES.indexOf(t)},h
 if(S.v!==2){S.base='MXN';S.v=2}
 const DEFCURS=['MXN','CHF','USD','EUR'];if(!Array.isArray(S.currs))S.currs=[];if(S.base&&!DEFCURS.includes(S.base)&&!S.currs.includes(S.base))S.currs.push(S.base);
 const allCurs=()=>[...DEFCURS,...S.currs.filter(c=>!DEFCURS.includes(c))];
+S.reports.forEach(r=>{if(r.account==null)r.account=(S.p&&S.p.account)||''});
 /* storage: small data in localStorage, tickets/invoices in IndexedDB */
 function idb(){return new Promise(r=>{try{const q=indexedDB.open('exp-rep',1);q.onupgradeneeded=()=>q.result.createObjectStore('s');q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch(e){r(null)}})}
 const rq=(m,mode,...a)=>new Promise(r=>{try{const q=DB.transaction('s',mode).objectStore('s')[m](...a);q.onsuccess=()=>r(q.result);q.onerror=()=>r()}catch(e){r()}});
@@ -197,11 +194,11 @@ $('view').onclick=()=>{$('view').style.display='none'};
 function refTitle(){const t=rname(R());$('title').textContent=t;document.title=t}
 function renderSel(){const o=S.reports.filter(r=>!r.arch).sort((a,b)=>a.no-b.no);$('sel').innerHTML=o.map(r=>`<option value="${esc(r.id)}"${r.id===S.cur?' selected':''}>${esc(rname(r))} · ${esc(r.period)} · ${(ITEMS[r.id]||[]).length} exp.${r.exp?' · exported':''}</option>`).join('')}
 function showAdv(){$('adv-wrap').hidden=!$('h-adv').checked}
-function fillRep(){$('h-period').value=R().period||'';$('h-reason').value=R().reason||'';$('h-adv').checked=!!R().adv;$('h-advform').value=R().advForm||'';showAdv()}
+function fillRep(){$('h-period').value=R().period||'';$('h-account').value=R().account||'';$('h-reason').value=R().reason||'';$('h-adv').checked=!!R().adv;$('h-advform').value=R().advForm||'';showAdv()}
 $('h-adv').onchange=()=>{const r=R();r.adv=$('h-adv').checked;r.exp=false;saveMeta();showAdv();renderSel();gate()};
 function gate(){const it=IT(),r=R(),need=[];if(!S.p.id.trim())need.push('user ID');if(!(r.reason||'').trim())need.push('reason');if(r.adv&&!(r.advForm||'').trim())need.push('advance payment form');$('export').disabled=!it.length||need.length>0;$('zip').disabled=!it.length;$('x-hint').textContent=need.length?'Also required before export: '+need.join(' and ')+'.':''}
-[['h-name','name'],['h-id','id'],['h-approver','approver'],['h-account','account']].forEach(([i,k])=>{$(i).value=S.p[k]||'';$(i).oninput=()=>{S.p[k]=$(i).value;saveMeta();refTitle();renderSel();gate()}});
-[['h-period','period'],['h-reason','reason'],['h-advform','advForm']].forEach(([i,k])=>{$(i).oninput=()=>{R()[k]=$(i).value;R().exp=false;saveMeta();renderSel();gate()}});
+[['h-name','name'],['h-id','id'],['h-approver','approver']].forEach(([i,k])=>{$(i).value=S.p[k]||'';$(i).oninput=()=>{S.p[k]=$(i).value;saveMeta();refTitle();renderSel();gate()}});
+[['h-period','period'],['h-account','account'],['h-reason','reason'],['h-advform','advForm']].forEach(([i,k])=>{$(i).oninput=()=>{R()[k]=$(i).value;if(k==='account')S.lastAcct=$(i).value;R().exp=false;saveMeta();renderSel();gate()}});
 $('h-seq').value=S.seq;$('h-seq').oninput=()=>{S.seq=Math.max(1,parseInt($('h-seq').value)||1);saveMeta()};
 function resetForm(){tks=[];invs=[];drawPrev();drawInv();$('f-dc').checked=false;$('f-cur').selectedIndex=0;$('f-famt').value='';syncFx();$('f-sd').value='';$('f-ed').value='';$('f-tip').checked=false;$('tip-wrap').hidden=true;$('f-tipamt').value='';$('f-desc').value='';$('f-amt').value='';['f-ticket','f-ticket2','f-ticket3','f-inv'].forEach(i=>$(i).value='');$('f-err').textContent=''}
 $('sel').onchange=()=>{S.cur=$('sel').value;saveMeta();resetForm();fillRep();$('x-msg').textContent='';render()};
@@ -221,7 +218,7 @@ function archDetail(id){const r=S.reports.find(x=>x.id===id);if(!r)return;const 
  D.innerHTML=`<button id="ad-back" style="margin-bottom:12px">← Archived reports</button>
 <section class="card"><h2>${esc(rname(r))}</h2>
 <div class="sub" style="margin:0 0 6px">Period: ${esc(r.period)} · ${r.exp?'exported':'not exported'}</div>
-<div style="margin-bottom:4px"><b>Reason:</b> ${esc(r.reason||'-')}</div>${r.adv?`<div style="margin-bottom:4px"><b>Advance payment form:</b> ${esc(r.advForm||'-')}</div>`:''}
+<div style="margin-bottom:4px"><b>Reason:</b> ${esc(r.reason||'-')}</div><div style="margin-bottom:4px"><b>Account:</b> ${esc(r.account||'-')}</div>${r.adv?`<div style="margin-bottom:4px"><b>Advance payment form:</b> ${esc(r.advForm||'-')}</div>`:''}
 <div class="sum" style="margin-top:12px"><div><b>${it.length}</b>expenses</div><div><b>${rtot(id).toFixed(2)}</b>total (${esc(base())})</div><div><b>${tips.toFixed(2)}</b>tips included</div></div>${fxt?`<div class="sub" style="margin:10px 0 0">Totals in other currencies (not included in the total): ${esc(fxt)}</div>`:''}
 <div class="bar"><button class="pri" id="ad-pdf">Export PDF</button><button id="ad-zip">Download tickets &amp; invoices (ZIP)</button></div>
 <div class="bar" style="margin-top:8px"><button id="ad-res">Restore report</button><button id="ad-del">Delete report</button></div></section>
@@ -310,11 +307,11 @@ $('export').onclick=()=>{
  {const X0=14,Y0=12,Hh=22;d.setDrawColor(0);d.setTextColor(0,0,0);d.setLineWidth(.4);d.rect(X0,Y0,182,Hh);d.line(94,Y0,94,Y0+Hh);d.line(148,Y0,148,Y0+Hh);d.line(94,Y0+11,148,Y0+11);d.line(114,Y0,114,Y0+Hh);d.line(131,Y0+11,131,Y0+Hh);
   d.setFont(undefined,'bold');d.setFontSize(12);const tl=d.splitTextToSize(HD.title||'',72).slice(0,3);d.text(tl,17,Y0+Hh/2+1.6-(tl.length-1)*2.6);
   d.setFont(undefined,'normal');d.setFontSize(8.5);d.text(HD.area||'',104,Y0+7.2,{align:'center'});d.text(HD.dept||'',131,Y0+7.2,{align:'center'});d.text(HD.date||'',104,Y0+18.2,{align:'center'});d.text(HD.ver||'',122.5,Y0+18.2,{align:'center'});d.text(HD.code||'',139.5,Y0+18.2,{align:'center'});
-  if(S.logo){try{const l=S.logo,k=Math.min(44/l.w,18/l.h),lw=l.w*k,lh=l.h*k;d.addImage(l.d,l.t,148+(48-lw)/2,Y0+(Hh-lh)/2,lw,lh)}catch(e){}}
+  const LG=REPO_LOGO||S.logo;if(LG){try{const l=LG,k=Math.min(44/l.w,18/l.h),lw=l.w*k,lh=l.h*k;d.addImage(l.d,l.t,148+(48-lw)/2,Y0+(Hh-lh)/2,lw,lh)}catch(e){}}
   y=Y0+Hh+12}
  const fld=(label,val,x,x2,w2)=>{d.setFont(undefined,'bold');d.setFontSize(9);d.text(label,x,y);const vx=Math.max(x2,x+d.getTextWidth(label)+2),ve=x2+w2;d.setFont(undefined,'normal');d.setFontSize(10);const L=d.splitTextToSize(String(val||''),ve-vx).slice(0,3);d.text(L,vx,y);d.setLineWidth(.4);const uy=y+4.6*(L.length-1)+1.8;d.line(vx,uy,ve,uy);return uy-y+5};
  const rowF=(a,b)=>{const h1=a?fld(a[0],a[1],14,38,72):0,h2=b?fld(b[0],b[1],118,140,56):0;y+=Math.max(h1,h2)+3};
- rowF([tr('Name:'),H.name],[tr('Account:'),H.account]);
+ rowF([tr('Name:'),H.name],[tr('Account:'),r.account||H.account]);
  rowF([tr('Reason:'),r.reason],[tr('Report:'),rno(r)]);
  rowF([tr('User ID:'),H.id],[tr('Period:'),r.period]);
  rowF([tr('Approver:'),H.approver],[tr('Currency:'),c]);
@@ -476,7 +473,7 @@ $('f-tip').onchange=()=>{$('tip-wrap').hidden=!$('f-tip').checked;if(!$('f-tip')
 function syncFx(){const on=$('f-dc').checked;$('dc-wrap').hidden=!on;$('f-conv').textContent=on?'Enter the amount in '+base()+' as charged by the bank.':''}
 $('f-dc').onchange=()=>{syncFx();if($('f-dc').checked)$('f-cur').focus()};
 $('set-base').onchange=()=>{S.base=$('set-base').value||'MXN';saveMeta();fillCurs();syncFx();render()};
-const BUILD='2026-12-02T20:17Z';
+const BUILD='2026-12-02T21:02Z';
 const fmtB=iso=>new Date(iso).toLocaleString(undefined,{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
 function setFoot(){$('foot').textContent=tr('Last updated: ')+fmtB(BUILD);$('upd-cur').textContent=tr('Installed version: ')+fmtB(BUILD)}
 setFoot();
@@ -502,11 +499,10 @@ function fmtD(x){return /^\d{4}-\d{2}-\d{2}$/.test(x||'')?x.split('-').reverse()
 function descFull(i){return (i.description||i.merchant||'')+(i.sd&&i.ed?` (${fmtD(i.sd)} ${LANG==='es'?'al':'to'} ${fmtD(i.ed)})`:'')}
 function syncHF(){const on=isHF($('f-meal').value);$('hf-wrap').hidden=!on;if(!on){$('f-sd').value='';$('f-ed').value=''}}
 $('f-meal').onchange=syncHF;
-const HDDEF={title:'U4 VL 007 Expenses Report',area:'U4',dept:'Administration',date:'01.20.2024',ver:'V1.1',code:'PG'},hdrOf=()=>Object.assign({},HDDEF,S.hdrDoc||{}),HDF=[['hd-title','title'],['hd-area','area'],['hd-dept','dept'],['hd-date','date'],['hd-ver','ver'],['hd-code','code']];
-function fillHd(){const h=hdrOf();HDF.forEach(([i,k])=>{$(i).value=h[k]})}
-HDF.forEach(([i,k])=>{$(i).oninput=()=>{S.hdrDoc=hdrOf();S.hdrDoc[k]=$(i).value;saveMeta()}});
-$('hd-reset').onclick=()=>{delete S.hdrDoc;saveMeta();fillHd()};
-fillHd();
+const HDDEF={title:'U4 VL 007 Expenses Report',area:'U4',dept:'Administration',date:'01.20.2024',ver:'V1.1',code:'PG'},hdrOf=()=>Object.assign({},HDDEF,(window.APP_CONFIG&&window.APP_CONFIG.pdfHeader)||{});
+delete S.hdrDoc;
+let REPO_LOGO=null;
+(async()=>{try{const r=await fetch('logo.png',{cache:'no-cache'});if(!r.ok||!/image/.test(r.headers.get('content-type')||''))throw new Error('no logo');const b=await r.blob(),d=await new Promise(res=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.readAsDataURL(b)}),im=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=d});REPO_LOGO={d,w:im.width,h:im.height,t:'PNG'};$('logo-card').hidden=true}catch(e){}})();
 const SWS=['#0f6b57','#1d6fd1','#6d3fc0','#d9622b','#c2334d','#0f7c8a','#444444'];
 const lumOf=h=>{const c=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255).map(v=>v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4));return .2126*c[0]+.7152*c[1]+.0722*c[2]};
 function applyColors(){const r=document.documentElement,a=S.accent,th=S.theme||'auto';
