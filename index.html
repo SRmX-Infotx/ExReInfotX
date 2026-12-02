@@ -96,14 +96,29 @@ footer{text-align:center;color:var(--mut);font-size:13px;margin:6px 0 0}
 <div id="adv-wrap" hidden style="margin-top:10px"><label>Advance payment form</label><input id="h-advform" placeholder="Name of the form you submitted for the advance"></div></section></div>
 
 <section class="card"><h2>New expense</h2>
-<div class="drop"><label class="btn pri" style="margin:0;color:var(--accink)">📷 Scan ticket<input id="f-ticket" type="file" accept="image/*" capture="environment" hidden></label><label class="btn" style="margin:0">🖼 Photos from gallery<input id="f-ticket2" type="file" accept="image/*" multiple hidden></label><label class="btn" style="margin:0">📄 PDF tickets<input id="f-ticket3" type="file" multiple hidden></label>
-</div><div id="f-prev" class="drop" style="margin-top:8px"></div><div id="f-hint" class="sub" style="margin:6px 0 0">Add one or more ticket files</div>
-<div class="grid" style="margin-top:12px">
-<div><label>Date</label><input id="f-date" type="date"></div>
-<div><label>Description</label><input id="f-desc" placeholder="e.g. Lunch during site visit"></div>
-<div><label>Amount without tip (<span id="f-base2"></span>)</label><input id="f-amt" type="number" min="0" ></div>
-<div><label>Type</label><select id="f-meal"></select></div>
+<div class="drop">
+  <label class="btn pri" style="margin:0;color:var(--accink)">📷 Scan ticket<input id="f-ticket" type="file" accept="image/*" capture="environment" hidden></label>
+  <label class="btn" style="margin:0">🖼 Photos from gallery<input id="f-ticket2" type="file" accept="image/*" multiple hidden></label>
+  <label class="btn" style="margin:0">📄 PDF tickets<input id="f-ticket3" type="file" multiple hidden></label>
 </div>
+<div id="f-prev" class="drop" style="margin-top:8px">
+</div>
+  <div id="f-hint" class="sub" style="margin:6px 0 0">Add one or more ticket files</div>
+<div class="grid" style="margin-top:12px">
+  <div>
+   <label>Date</label><input id="f-date" type="date">
+  </div>
+  <div>
+   <label>Description</label><input id="f-desc" placeholder="e.g. Lunch during site visit">
+  </div>
+  <div>
+   <label>Amount without tip (<span id="f-base2"></span>)</label><input id="f-amt" type="number" min="0" placeholder="0.00">
+  </div>
+  <div>
+   <label>Type</label><select id="f-meal"></select>
+  </div>
+</div>
+ 
 <datalist id="cur-list"><option>USD</option><option>MXN</option><option>EUR</option><option>CAD</option><option>GBP</option></datalist>
 <div id="f-conv" class="sub" style="margin:8px 0 0"></div>
 <label style="display:flex;align-items:center;gap:10px;margin-top:12px;font-size:16px;color:var(--ink)"><input type="checkbox" id="f-tip" style="width:24px;height:24px;min-height:0;padding:0;flex:0 0 24px">This expense includes a tip</label>
