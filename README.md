@@ -1,7 +1,7 @@
 # Expenses Report app: GitHub Pages deployment
 
 Files: index.html, config.js, manifest.webmanifest, sw.js, icon-192.png, icon-512.png (keep all in the same folder).
-Optional: logo.png (see below).
+Also included: logo.png (the PDF logo, see below).
 
 ## Publish
 1. Create a public GitHub repository (e.g. `expenses`).
@@ -11,14 +11,14 @@ Optional: logo.png (see below).
 5. Employees open the link and choose Add to Home Screen (iPhone: Share > Add to Home Screen; Android: menu > Install app).
 
 ## Owner settings (employees cannot change these)
-- `config.js`: the PDF header box (document title, area, department, document date, version, initials).
+- `config.js`: the PDF header box (document title, area, department, document date, version, initials, accent color).
   Edit the file on GitHub and commit. Devices pick up the change the next time they open the app with internet.
-- `logo.png` (optional): add this file to the repository root to set the official logo shown in the right cell of the PDF header.
-  When it exists, the employee logo option in Settings is hidden. Use a PNG; a transparent background looks best.
+- `logo.png`: the official logo shown in the right cell of the PDF header. Employees cannot change it.
+  To change it, replace `logo.png` in the repository with a new PNG (transparent background looks best, about 600 px wide).
 
 ## Updating the app
 Replace the files in the repository. Employees can use Settings > Check for updates.
-If devices do not refresh, change `const V='expenses-v29'` in sw.js to a new number.
+If devices do not refresh, change `const V='expenses-v31'` in sw.js to a new number.
 
 ## Notes
 - Reports and files are stored on each device only. Employees should export the PDF and ZIP when a report is finished.

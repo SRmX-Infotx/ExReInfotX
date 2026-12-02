@@ -11,6 +11,7 @@ window.APP_CONFIG = {
     dept:  'Administration',             // second small cell, top row
     date:  '01.20.2024',                 // document date, bottom row
     ver:   'V1.1',                       // document version, bottom row
-    code:  'PG'                          // initials / code, bottom row
+    code:  'PG',                         // initials / code, bottom row
+    color: '#2B4BA0'                     // accent color of the header (hex, e.g. #2B4BA0)
   }
 };
