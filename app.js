@@ -23,15 +23,28 @@
 */
 
 // Date and time of this version. It is shown in the footer and compared by Check for updates.
-const BUILD = '2026-12-02T21:35Z';
+const BUILD = '2026-12-02T21:43Z';
 
 // Release history, newest first. To publish a new version: add an entry at the top, with the
 // notes in English (en) and Spanish (es). The first entry is the installed version number.
 const RELEASES = [
   {
+    v: '1.3.2',
+    en: [
+      'Fix: the Update now button now refreshes every app file before reloading, so the new version really installs.',
+    ],
+    es: [
+      'Corrección: el botón Actualizar ahora renueva todos los archivos de la app antes de recargar, para que la nueva versión sí se instale.',
+    ],
+  },
+  {
     v: '1.3.1',
-    en: ['ZIP: invoice files are now named "01-Description invoice.pdf" and "01-Description xml.xml".'],
-    es: ['ZIP: los archivos de factura ahora se llaman "01-Descripción invoice.pdf" y "01-Descripción xml.xml".'],
+    en: [
+      'ZIP: invoice files are now named "01-Description invoice.pdf" and "01-Description xml.xml".',
+    ],
+    es: [
+      'ZIP: los archivos de factura ahora se llaman "01-Descripción invoice.pdf" y "01-Descripción xml.xml".',
+    ],
   },
   {
     v: '1.3.0',
@@ -1146,7 +1159,9 @@ $('zip').onclick = async () => {
         ),
       );
       // Invoice files are renamed to: <number>-<description> invoice.pdf  and  <number>-<description> xml.xml
-      const desc = clean(i.description || i.merchant || i.type || '').trim().slice(0, 60),
+      const desc = clean(i.description || i.merchant || i.type || '')
+          .trim()
+          .slice(0, 60),
         V = i.invs || [],
         same = (v) => V.filter((o) => !!o.xml === !!v.xml);
       V.forEach((v) => {
@@ -1677,6 +1692,8 @@ $('upd-btn').onclick = async () => {
   b.disabled = false;
 };
 $('upd-go').onclick = async () => {
+  $('upd-go').disabled = true;
+  $('upd-msg').textContent = 'Updating...';
   try {
     if ('serviceWorker' in navigator) {
       const rs = await navigator.serviceWorker.getRegistrations();
@@ -1687,7 +1704,20 @@ $('upd-go').onclick = async () => {
       await Promise.all(ks.map((k) => caches.delete(k)));
     }
   } catch (e) {}
-  location.href = location.pathname + '?u=' + Date.now();
+  // Also refresh the browser's own HTTP cache (GitHub Pages lets browsers keep files for ~10 min),
+  // otherwise the page could reload with the old app.js / styles.css.
+  const files = [
+    'index.html',
+    'app.js',
+    'styles.css',
+    'translations.js',
+    'config.js',
+    'logo.png',
+    'manifest.webmanifest',
+    'sw.js',
+  ];
+  await Promise.all(files.map((f) => fetch(f, { cache: 'reload' }).catch(() => null)));
+  location.replace(location.pathname + '?u=' + Date.now());
 };
 fillTypes();
 fillCurs();
