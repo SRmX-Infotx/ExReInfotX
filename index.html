@@ -75,6 +75,7 @@ footer{text-align:center;color:var(--mut);font-size:13px;margin:6px 0 0}
 <h1 id="title">Expenses Report</h1>
 <p class="sub">Several reports can be open at once. Pick the one you are working on.</p>
 <nav class="tabs"><button id="t-main" class="on">Reports</button><button id="t-arch">Archived (0)</button><button id="t-set">Settings</button></nav>
+	
 <div id="v-main">
 
 <section class="card"><h2>My reports</h2>
@@ -130,44 +131,77 @@ footer{text-align:center;color:var(--mut);font-size:13px;margin:6px 0 0}
 </div>
 
 <section class="card"><h2>New expense</h2>
-<div class="drop">
-  <label class="btn pri" style="margin:0;color:var(--accink)">📷 Scan ticket<input id="f-ticket" type="file" accept="image/*" capture="environment" hidden></label>
-  <label class="btn" style="margin:0">🖼 Photos from gallery<input id="f-ticket2" type="file" accept="image/*" multiple hidden></label>
-  <label class="btn" style="margin:0">📄 PDF tickets<input id="f-ticket3" type="file" multiple hidden></label>
-</div>
-<div id="f-prev" class="drop" style="margin-top:8px">
-</div>
-  <div id="f-hint" class="sub" style="margin:6px 0 0">Add one or more ticket files</div>
-<div class="grid" style="margin-top:12px">
-  <div>
-   <label>Date</label><input id="f-date" type="date">
-  </div>
-  <div>
-   <label>Description</label><input id="f-desc" placeholder="e.g. Lunch during site visit">
-  </div>
-  <div>
-   <label>Amount without tip (<span id="f-base2"></span>)</label><input id="f-amt" type="number" min="0" placeholder="0.00">
-  </div>
-  <div>
-   <label>Type</label><select id="f-meal"></select>
-  </div>
-</div>
+	<div class="drop">
+	  <label class="btn pri" style="margin:0;color:var(--accink)">📷 Scan ticket<input id="f-ticket" type="file" accept="image/*" capture="environment" hidden></label>
+	  <label class="btn" style="margin:0">🖼 Photos from gallery<input id="f-ticket2" type="file" accept="image/*" multiple hidden></label>
+	  <label class="btn" style="margin:0">📄 PDF tickets<input id="f-ticket3" type="file" multiple hidden></label>
+	</div>
+	<div id="f-prev" class="drop" style="margin-top:8px">
+	</div>
+	  <div id="f-hint" class="sub" style="margin:6px 0 0">Add one or more ticket files</div>
+	<div class="grid" style="margin-top:12px">
+	  <div>
+	   <label>Date</label>
+	   <input id="f-date" type="date">
+	  </div>
+	  <div>
+ 	  <label>Description</label>
+ 	  <input id="f-desc" placeholder="e.g. Lunch during site visit">
+	  </div>
+	  <div>
+ 	  <label>Amount without tip (<span id="f-base2"></span>)</label>
+ 	  <input id="f-amt" type="number" min="0" placeholder="0.00">
+	  </div>
+	  <div>
+	   <label>Type</label>
+	   <select id="f-meal"></select>
+	  </div>
+	</div>
  
-<datalist id="cur-list"><option>USD</option><option>MXN</option><option>EUR</option><option>CAD</option><option>GBP</option></datalist>
-<div id="f-conv" class="sub" style="margin:8px 0 0"></div>
-<label style="display:flex;align-items:center;gap:10px;margin-top:12px;font-size:16px;color:var(--ink)"><input type="checkbox" id="f-tip" style="width:24px;height:24px;min-height:0;padding:0;flex:0 0 24px">This expense includes a tip</label>
-<div id="tip-wrap" hidden style="margin-top:10px;max-width:260px"><label>Tip amount (<span id="f-base3"></span>)</label><input id="f-tipamt" type="number" min="0" placeholder="0.00"></div>
-<label style="display:flex;align-items:center;gap:10px;margin-top:12px;font-size:16px;color:var(--ink)"><input type="checkbox" id="f-dc" style="width:24px;height:24px;min-height:0;padding:0;flex:0 0 24px">Different currency</label>
-<div id="dc-wrap" hidden class="grid" style="margin-top:10px;max-width:520px"><div><label>Currency</label><input id="f-cur" list="cur-list" maxlength="4" autocapitalize="characters" autocomplete="off" placeholder="CHF"></div><div><label>Amount in that currency</label><input id="f-famt" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0.00"></div></div>
-<div class="drop" style="margin-top:12px"><label class="btn" style="margin:0">🧾 Attach invoice files (PDF + XML)<input id="f-inv" type="file" multiple hidden></label><div id="f-invname" class="chips"></div></div>
-<div style="margin-top:12px"><button class="pri" id="add">Add expense</button> <span id="f-err" class="bad"></span></div></section>
+	<datalist id="cur-list">
+	 <option>USD</option>
+	 <option>MXN</option>
+	 <option>EUR</option>
+	 <option>CAD</option>
+	 <option>GBP</option>
+	</datalist>
+	<div id="f-conv" class="sub" style="margin:8px 0 0">
+	</div>
+	<label style="display:flex;align-items:center;gap:10px;margin-top:12px;font-size:16px;color:var(--ink)">
+	 <input type="checkbox" id="f-tip" style="width:24px;height:24px;min-height:0;padding:0;flex:0 0 24px">This expense includes a tip</label>
+	<div id="tip-wrap" hidden style="margin-top:10px;max-width:260px">
+	 <label>Tip amount (<span id="f-base3"></span>)</label>
+	 <input id="f-tipamt" type="number" min="0" placeholder="0.00"></div>
+	<label style="display:flex;align-items:center;gap:10px;margin-top:12px;font-size:16px;color:var(--ink)">
+	 <input type="checkbox" id="f-dc" style="width:24px;height:24px;min-height:0;padding:0;flex:0 0 24px">Different currency</label>
+	<div id="dc-wrap" hidden class="grid" style="margin-top:10px;max-width:520px"><div>
+	 <label>Currency</label>
+	 <input id="f-cur" list="cur-list" maxlength="4" autocapitalize="characters" autocomplete="off" placeholder="CHF"></div>
+	 <div>
+	  <label>Amount in that currency</label>
+	  <input id="f-famt" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0.00">
+	 </div>
+	</div>
+	<div class="drop" style="margin-top:12px">
+ 	<label class="btn" style="margin:0">🧾 Attach invoice files (PDF + XML)<input id="f-inv" type="file" multiple hidden></label>
+ 	<div id="f-invname" class="chips">
+ 	</div>
+	</div>
+	<div style="margin-top:12px">
+ 	<button class="pri" id="add">Add expense</button>
+ 	<span id="f-err" class="bad"></span>
+	</div>
+</section>
 
-<section class="card"><h2>Expenses vs. documents</h2>
-<div class="sum"><div><b id="s-n">0</b>expenses</div><div><b id="s-t">0</b>ticket files</div><div><b id="s-i">0</b>invoices</div><div><b id="s-tot">0.00</b>total (<span id="s-base"></span>)</div><div><b id="s-tips">0.00</b>tips included</div></div>
-<div id="alert"></div><div id="list"></div><div id="fx-sum" class="sub" hidden style="margin:12px 0 0"></div>
-<div class="bar"><button class="pri" id="export">Export PDF for approval</button><button id="zip">Download tickets &amp; invoices (ZIP)</button></div>
-<div id="x-hint" class="warn" style="margin-top:8px;font-size:14px"></div><div id="x-msg" class="sub" style="margin-top:8px"></div></section>
+	<section class="card"><h2>Expenses vs. documents</h2>
+		<div class="sum"><div><b id="s-n">0</b>expenses</div><div><b id="s-t">0</b>ticket files</div><div><b id="s-i">0</b>invoices</div><div><b id="s-tot">0.00</b>total (<span id="s-base"></span>)</div><div><b id="s-tips">0.00</b>tips included</div></div>
+		<div id="alert"></div><div id="list"></div><div id="fx-sum" class="sub" hidden style="margin:12px 0 0"></div>
+		<div class="bar"><button class="pri" id="export">Export PDF for approval</button><button id="zip">Download tickets &amp; invoices (ZIP)</button></div>
+		<div id="x-hint" class="warn" style="margin-top:8px;font-size:14px"></div><div id="x-msg" class="sub" style="margin-top:8px"></div>
+	</section>
+	
 </div>
+	
 <div id="v-arch" hidden><div id="arch-main"><section class="card"><h2>Archived reports</h2><p class="sub" id="arch-empty">No archived reports yet. Use "Archive this report" in the Reports tab to move a finished report here.</p><div id="arch-list"></div></section></div><div id="arch-detail" hidden></div></div>
 <div id="v-set" hidden><section class="card"><h2>Language / Idioma</h2><select id="set-lang"><option value="en">English</option><option value="es">Español</option></select></section><section class="card"><h2>Colors</h2>
 <div class="grid"><div><label>Accent color</label><input type="color" id="set-acc" style="padding:4px"></div><div><label>Appearance</label><select id="set-theme"><option value="auto">Automatic</option><option value="light">Light</option><option value="dark">Dark</option></select></div></div>
