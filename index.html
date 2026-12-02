@@ -12,6 +12,7 @@
 <style>
 :root{--bg:#f6f5f1;--card:#fff;--ink:#1d1d1b;--mut:#6b6a63;--line:#e3e1d8;--acc:#0f6b57;--accink:#fff;--bad:#b3341f;--ok:#1b7a4b;--warn:#a46a00;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);-webkit-text-size-adjust:100%}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161715;--card:#202220;--ink:#eeeee8;--mut:#9a998f;--line:#34362f;--acc:#3fb596;--accink:#08201a;--bad:#ef7a66;--ok:#5fd093;--warn:#e0a63c;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#161715;--card:#202220;--ink:#eeeee8;--mut:#9a998f;--line:#34362f;--acc:#3fb596;--accink:#08201a;--bad:#ef7a66;--ok:#5fd093;--warn:#e0a63c;color-scheme:dark}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:hidden}
 main{max-width:980px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-right)) 40px max(16px,env(safe-area-inset-left))}
@@ -50,6 +51,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .thumbs{display:flex;flex-wrap:wrap;gap:8px;width:124px}
 .tabs{display:flex;gap:8px;margin:8px 0 14px}.tabs button{flex:1}.tabs .on{background:var(--acc);color:var(--accink);border-color:var(--acc);font-weight:600}
 [hidden]{display:none!important}
+.tname{flex:1;min-width:0;min-height:46px;display:flex;align-items:center;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--mut)}
 .trow{display:flex;gap:8px;margin-bottom:8px}.trow button{flex:0 0 46px;padding:0}
 #pv{position:fixed;inset:0;z-index:7;background:var(--bg);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}
 .pvbar{display:flex;align-items:center;gap:8px;padding:8px max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left));border-bottom:1px solid var(--line);background:var(--card)}
@@ -118,7 +120,9 @@ footer{text-align:center;color:var(--mut);font-size:13px;margin:6px 0 0}
 <div id="x-hint" class="warn" style="margin-top:8px;font-size:14px"></div><div id="x-msg" class="sub" style="margin-top:8px"></div></section>
 </div>
 <div id="v-arch" hidden><div id="arch-main"><section class="card"><h2>Archived reports</h2><p class="sub" id="arch-empty">No archived reports yet. Use "Archive this report" in the Reports tab to move a finished report here.</p><div id="arch-list"></div></section></div><div id="arch-detail" hidden></div></div>
-<div id="v-set" hidden><section class="card"><h2>Language / Idioma</h2><select id="set-lang"><option value="en">English</option><option value="es">Español</option></select></section><section class="card"><h2>Report currency</h2><p class="sub">The report and its total are in this currency. Enter every amount in this currency, as charged by the bank. An expense paid in another currency can note that currency and amount: those amounts are totaled separately and never added to the report total.</p><div class="grid"><div><label>Currency code</label><input id="set-base" maxlength="4" autocapitalize="characters"></div></div></section><section class="card"><h2>Expense types</h2><p class="sub">These appear in the Type list when you add an expense. Renaming or removing a type does not change expenses already saved.</p>
+<div id="v-set" hidden><section class="card"><h2>Language / Idioma</h2><select id="set-lang"><option value="en">English</option><option value="es">Español</option></select></section><section class="card"><h2>Colors</h2>
+<div class="grid"><div><label>Accent color</label><input type="color" id="set-acc" style="padding:4px"></div><div><label>Appearance</label><select id="set-theme"><option value="auto">Automatic</option><option value="light">Light</option><option value="dark">Dark</option></select></div></div>
+<div class="drop" id="swatches" style="margin-top:12px"></div><button id="col-reset" style="margin-top:12px">Reset colors</button></section><section class="card"><h2>Report currency</h2><p class="sub">The report and its total are in this currency. Enter every amount in this currency, as charged by the bank. An expense paid in another currency can note that currency and amount: those amounts are totaled separately and never added to the report total.</p><div class="grid"><div><label>Currency code</label><input id="set-base" maxlength="4" autocapitalize="characters"></div></div></section><section class="card"><h2>Expense types</h2><p class="sub">These appear in the Type list when you add an expense. The default types can only be moved up or down. Types you add can also be renamed or removed. Changes do not affect expenses already saved.</p>
 <div id="type-list"></div>
 <div class="drop" style="margin-top:12px"><input id="type-new" placeholder="New type, e.g. Taxi" style="flex:2 1 200px"><button class="pri" id="type-add" style="flex:1 1 120px">Add type</button></div>
 <div id="type-err" class="bad" style="margin-top:8px"></div>
@@ -154,7 +158,9 @@ const pre=()=>((S.p.id||'').replace(/[^A-Za-z0-9]/g,'').toUpperCase())||'XX';
 const rno=r=>pre()+'-'+pad(r.no),rname=r=>(LANG==='es'?'Reporte de Gastos ':'Expenses Report ')+rno(r);
 function newReport(){while(S.reports.some(r=>r.no===S.seq))S.seq++;const r={id:'r'+Date.now(),no:S.seq,period:mon(),reason:''};S.seq++;S.reports.push(r);S.cur=r.id;ITEMS[r.id]=[];saveMeta()}
 if(!S.reports.length)newReport();if(!R()||R().arch){const a=S.reports.find(r=>!r.arch);if(a)S.cur=a.id;else newReport()}
-const DEFTYPES=['Breakfast','Lunch','Dinner','Snack'],DEFES=['Desayuno','Comida','Cena','Snack'],defT=()=>[...(LANG==='es'?DEFES:DEFTYPES)];if(!Array.isArray(S.types)||!S.types.length)S.types=defT();
+const DEFTYPES=['Breakfast','Lunch','Dinner','Flight','Hotel','Gasoline','Transport','Others'],DEFES=['Desayuno','Comida','Cena','Vuelo','Hotel','Gasolina','Transporte','Otros'],OLDT=[['Breakfast','Lunch','Dinner','Snack'],['Desayuno','Comida','Cena','Snack']],defT=()=>[...(LANG==='es'?DEFES:DEFTYPES)],isDef=t=>DEFTYPES.includes(t)||DEFES.includes(t);
+if(!Array.isArray(S.types)||!S.types.length||OLDT.some(o=>o.length===S.types.length&&o.every((x,i)=>x===S.types[i])))S.types=defT();
+else{const idx=t=>{const k=DEFTYPES.indexOf(t);return k>=0?k:DEFES.indexOf(t)},have=new Set(S.types.map(idx).filter(k=>k>=0));defT().forEach((t,k)=>{if(!have.has(k))S.types.push(t)})}
 if(S.v!==2){S.base='MXN';S.v=2}
 /* storage: small data in localStorage, tickets/invoices in IndexedDB */
 function idb(){return new Promise(r=>{try{const q=indexedDB.open('exp-rep',1);q.onupgradeneeded=()=>q.result.createObjectStore('s');q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch(e){r(null)}})}
@@ -295,7 +301,7 @@ $('export').onclick=()=>{
  const rl=d.splitTextToSize(tr('Reason: ')+r.reason,182);d.text(rl,14,y);y+=5.5*rl.length+3;
  const hdr=()=>{d.setFontSize(8);d.setFont(undefined,'bold');d.text('#',14,y);d.text(tr('Date'),22,y);d.text(tr('Description'),42,y);d.text(tr('Type'),82,y);d.text(tr('Amount'),114,y,{align:'right'});d.text(tr('Tip'),130,y,{align:'right'});d.text(tr('Total ')+c,148,y,{align:'right'});d.text(tr('Other curr.'),151,y);d.text(tr('Invoice'),170,y);y+=2.5;d.line(14,y,196,y);y+=4.5};
  hdr();
- it.forEach((i,k)=>{const L=d.splitTextToSize(i.description||i.merchant||'',38).slice(0,3),h=Math.max(6,L.length*3.8+2.2),tp=i.tipAmt||0;if(y+h>272){d.addPage();y=18;hdr()}d.setFont(undefined,'normal');d.setFontSize(8);d.text(pad(k+1,2),14,y);d.text(i.date,22,y);d.text(L,42,y);d.text((i.meal||'').slice(0,11),82,y);d.text(i.amt.toFixed(2),114,y,{align:'right'});d.text(tp?tp.toFixed(2):'-',130,y,{align:'right'});d.text((i.amt+tp).toFixed(2),148,y,{align:'right'});d.text(i.dc&&i.fcur?i.fcur+(i.famt?' '+i.famt.toFixed(2):''):'-',151,y);d.text(!i.invs.length?tr('No invoice'):hasPdf(i)&&hasXml(i)?'PDF+XML':hasXml(i)?tr('XML only'):tr('PDF only'),170,y);y+=h});
+ it.forEach((i,k)=>{const L=d.splitTextToSize(i.description||i.merchant||'',38).slice(0,3),h=Math.max(6,L.length*3.8+2.2),tp=i.tipAmt||0;if(y+h>272){d.addPage();y=18;hdr()}d.setFont(undefined,'normal');d.setFontSize(8);d.text(pad(k+1,2),14,y);d.text(i.date,22,y);d.text(L,42,y);d.text((i.meal||'').slice(0,11),82,y);d.text(i.amt.toFixed(2),114,y,{align:'right'});d.text(tp?tp.toFixed(2):'-',130,y,{align:'right'});d.text((i.amt+tp).toFixed(2),148,y,{align:'right'});d.text(i.dc&&i.fcur?i.fcur+(i.famt?' '+i.famt.toFixed(2):''):'-',151,y);{const ni=!i.invs.length;if(ni)d.setTextColor(200,0,0);d.text(ni?tr('No invoice'):hasPdf(i)&&hasXml(i)?'PDF+XML':hasXml(i)?tr('XML only'):tr('PDF only'),170,y);if(ni)d.setTextColor(0,0,0)};y+=h});
  const sA=it.reduce((q,i)=>q+i.amt,0),sT=it.reduce((q,i)=>q+(i.tipAmt||0),0);
  d.setFont(undefined,'bold');d.setFontSize(9);d.line(14,y-2,196,y-2);d.text(tr('TOTAL ')+c,42,y+4);d.text(sA.toFixed(2),114,y+4,{align:'right'});d.text(sT.toFixed(2),130,y+4,{align:'right'});d.text((sA+sT).toFixed(2),148,y+4,{align:'right'});
  d.setFont(undefined,'normal');d.setFontSize(8);d.text(tr('Amounts are in ')+c+tr(', as charged by the bank. Total = amount + tip. Tips total: ')+sT.toFixed(2)+' '+c+'.',14,y+11);{const fxl=fxText(fxTotals(it));if(fxl){const fl=d.splitTextToSize(tr('Other currencies (reference, not included in the total): ')+fxl,182);d.text(fl,14,y+16);y+=4*fl.length}}y+=26;
@@ -331,7 +337,7 @@ const ES={
 'Other currencies (reference, not included in the total): ':'Otras monedas (referencia, no incluidas en el total): ',
 'Enter the currency and the amount in that currency.':'Captura la moneda y el importe en esa moneda.',
 'Currency code':'Código de moneda','Expense types':'Tipos de gasto',
-'These appear in the Type list when you add an expense. Renaming or removing a type does not change expenses already saved.':'Aparecen en la lista Tipo al agregar un gasto. Cambiar el nombre o quitar un tipo no modifica los gastos ya guardados.',
+'These appear in the Type list when you add an expense. The default types can only be moved up or down. Types you add can also be renamed or removed. Changes do not affect expenses already saved.':'Aparecen en la lista Tipo al agregar un gasto. Los tipos predeterminados solo se pueden subir o bajar. Los tipos que agregues también se pueden renombrar o quitar. Los cambios no afectan los gastos ya guardados.',
 'New type, e.g. Taxi':'Nuevo tipo, p. ej. Taxi','Add type':'Agregar tipo','Restore default types':'Restaurar tipos predeterminados',
 'PDF logo':'Logo del PDF',
 'Optional. The logo appears in the upper right corner of the PDF report. It is stored on this device only.':'Opcional. El logo aparece en la esquina superior derecha del reporte en PDF. Se guarda solo en este dispositivo.',
@@ -363,7 +369,8 @@ const ES={
 'You have the latest version.':'Tienes la versión más reciente.',
 'Could not check for updates. Connect to the internet and try again.':'No se pudo buscar actualizaciones. Conéctate a internet e inténtalo de nuevo.',
 'Remove the logo from the PDF reports?':'¿Quitar el logo de los reportes en PDF?',
-'Restore the default types (Breakfast, Lunch, Dinner, Snack)? Expenses already saved keep their type.':'¿Restaurar los tipos predeterminados (Desayuno, Comida, Cena, Snack)? Los gastos ya guardados conservan su tipo.',
+'Restore the default types and their order? Types you added are kept. Expenses already saved keep their type.':'¿Restaurar los tipos predeterminados y su orden? Los tipos que agregaste se conservan. Los gastos ya guardados conservan su tipo.',
+'Colors':'Colores','Accent color':'Color de acento','Appearance':'Apariencia','Automatic':'Automático','Light':'Claro','Dark':'Oscuro','Reset colors':'Restablecer colores','Move down':'Bajar',
 /* PDF and file names */
 'Report no.':'No. de reporte','Employee':'Empleado','User ID':'ID de usuario','Reporting currency':'Moneda del reporte',
 'Reason: ':'Motivo: ','Amount':'Importe','Total ':'Total ','Currency':'Moneda','Invoice':'Factura','PDF+XML':'PDF+XML',
@@ -413,8 +420,8 @@ function restoreAll(){const w=document.createTreeWalker(document.body,NodeFilter
  document.querySelectorAll('*').forEach(el=>{for(const a of AT){const o=el.getAttribute('data-o-'+a);if(o!==null){el.setAttribute(a,o);el.removeAttribute('data-o-'+a)}}})}
 function startObs(){const cfg={childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:AT};
  OBS=new MutationObserver(ms=>{if(LANG!=='es')return;OBS.disconnect();try{ms.forEach(m=>{if(m.type==='childList')m.addedNodes.forEach(walk);else if(m.type==='characterData')trText(m.target);else if(m.type==='attributes')trAttr(m.target,m.attributeName)})}finally{OBS.observe(document.body,cfg)}});OBS.observe(document.body,cfg)}
-function setLang(l){const same=(a,b)=>a.length===b.length&&a.every((x,i)=>x===b[i]);
- if(l==='es'&&same(S.types,DEFTYPES))S.types=[...DEFES];else if(l==='en'&&same(S.types,DEFES))S.types=[...DEFTYPES];
+function setLang(l){
+ S.types=S.types.map(t=>{if(l==='es'){const k=DEFTYPES.indexOf(t);return k>=0?DEFES[k]:t}const k=DEFES.indexOf(t);return k>=0?DEFTYPES[k]:t});
  LANG=S.lang=l;saveMeta();document.documentElement.lang=l;if(l==='en')restoreAll();
  ['x-msg','arch-msg','upd-msg'].forEach(i=>$(i).textContent='');$('upd-go').hidden=true;
  setFoot();fillTypes();renderTypes();fillRep();drawPrev();drawInv();render();if(ARCHV&&!$('arch-detail').hidden)archDetail(ARCHV);
@@ -423,13 +430,14 @@ $('set-lang').value=LANG;$('set-lang').onchange=()=>setLang($('set-lang').value)
 
 /* start */
 function fillTypes(){const sel=$('f-meal'),cur=sel.value;sel.innerHTML=S.types.map(t=>`<option>${esc(t)}</option>`).join('');if(S.types.includes(cur))sel.value=cur;else if(S.types.includes('Lunch'))sel.value='Lunch'}
-function renderTypes(){const L=$('type-list');L.innerHTML=S.types.map((t,k)=>`<div class="trow"><input value="${esc(t)}" data-tn="${k}" aria-label="Type name"><button data-tu="${k}" aria-label="Move up"${k?'':' disabled'}>▲</button><button data-tx="${k}" aria-label="Remove type">✕</button></div>`).join('');
+function renderTypes(){const L=$('type-list'),n=S.types.length;L.innerHTML=S.types.map((t,k)=>`<div class="trow">${isDef(t)?`<div class="tname">${esc(t)}</div>`:`<input value="${esc(t)}" data-tn="${k}" aria-label="Type name">`}<button data-tu="${k}" aria-label="Move up"${k?'':' disabled'}>▲</button><button data-td="${k}" aria-label="Move down"${k<n-1?'':' disabled'}>▼</button>${isDef(t)?'<span style="flex:0 0 46px"></span>':`<button data-tx="${k}" aria-label="Remove type">✕</button>`}</div>`).join('');
  L.querySelectorAll('[data-tn]').forEach(e=>e.onchange=()=>{const k=+e.dataset.tn,v=e.value.trim();if(!v||S.types.some((x,j)=>j!==k&&x.toLowerCase()===v.toLowerCase())){$('type-err').textContent='Type names must be unique and not empty.';e.value=S.types[k];return}S.types[k]=v;$('type-err').textContent='';saveMeta();fillTypes()});
  L.querySelectorAll('[data-tu]').forEach(e=>e.onclick=()=>{const k=+e.dataset.tu;[S.types[k-1],S.types[k]]=[S.types[k],S.types[k-1]];saveMeta();fillTypes();renderTypes()});
- L.querySelectorAll('[data-tx]').forEach(e=>e.onclick=()=>{const k=+e.dataset.tx;if(S.types.length<2){$('type-err').textContent='Keep at least one type.';return}ask(`Remove the type "${S.types[k]}"? Expenses already saved with this type keep it.`,'Remove type',()=>{S.types.splice(k,1);saveMeta();fillTypes();renderTypes()})})}
+ L.querySelectorAll('[data-td]').forEach(e=>e.onclick=()=>{const k=+e.dataset.td;[S.types[k+1],S.types[k]]=[S.types[k],S.types[k+1]];saveMeta();fillTypes();renderTypes()});
+ L.querySelectorAll('[data-tx]').forEach(e=>e.onclick=()=>{const k=+e.dataset.tx;ask(`Remove the type "${S.types[k]}"? Expenses already saved with this type keep it.`,'Remove type',()=>{S.types.splice(k,1);saveMeta();fillTypes();renderTypes()})})}
 $('type-add').onclick=()=>{const v=$('type-new').value.trim();if(!v)return;if(S.types.some(x=>x.toLowerCase()===v.toLowerCase()))return $('type-err').textContent='That type already exists.';S.types.push(v);$('type-new').value='';$('type-err').textContent='';saveMeta();fillTypes();renderTypes()};
 $('type-new').onkeydown=e=>{if(e.key==='Enter')$('type-add').click()};
-$('type-reset').onclick=()=>ask('Restore the default types (Breakfast, Lunch, Dinner, Snack)? Expenses already saved keep their type.','Restore',()=>{S.types=defT();saveMeta();fillTypes();renderTypes()});
+$('type-reset').onclick=()=>ask('Restore the default types and their order? Types you added are kept. Expenses already saved keep their type.','Restore',()=>{S.types=[...defT(),...S.types.filter(t=>!isDef(t))];saveMeta();fillTypes();renderTypes()});
 function tab(n){$('v-main').hidden=n!=='main';$('v-arch').hidden=n!=='arch';$('v-set').hidden=n!=='set';['main','arch','set'].forEach(k=>$('t-'+k).classList.toggle('on',k===n));if(n==='set')renderTypes();if(n==='arch'){closeDetail();renderArch()}scrollTo(0,0)}
 $('t-main').onclick=()=>tab('main');$('t-arch').onclick=()=>tab('arch');$('t-set').onclick=()=>tab('set');
 const base=()=>S.base||'MXN',tv=i=>i.amt+(i.tipAmt||0);
@@ -437,7 +445,7 @@ $('f-tip').onchange=()=>{$('tip-wrap').hidden=!$('f-tip').checked;if(!$('f-tip')
 function syncFx(){const on=$('f-dc').checked;$('dc-wrap').hidden=!on;$('f-conv').textContent=on?'Enter the amount in '+base()+' as charged by the bank.':''}
 $('f-dc').onchange=()=>{syncFx();if($('f-dc').checked)$('f-cur').focus()};
 $('set-base').value=base();$('set-base').onchange=()=>{S.base=$('set-base').value.trim().toUpperCase()||'MXN';$('set-base').value=S.base;saveMeta();syncFx();render()};
-const BUILD='2026-12-01T19:54Z';
+const BUILD='2026-12-02T01:11Z';
 const fmtB=iso=>new Date(iso).toLocaleString(undefined,{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
 function setFoot(){$('foot').textContent=tr('Last updated: ')+fmtB(BUILD);$('upd-cur').textContent=tr('Installed version: ')+fmtB(BUILD)}
 setFoot();
@@ -452,6 +460,18 @@ function logoImg(file){return new Promise((res,rej)=>{const fr=new FileReader();
 $('logo-file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{if(!f.type.startsWith('image/'))throw 0;S.logo=await logoImg(f);saveMeta();$('logo-err').textContent='';showLogo()}catch{$('logo-err').textContent='Choose an image file (PNG or JPG).'}};
 $('logo-del').onclick=()=>ask('Remove the logo from the PDF reports?','Remove logo',()=>{delete S.logo;saveMeta();showLogo()});
 fillTypes();fillRep();resetForm();showLogo();render();
+const SWS=['#0f6b57','#1d6fd1','#6d3fc0','#d9622b','#c2334d','#0f7c8a','#444444'];
+const lumOf=h=>{const c=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255).map(v=>v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4));return .2126*c[0]+.7152*c[1]+.0722*c[2]};
+function applyColors(){const r=document.documentElement,a=S.accent,th=S.theme||'auto';
+ if(a){r.style.setProperty('--acc',a);r.style.setProperty('--accink',lumOf(a)>.4?'#10201c':'#ffffff')}else{r.style.removeProperty('--acc');r.style.removeProperty('--accink')}
+ if(th==='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',th);
+ $('set-acc').value=a||'#0f6b57';$('set-theme').value=th;document.querySelector('meta[name=theme-color]').setAttribute('content',a||'#0f6b57')}
+$('swatches').innerHTML=SWS.map(c=>`<button data-sw="${c}" aria-label="${c}" style="background:${c};width:40px;height:40px;min-height:0;padding:0;border-radius:99px"></button>`).join('');
+$('swatches').querySelectorAll('[data-sw]').forEach(b=>b.onclick=()=>{S.accent=b.dataset.sw;saveMeta();applyColors()});
+$('set-acc').oninput=()=>{S.accent=$('set-acc').value;saveMeta();applyColors()};
+$('set-theme').onchange=()=>{S.theme=$('set-theme').value;saveMeta();applyColors()};
+$('col-reset').onclick=()=>{delete S.accent;S.theme='auto';saveMeta();applyColors()};
+applyColors();
 document.documentElement.lang=LANG;if(LANG==='es')walk(document.body);startObs();
 (async()=>{DB=await idb();await Promise.all(S.reports.map(async r=>{let v=await getI('items:'+r.id);if(!v&&r.id===LEG)v=await getI('items');if(v)ITEMS[r.id]=v;else if(!ITEMS[r.id])ITEMS[r.id]=[]}));
  if(LEG){saveMeta();S.reports.forEach(r=>putI('items:'+r.id,ITEMS[r.id]))}render()})();
