@@ -80,6 +80,8 @@ const ES = {
   '🖼 Choose logo': '🖼 Elegir logo',
   'Remove logo': 'Quitar logo',
   'App updates': 'Actualizaciones de la app',
+  'Version and release notes': 'Versión y notas de la versión',
+  Installed: 'Instalada',
   'Check for updates': 'Buscar actualizaciones',
   'Update now': 'Actualizar ahora',
   Currencies: 'Monedas',

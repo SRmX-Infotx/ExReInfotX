@@ -23,7 +23,65 @@
 */
 
 // Date and time of this version. It is shown in the footer and compared by Check for updates.
-const BUILD = '2026-12-02T21:25Z';
+const BUILD = '2026-12-02T21:28Z';
+
+// Release history, newest first. To publish a new version: add an entry at the top, with the
+// notes in English (en) and Spanish (es). The first entry is the installed version number.
+const RELEASES = [
+  {
+    v: '1.3.0',
+    en: [
+      'Cleaner, more stylish PDF header: aligned cells and a single accent bar.',
+      'Code split into index.html, styles.css, app.js and translations.js (easier to maintain).',
+      'Version number and release notes in Settings.',
+    ],
+    es: [
+      'Encabezado del PDF más limpio y elegante: celdas alineadas y una sola barra de color.',
+      'Código separado en index.html, styles.css, app.js y translations.js (más fácil de mantener).',
+      'Número de versión y notas de la versión en Configuración.',
+    ],
+  },
+  {
+    v: '1.2.0',
+    en: [
+      'PDF header in the company document format, set by the owner in config.js, with a fixed logo.',
+      'Account field, Hotel/Flight start and end dates, advance payment form.',
+      'Different currency per expense, with separate totals.',
+    ],
+    es: [
+      'Encabezado del PDF con el formato de documento de la empresa, definido por el dueño en config.js, con logo fijo.',
+      'Campo Cuenta, fechas de inicio y fin para Hotel/Vuelo, formulario de anticipo.',
+      'Moneda distinta por gasto, con totales separados.',
+    ],
+  },
+  {
+    v: '1.1.0',
+    en: [
+      'Spanish version, colors, custom expense types and currencies in Settings.',
+      'Tips with amount and separate total; archived reports tab; check for updates.',
+      'PDF preview with Save / Share.',
+    ],
+    es: [
+      'Versión en español, colores, tipos de gasto y monedas personalizados en Configuración.',
+      'Propinas con monto y total separado; pestaña de reportes archivados; buscar actualizaciones.',
+      'Vista previa del PDF con Guardar / Compartir.',
+    ],
+  },
+  {
+    v: '1.0.0',
+    en: [
+      'Numbered expense reports, expenses with tickets and invoices (PDF + XML).',
+      'PDF export for approval and ZIP of tickets and invoices.',
+      'Works offline; install on the home screen.',
+    ],
+    es: [
+      'Reportes de gastos numerados, gastos con tickets y facturas (PDF + XML).',
+      'Exportación a PDF para aprobación y ZIP de tickets y facturas.',
+      'Funciona sin conexión; se instala en la pantalla de inicio.',
+    ],
+  },
+];
+const VERSION = RELEASES[0].v;
 
 // ---------------------------------------------------------------------------
 // 1. BASIC HELPERS
@@ -1574,8 +1632,16 @@ const fmtB = (iso) =>
   });
 // Writes the Last updated label in the footer.
 function setFoot() {
-  $('foot').textContent = tr('Last updated: ') + fmtB(BUILD);
-  $('upd-cur').textContent = tr('Installed version: ') + fmtB(BUILD);
+  $('foot').textContent = 'v' + VERSION + ' · ' + tr('Last updated: ') + fmtB(BUILD);
+  $('upd-cur').textContent = tr('Installed version: ') + 'v' + VERSION + ' · ' + fmtB(BUILD);
+  renderReleases();
+}
+// Draws the release notes list in Settings, in the current language.
+function renderReleases() {
+  $('rel-list').innerHTML = RELEASES.map(
+    (r, k) =>
+      `<details${k === 0 ? ' open' : ''}><summary><b>v${r.v}</b>${k === 0 ? ' · ' + tr('Installed') : ''}</summary><ul>${(LANG === 'es' ? r.es : r.en).map((n) => `<li>${esc(n)}</li>`).join('')}</ul></details>`,
+  ).join('');
 }
 setFoot();
 $('upd-btn').onclick = async () => {
