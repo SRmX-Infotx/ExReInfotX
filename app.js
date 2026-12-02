@@ -23,11 +23,29 @@
 */
 
 // Date and time of this version. It is shown in the footer and compared by Check for updates.
-const BUILD = '2026-12-02T21:56Z';
+const BUILD = '2026-12-02T22:38Z';
 
 // Release history, newest first. To publish a new version: add an entry at the top, with the
 // notes in English (en) and Spanish (es). The first entry is the installed version number.
 const RELEASES = [
+  {
+    v: '1.4.1',
+    en: [
+      'ZIP: ticket files are now named with the expense number + description + type (for example "01-Walmart Lunch.jpg") instead of always "meal ticket".',
+    ],
+    es: [
+      'ZIP: los archivos de ticket ahora se llaman con número de gasto + descripción + tipo (por ejemplo "01-Walmart Comida.jpg") en lugar de siempre "meal ticket".',
+    ],
+  },
+  {
+    v: '1.4.0',
+    en: [
+      'New button "Export all (PDF + files) and share": creates one ZIP with the report PDF plus the tickets and invoices, ready to share or save. Also available for archived reports.',
+    ],
+    es: [
+      'Nuevo botón "Exportar todo (PDF + archivos) y compartir": crea un solo ZIP con el PDF del reporte más los tickets y facturas, listo para compartir o guardar. También disponible en reportes archivados.',
+    ],
+  },
   {
     v: '1.3.5',
     en: [
@@ -437,6 +455,7 @@ function gate() {
   if (r.adv && !(r.advForm || '').trim()) need.push('advance payment form');
   $('export').disabled = !it.length || need.length > 0;
   $('zip').disabled = !it.length;
+  $('all').disabled = $('export').disabled;
   $('x-hint').textContent = need.length
     ? 'Also required before export: ' + need.join(' and ') + '.'
     : '';
@@ -631,6 +650,7 @@ function archDetail(id) {
 <div style="margin-bottom:4px"><b>Reason:</b> ${esc(r.reason || '-')}</div><div style="margin-bottom:4px"><b>Account:</b> ${esc(r.account || '-')}</div>${r.adv ? `<div style="margin-bottom:4px"><b>Advance payment form:</b> ${esc(r.advForm || '-')}</div>` : ''}
 <div class="sum" style="margin-top:12px"><div><b>${it.length}</b>expenses</div><div><b>${rtot(id).toFixed(2)}</b>total (${esc(base())})</div><div><b>${tips.toFixed(2)}</b>tips included</div></div>${fxt ? `<div class="sub" style="margin:10px 0 0">Totals in other currencies (not included in the total): ${esc(fxt)}</div>` : ''}
 <div class="bar"><button class="pri" id="ad-pdf">Export PDF</button><button id="ad-zip">Download tickets &amp; invoices (ZIP)</button></div>
+<div class="bar" style="margin-top:8px"><button class="pri" id="ad-all">Export all (PDF + files) and share</button></div>
 <div class="bar" style="margin-top:8px"><button id="ad-res">Restore report</button><button id="ad-del">Delete report</button></div></section>
 <section class="card"><h2>Expenses</h2>${
     it.length
@@ -662,6 +682,14 @@ function archDetail(id) {
     VIEW = id;
     try {
       $('zip').onclick();
+    } finally {
+      VIEW = null;
+    }
+  };
+  $('ad-all').onclick = () => {
+    VIEW = id;
+    try {
+      $('all').onclick();
     } finally {
       VIEW = null;
     }
@@ -1152,49 +1180,55 @@ function fileReady(blob, fn) {
     $('fr').style.display = 'none';
   };
 }
+// Builds the ZIP of tickets and invoices of the selected report. When pdf = {blob, fn} is given,
+// the report PDF is also placed inside the ZIP. Returns {blob, fn}.
+async function buildZip(pdf) {
+  const r = R(),
+    z = new JSZip(),
+    f = z.folder(rname(r)),
+    clean = (s) => s.replace(/[\\/:*?"<>|]/g, '_');
+  IT().forEach((i, k) => {
+    const n = pad(k + 1, 2),
+      put = (o, nm, ext) => {
+        const s = o.b || o.d;
+        if (s) f.file(clean(nm) + '.' + ext, s.split(',')[1], { base64: true });
+      };
+    // Names: tickets  <number>-<description> <type>.ext   (e.g. 01-Walmart Lunch.jpg)
+    //        invoices <number>-<description> invoice.pdf  and  <number>-<description> xml.xml
+    const desc = clean(i.description || i.merchant || '')
+        .trim()
+        .slice(0, 60),
+      typ = clean(i.meal || '').trim(),
+      T = i.tickets || [];
+    T.forEach((t, j) =>
+      put(
+        t,
+        `${n}-${[desc, typ].filter(Boolean).join(' ')}` + (T.length > 1 ? ' ' + (j + 1) : ''),
+        t.pdf ? 'pdf' : 'jpg',
+      ),
+    );
+    const V = i.invs || [],
+      same = (v) => V.filter((o) => !!o.xml === !!v.xml);
+    V.forEach((v) => {
+      const sfx = v.xml ? 'xml' : 'invoice',
+        num = same(v).length > 1 ? ' ' + (same(v).indexOf(v) + 1) : '';
+      put(v, `${n}-${desc} ${sfx}${num}`, v.xml ? 'xml' : v.pdf ? 'pdf' : 'jpg');
+    });
+  });
+  if (pdf) f.file(pdf.fn, pdf.blob);
+  const blob = await z.generateAsync({ type: 'blob', compression: 'STORE' });
+  return { blob, fn: rname(r) + (pdf ? ' - PDF + files' : '') + '.zip' };
+}
 $('zip').onclick = async () => {
   if (!window.JSZip)
     return toast('The ZIP tool did not load. Check your connection and reload the page.');
   const btn = $('zip'),
-    lbl = btn.textContent,
-    r = R(),
-    z = new JSZip(),
-    f = z.folder(rname(r)),
-    clean = (s) => s.replace(/[\\/:*?"<>|]/g, '_');
+    lbl = btn.textContent;
   btn.disabled = true;
   btn.textContent = 'Preparing ZIP...';
   try {
-    IT().forEach((i, k) => {
-      const n = pad(k + 1, 2),
-        day = new Date(i.date + 'T12:00:00')
-          .toLocaleDateString(LANG === 'es' ? 'es-MX' : 'en-US', { weekday: 'long' })
-          .replace(/^./, (ch) => ch.toUpperCase()),
-        put = (o, nm, ext) => {
-          const s = o.b || o.d;
-          if (s) f.file(clean(nm) + '.' + ext, s.split(',')[1], { base64: true });
-        };
-      const T = i.tickets || [];
-      T.forEach((t, j) =>
-        put(
-          t,
-          `${n}-${day} ${tr('meal ticket')}` + (T.length > 1 ? ' ' + (j + 1) : ''),
-          t.pdf ? 'pdf' : 'jpg',
-        ),
-      );
-      // Invoice files are renamed to: <number>-<description> invoice.pdf  and  <number>-<description> xml.xml
-      const desc = clean(i.description || i.merchant || i.type || '')
-          .trim()
-          .slice(0, 60),
-        V = i.invs || [],
-        same = (v) => V.filter((o) => !!o.xml === !!v.xml);
-      V.forEach((v) => {
-        const sfx = v.xml ? 'xml' : 'invoice',
-          num = same(v).length > 1 ? ' ' + (same(v).indexOf(v) + 1) : '';
-        put(v, `${n}-${desc} ${sfx}${num}`, v.xml ? 'xml' : v.pdf ? 'pdf' : 'jpg');
-      });
-    });
-    const zb = await z.generateAsync({ type: 'blob', compression: 'STORE' });
-    fileReady(zb, rname(r) + '.zip');
+    const o = await buildZip();
+    fileReady(o.blob, o.fn);
   } catch (e) {
     toast('Could not create the ZIP: ' + ((e && e.message) || e), 9000);
   } finally {
@@ -1202,10 +1236,37 @@ $('zip').onclick = async () => {
     gate();
   }
 };
+// Export all: one ZIP with the report PDF + tickets and invoices, ready to share.
+$('all').onclick = async () => {
+  if (!window.JSZip)
+    return toast('The ZIP tool did not load. Check your connection and reload the page.');
+  const btn = $('all'),
+    lbl = btn.textContent;
+  let pdf = null;
+  if (!makePdf((blob, fn, r) => (pdf = { blob, fn, r }))) return;
+  btn.disabled = true;
+  btn.textContent = 'Preparing ZIP...';
+  try {
+    const o = await buildZip(pdf);
+    pdf.r.exp = true;
+    saveMeta();
+    renderSel();
+    fileReady(o.blob, o.fn);
+  } catch (e) {
+    toast('Could not create the file: ' + ((e && e.message) || e), 9000);
+  } finally {
+    btn.textContent = lbl;
+    gate();
+  }
+};
 // PDF export: header box, report fields, expenses table, totals and signatures, then the preview.
-$('export').onclick = () => {
-  if (!window.jspdf)
-    return ($('x-msg').textContent = 'PDF library did not load. Check your connection.');
+// Builds the PDF of the selected report and hands it to after(blob, fileName).
+// Returns false when the PDF library is missing.
+const makePdf = (after) => {
+  if (!window.jspdf) {
+    $('x-msg').textContent = 'PDF library did not load. Check your connection.';
+    return false;
+  }
   const { jsPDF } = window.jspdf,
     d = new jsPDF({ unit: 'mm', format: 'a4' }),
     r = R(),
@@ -1394,12 +1455,17 @@ $('export').onclick = () => {
   d.text(tr('Employee signature'), 14, y + 5);
   d.text(d.splitTextToSize(tr('Approved by: ') + (H.approver || ''), 56), 77, y + 5);
   d.text(tr('Accounting personnel'), 140, y + 5);
-  preview(d.output('blob'), rname(r) + '.pdf', () => {
-    r.exp = true;
-    saveMeta();
-    renderSel();
-  });
+  after(d.output('blob'), rname(r) + '.pdf', r);
+  return true;
 };
+$('export').onclick = () =>
+  makePdf((blob, fn, r) =>
+    preview(blob, fn, () => {
+      r.exp = true;
+      saveMeta();
+      renderSel();
+    }),
+  );
 // ---------------------------------------------------------------------------
 // 10. LANGUAGE (English / Spanish)
 // The app is written in English. In Spanish, tr() translates texts using translations.js and a

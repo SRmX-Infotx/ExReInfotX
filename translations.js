@@ -53,6 +53,7 @@ const ES = {
   'tips included': 'propinas incluidas',
   'Export PDF for approval': 'Exportar PDF para aprobación',
   'Download tickets & invoices (ZIP)': 'Descargar tickets y facturas (ZIP)',
+  'Export all (PDF + files) and share': 'Exportar todo (PDF + archivos) y compartir',
   'Archived reports': 'Reportes archivados',
   'No archived reports yet. Use "Archive this report" in the Reports tab to move a finished report here.':
     'Aún no hay reportes archivados. Usa "Archivar este reporte" en la pestaña Reportes para mover aquí un reporte terminado.',
@@ -301,6 +302,7 @@ const RULES = [
   [/^Shared: (.*)$/, 'Compartido: $1'],
   [/^(.*) is ready \(([\d.]+) MB\)\.$/, '$1 está listo ($2 MB).'],
   [/^Could not create the ZIP: (.*)$/, 'No se pudo crear el ZIP: $1'],
+  [/^Could not create the file: (.*)$/, 'No se pudo crear el archivo: $1'],
   [
     /^Enter the amount in (\S+) as charged by the bank\.$/,
     'Captura el importe en $1 tal como lo cobró el banco.',

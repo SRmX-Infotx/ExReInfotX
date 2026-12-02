@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-title" content="Expenses">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="icon" href="icon-192.png">
-<link rel="stylesheet" href="styles.css?v=2026-12-02T21:56Z"></head><body><main>
+<link rel="stylesheet" href="styles.css?v=2026-12-02T22:38Z"></head><body><main>
 <h1 id="title">Expenses Report</h1>
 <p class="sub">Several reports can be open at once. Pick the one you are working on.</p>
 <nav class="tabs"><button id="t-main" class="on">Reports</button><button id="t-arch">Archived (0)</button><button id="t-set">Settings</button></nav>
@@ -57,6 +57,7 @@
 <div class="sum"><div><b id="s-n">0</b>expenses</div><div><b id="s-t">0</b>ticket files</div><div><b id="s-i">0</b>invoices</div><div><b id="s-tot">0.00</b>total (<span id="s-base"></span>)</div><div><b id="s-tips">0.00</b>tips included</div></div>
 <div id="alert"></div><div id="list"></div><div id="fx-sum" class="sub" hidden style="margin:12px 0 0"></div>
 <div class="bar"><button class="pri" id="export">Export PDF for approval</button><button id="zip">Download tickets &amp; invoices (ZIP)</button></div>
+<div class="bar" style="margin-top:8px"><button class="pri" id="all">Export all (PDF + files) and share</button></div>
 <div id="x-hint" class="warn" style="margin-top:8px;font-size:14px"></div><div id="x-msg" class="sub" style="margin-top:8px"></div></section>
 </div>
 <div id="v-arch" hidden><div id="arch-main"><section class="card"><h2>Archived reports</h2><p class="sub" id="arch-empty">No archived reports yet. Use "Archive this report" in the Reports tab to move a finished report here.</p><div id="arch-list"></div></section></div><div id="arch-detail" hidden></div></div>
@@ -79,12 +80,12 @@
 
 <div id="fr"><div class="card" style="max-width:380px;margin:0"><p id="fr-t" style="margin-top:0"></p><div style="display:flex;flex-direction:column;gap:8px"><button class="pri" id="fr-share">Share...</button><button class="pri" id="fr-dl">Download</button><button id="fr-close">Close</button></div></div></div>
 <div id="toast" hidden></div>
-<script src="config.js?v=2026-12-02T21:56Z"></script>
+<script src="config.js?v=2026-12-02T22:38Z"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" crossorigin="anonymous"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" crossorigin="anonymous"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" crossorigin="anonymous"></script>
-<script src="translations.js?v=2026-12-02T21:56Z"></script>
-<script src="app.js?v=2026-12-02T21:56Z"></script>
+<script src="translations.js?v=2026-12-02T22:38Z"></script>
+<script src="app.js?v=2026-12-02T22:38Z"></script>
 </script>
-<!-- Version marker read by old installs: const BUILD='2026-12-02T21:56Z' (the real one is in app.js) -->
+<!-- Version marker read by old installs: const BUILD='2026-12-02T22:38Z' (the real one is in app.js) -->
 </body></html>
