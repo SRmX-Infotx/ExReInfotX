@@ -23,11 +23,20 @@
 */
 
 // Date and time of this version. It is shown in the footer and compared by Check for updates.
-const BUILD = '2026-12-02T23:12Z';
+const BUILD = '2026-12-02T23:20Z';
 
 // Release history, newest first. To publish a new version: add an entry at the top, with the
 // notes in English (en) and Spanish (es). The first entry is the installed version number.
 const RELEASES = [
+  {
+    v: '1.5.4',
+    en: [
+      'Fixed controls out of alignment in the expense list: buttons, tags and checkboxes now line up and have the same height.',
+    ],
+    es: [
+      'Se corrigieron controles desalineados en la lista de gastos: botones, etiquetas y casillas ahora quedan alineados y con la misma altura.',
+    ],
+  },
   {
     v: '1.5.3',
     en: ['The whole Version and release notes section in Settings now starts collapsed.'],
