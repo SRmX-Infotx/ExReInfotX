@@ -23,11 +23,20 @@
 */
 
 // Date and time of this version. It is shown in the footer and compared by Check for updates.
-const BUILD = '2026-12-02T22:50Z';
+const BUILD = '2026-12-02T22:58Z';
 
 // Release history, newest first. To publish a new version: add an entry at the top, with the
 // notes in English (en) and Spanish (es). The first entry is the installed version number.
 const RELEASES = [
+  {
+    v: '1.5.1',
+    en: [
+      'Expenses are always listed in date order (oldest first) and numbered in that order, including reports opened from a file and archived reports.',
+    ],
+    es: [
+      'Los gastos siempre se listan por fecha (del más antiguo al más reciente) y se numeran en ese orden, incluidos los reportes abiertos desde un archivo y los archivados.',
+    ],
+  },
   {
     v: '1.5.0',
     en: [
@@ -608,6 +617,7 @@ $('openr').onchange = async (e) => {
       S.seq = Math.max(S.seq, (r.no || 0) + 1);
       $('h-seq').value = S.seq;
       d.items.forEach(normItem);
+      byDate(d.items);
       ITEMS[r.id] = d.items;
       await putI('items:' + r.id, d.items);
       S.cur = r.id;
@@ -687,6 +697,9 @@ const normItem = (i) => {
   if (i.tip == null) i.tip = i.tipAmt > 0;
   delete i.fx;
 };
+// Keeps the expenses in date order (oldest first). Same date: the one entered first stays first.
+// The expense numbers (01, 02, ...) follow this order.
+const byDate = (it) => it.sort((x, y) => (x.date || '').localeCompare(y.date || '') || x.id - y.id);
 // Total of a report: amounts plus tips, in the report currency.
 const rtot = (id) => (ITEMS[id] || []).reduce((a, i) => a + i.amt + (i.tipAmt || 0), 0);
 function closeDetail() {
@@ -715,6 +728,7 @@ function archDetail(id) {
   if (!r) return;
   const it = ITEMS[id] || [];
   it.forEach(normItem);
+  byDate(it);
   ARCHV = id;
   const tips = it.reduce((a, i) => a + i.tipAmt, 0),
     fxt = fxText(fxTotals(it)),
@@ -918,7 +932,7 @@ $('add').onclick = () => {
     tickets: tks,
     invs,
   });
-  it.sort((x, y) => x.date.localeCompare(y.date) || x.id - y.id);
+  byDate(it);
   save();
   resetForm();
   render();
@@ -926,6 +940,7 @@ $('add').onclick = () => {
 // Redraws the summary, the warnings and the expense list of the selected report.
 function render() {
   const it = IT();
+  byDate(it);
   it.forEach((i) => {
     if (!i.tickets) {
       i.tickets = i.ticket ? [i.ticket] : [];
