@@ -79,21 +79,55 @@ footer{text-align:center;color:var(--mut);font-size:13px;margin:6px 0 0}
 
 <section class="card"><h2>My reports</h2>
 <select id="sel"></select>
-<div class="acts" style="margin-top:10px"><button class="pri" id="newr">+ New report</button><button id="archr">Archive this report</button><button id="delr">Delete this report</button></div>
-<div id="arch-msg" class="sub" style="margin:8px 0 0"></div></section>
+<div class="acts" style="margin-top:10px">
+ <button class="pri" id="newr">+ New report</button>
+ <button id="archr">Archive this report</button>
+ <button id="delr">Delete this report</button>
+</div>
+<div id="arch-msg" class="sub" style="margin:8px 0 0"></div>
+</section>
+ 
+<div class="two">
+  <section class="card"><h2>Employee details</h2>
+   <div class="grid">
+    <div>
+     <label>Employee name</label>
+      <input id="h-name">
+    </div>
+    <div>
+     <label>User ID (e.g. SR3)</label>
+      <input id="h-id">
+    </div>
+    <div>
+     <label>Approver</label>
+      <input id="h-approver">
+    </div>
+    <div>
+     <label>Next report no.</label>
+      <input id="h-seq" type="number" min="1" step="1" inputmode="numeric">
+    </div>
+   </div>
+  </section>
 
-<div class="two"><section class="card"><h2>Employee details</h2><div class="grid">
-<div><label>Employee name</label><input id="h-name"></div>
-<div><label>User ID (e.g. SR3)</label><input id="h-id"></div>
-<div><label>Approver</label><input id="h-approver"></div>
-
-<div><label>Next report no.</label><input id="h-seq" type="number" min="1" step="1" inputmode="numeric"></div></div></section>
-
-<section class="card"><h2>This report</h2><div class="grid">
-<div><label>Period</label><input id="h-period" type="month"></div></div>
-<div style="margin-top:10px"><label>Reason for the expenses report</label><input id="h-reason" placeholder="e.g. On-site support for client X, 12-16 Nov"></div>
-<label style="display:flex;align-items:center;gap:10px;margin-top:14px;font-size:16px;color:var(--ink)"><input type="checkbox" id="h-adv" style="width:24px;height:24px;min-height:0;padding:0;flex:0 0 24px">This report belongs to an advance payment</label>
-<div id="adv-wrap" hidden style="margin-top:10px"><label>Advance payment form</label><input id="h-advform" placeholder="Name of the form you submitted for the advance"></div></section></div>
+  <section class="card"><h2>This report</h2>
+   <div class="grid">
+    <div>
+     <label>Period</label>
+      <input id="h-period" type="month">
+    </div>
+   </div>
+  <div style="margin-top:10px">
+   <label>Reason for the expenses report</label>
+   <input id="h-reason" placeholder="e.g. On-site support for client X, 12-16 Nov">
+  </div>
+   <label style="display:flex;align-items:center;gap:10px;margin-top:14px;font-size:16px;color:var(--ink)">
+    <input type="checkbox" id="h-adv" style="width:24px;height:24px;min-height:0;padding:0;flex:0 0 24px">This report belongs to an advance payment</label>
+  <div id="adv-wrap" hidden style="margin-top:10px">
+   <label>Advance payment form</label>
+   <input id="h-advform" placeholder="Name of the form you submitted for the advance">
+  </div>
+  </section>
+</div>
 
 <section class="card"><h2>New expense</h2>
 <div class="drop">
