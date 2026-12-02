@@ -1,6 +1,6 @@
 # Expenses Report app: GitHub Pages deployment
 
-Files: index.html, config.js, manifest.webmanifest, sw.js, icon-192.png, icon-512.png (keep all in the same folder).
+Files: index.html, styles.css, app.js, translations.js, config.js, manifest.webmanifest, sw.js, icon-192.png, icon-512.png (keep all in the same folder).
 Also included: logo.png (the PDF logo, see below).
 
 ## Publish
@@ -18,9 +18,19 @@ Also included: logo.png (the PDF logo, see below).
 
 ## Updating the app
 Replace the files in the repository. Employees can use Settings > Check for updates.
-If devices do not refresh, change `const V='expenses-v31'` in sw.js to a new number.
+If devices do not refresh, change `const V='expenses-v32'` in sw.js to a new number.
 
 ## Notes
 - Reports and files are stored on each device only. Employees should export the PDF and ZIP when a report is finished.
 - The first visit needs internet (PDF and ZIP tools load from cdnjs); after that the app works offline.
 - Free GitHub Pages sites are public. The app holds no company data, but anyone with the link can open it.
+
+
+## Code guide (for whoever maintains the app)
+- `index.html` - only the page markup (screens, forms, buttons).
+- `styles.css` - all the looks (colors, layout, iPhone/iPad sizes).
+- `app.js` - all the logic. It starts with a table of contents; each section has a banner and the main functions have a one-line comment. `BUILD` (version date) is at the top.
+- `translations.js` - the Spanish texts (`ES`) and patterns (`RULES`). Fix a translation here.
+- `config.js` / `logo.png` - owner-only PDF header and logo.
+- `sw.js` - offline support. Change `V` whenever you publish a new version.
+To publish a new version: change `BUILD` in `app.js`, the marker comment at the bottom of `index.html`, and `V` in `sw.js`, then upload all the files.
