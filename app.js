@@ -23,11 +23,18 @@
 */
 
 // Date and time of this version. It is shown in the footer and compared by Check for updates.
-const BUILD = '2026-12-02T22:58Z';
+const BUILD = '2026-12-02T23:06Z';
 
 // Release history, newest first. To publish a new version: add an entry at the top, with the
 // notes in English (en) and Spanish (es). The first entry is the installed version number.
 const RELEASES = [
+  {
+    v: '1.5.2',
+    en: ['Release notes in Settings now start collapsed; tap a version to see its notes.'],
+    es: [
+      'Las notas de versión en Configuración ahora aparecen contraídas; toca una versión para ver sus notas.',
+    ],
+  },
   {
     v: '1.5.1',
     en: [
@@ -1842,7 +1849,7 @@ function setFoot() {
 function renderReleases() {
   $('rel-list').innerHTML = RELEASES.map(
     (r, k) =>
-      `<details${k === 0 ? ' open' : ''}><summary><b>v${r.v}</b>${k === 0 ? ' · ' + tr('Installed') : ''}</summary><ul>${(LANG === 'es' ? r.es : r.en).map((n) => `<li>${esc(n)}</li>`).join('')}</ul></details>`,
+      `<details><summary><b>v${r.v}</b>${k === 0 ? ' · ' + tr('Installed') : ''}</summary><ul>${(LANG === 'es' ? r.es : r.en).map((n) => `<li>${esc(n)}</li>`).join('')}</ul></details>`,
   ).join('');
 }
 setFoot();
