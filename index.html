@@ -101,13 +101,13 @@ footer{text-align:center;color:var(--mut);font-size:13px;margin:6px 0 0}
 <div class="grid" style="margin-top:12px">
 <div><label>Date</label><input id="f-date" type="date"></div>
 <div><label>Description</label><input id="f-desc" placeholder="e.g. Lunch during site visit"></div>
-<div><label>Amount without tip (<span id="f-base2"></span>)</label><input id="f-amt" type="number" step="0.01" min="0" inputmode="decimal"></div>
+<div><label>Amount without tip (<span id="f-base2"></span>)</label><input id="f-amt" type="number" min="0" inputmode="decimal"></div>
 <div><label>Type</label><select id="f-meal"></select></div>
 </div>
 <datalist id="cur-list"><option>USD</option><option>MXN</option><option>EUR</option><option>CAD</option><option>GBP</option></datalist>
 <div id="f-conv" class="sub" style="margin:8px 0 0"></div>
 <label style="display:flex;align-items:center;gap:10px;margin-top:12px;font-size:16px;color:var(--ink)"><input type="checkbox" id="f-tip" style="width:24px;height:24px;min-height:0;padding:0;flex:0 0 24px">This expense includes a tip</label>
-<div id="tip-wrap" hidden style="margin-top:10px;max-width:260px"><label>Tip amount (<span id="f-base3"></span>)</label><input id="f-tipamt" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0.00"></div>
+<div id="tip-wrap" hidden style="margin-top:10px;max-width:260px"><label>Tip amount (<span id="f-base3"></span>)</label><input id="f-tipamt" type="number" min="0" inputmode="decimal" placeholder="0.00"></div>
 <label style="display:flex;align-items:center;gap:10px;margin-top:12px;font-size:16px;color:var(--ink)"><input type="checkbox" id="f-dc" style="width:24px;height:24px;min-height:0;padding:0;flex:0 0 24px">Different currency</label>
 <div id="dc-wrap" hidden class="grid" style="margin-top:10px;max-width:520px"><div><label>Currency</label><input id="f-cur" list="cur-list" maxlength="4" autocapitalize="characters" autocomplete="off" placeholder="CHF"></div><div><label>Amount in that currency</label><input id="f-famt" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0.00"></div></div>
 <div class="drop" style="margin-top:12px"><label class="btn" style="margin:0">🧾 Attach invoice files (PDF + XML)<input id="f-inv" type="file" multiple hidden></label><div id="f-invname" class="chips"></div></div>
