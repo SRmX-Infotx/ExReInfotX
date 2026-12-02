@@ -18,16 +18,25 @@
       (saved in IndexedDB, key 'items:' + reportId).
     - Every text shown to the user is written in English here; translations.js translates it.
     - The PDF header comes from config.js and the logo from logo.png (owner-only files).
-    - Publishing a new version: change BUILD below, the marker comment in index.html,
+    - Publishing a new version: change BUILD below, the ?v= date of the files in index.html and its marker comment,
       and V in sw.js.
 */
 
 // Date and time of this version. It is shown in the footer and compared by Check for updates.
-const BUILD = '2026-12-02T21:46Z';
+const BUILD = '2026-12-02T21:52Z';
 
 // Release history, newest first. To publish a new version: add an entry at the top, with the
 // notes in English (en) and Spanish (es). The first entry is the installed version number.
 const RELEASES = [
+  {
+    v: '1.3.4',
+    en: [
+      'Fix: new versions now always load. Files are requested with the version number, and the offline copy is refreshed on every update.',
+    ],
+    es: [
+      'Corrección: las versiones nuevas ahora siempre cargan. Los archivos se piden con el número de versión y la copia sin conexión se renueva en cada actualización.',
+    ],
+  },
   {
     v: '1.3.3',
     en: ['PDF header color changed from blue to black (set in config.js).'],
@@ -1686,7 +1695,7 @@ $('upd-btn').onclick = async () => {
     if (!r.ok) throw new Error('http');
     const x = (await r.text()).match(/const BUILD\s*=\s*'([^']+)'/);
     if (!x) throw new Error('parse');
-    if (new Date(x[1]) > new Date(BUILD)) {
+    if (x[1] !== BUILD) {
       m.textContent =
         'A new version is available (updated ' + fmtB(x[1]) + '). Your reports and files are kept.';
       $('upd-go').hidden = false;
@@ -1940,4 +1949,4 @@ startObs();
   }
   render();
 })();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
