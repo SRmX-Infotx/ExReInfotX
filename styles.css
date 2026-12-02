@@ -481,3 +481,24 @@ footer {
   padding-left: 20px;
   font-size: 14px;
 }
+
+/* The whole Version and release notes card collapses */
+#rel-card > summary {
+  cursor: pointer;
+  list-style: none;
+}
+#rel-card > summary::-webkit-details-marker {
+  display: none;
+}
+#rel-card > summary h2 {
+  display: inline;
+  margin: 0;
+}
+#rel-card > summary::after {
+  content: '▾';
+  float: right;
+  color: var(--mut);
+}
+#rel-card[open] > summary::after {
+  content: '▴';
+}

@@ -23,11 +23,16 @@
 */
 
 // Date and time of this version. It is shown in the footer and compared by Check for updates.
-const BUILD = '2026-12-02T23:06Z';
+const BUILD = '2026-12-02T23:12Z';
 
 // Release history, newest first. To publish a new version: add an entry at the top, with the
 // notes in English (en) and Spanish (es). The first entry is the installed version number.
 const RELEASES = [
+  {
+    v: '1.5.3',
+    en: ['The whole Version and release notes section in Settings now starts collapsed.'],
+    es: ['Toda la sección Versión y notas de la versión en Configuración ahora aparece contraída.'],
+  },
   {
     v: '1.5.2',
     en: ['Release notes in Settings now start collapsed; tap a version to see its notes.'],
