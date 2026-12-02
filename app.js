@@ -23,11 +23,20 @@
 */
 
 // Date and time of this version. It is shown in the footer and compared by Check for updates.
-const BUILD = '2026-12-02T21:52Z';
+const BUILD = '2026-12-02T21:56Z';
 
 // Release history, newest first. To publish a new version: add an entry at the top, with the
 // notes in English (en) and Spanish (es). The first entry is the installed version number.
 const RELEASES = [
+  {
+    v: '1.3.5',
+    en: [
+      'PDF header: the title box is no longer filled black; it is now white with a black title.',
+    ],
+    es: [
+      'Encabezado del PDF: la caja del título ya no va rellena de negro; ahora es blanca con título en negro.',
+    ],
+  },
   {
     v: '1.3.4',
     en: [
@@ -1215,9 +1224,6 @@ $('export').onclick = () => {
       Hh = 22;
     d.setFillColor(TINT[0], TINT[1], TINT[2]);
     d.rect(94, Y0, 54, Hh, 'F');
-    d.setFillColor(AC[0], AC[1], AC[2]);
-    d.roundedRect(X0, Y0, 80, Hh, 2, 2, 'F');
-    d.rect(X0 + 40, Y0, 40, Hh, 'F');
     d.setDrawColor(AC[0], AC[1], AC[2]);
     d.setLineWidth(0.5);
     d.roundedRect(X0, Y0, 182, Hh, 2, 2, 'S');
@@ -1227,7 +1233,7 @@ $('export').onclick = () => {
     d.line(94, Y0 + 11, 148, Y0 + 11);
     d.line(118, Y0, 118, Y0 + Hh); // divider between Area and Department, and above the date
     d.line(133, Y0 + 11, 133, Y0 + Hh); // divider between Version and Code
-    d.setTextColor(255, 255, 255);
+    setAC(); // title: accent-colored text on a white box (no filled background)
     d.setFont(undefined, 'bold');
     d.setFontSize(12.5);
     const tl = d.splitTextToSize(HD.title || '', 72).slice(0, 3);
@@ -1949,4 +1955,5 @@ startObs();
   }
   render();
 })();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
+if ('serviceWorker' in navigator)
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
