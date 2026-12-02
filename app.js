@@ -23,11 +23,20 @@
 */
 
 // Date and time of this version. It is shown in the footer and compared by Check for updates.
-const BUILD = '2026-12-02T22:38Z';
+const BUILD = '2026-12-02T22:50Z';
 
 // Release history, newest first. To publish a new version: add an entry at the top, with the
 // notes in English (en) and Spanish (es). The first entry is the installed version number.
 const RELEASES = [
+  {
+    v: '1.5.0',
+    en: [
+      'Continue a report on another device: "Save report to file" saves the whole report (fields, expenses, tickets and invoices) and "Open report from file" opens it on any device.',
+    ],
+    es: [
+      'Continuar un reporte en otro dispositivo: "Guardar reporte en archivo" guarda todo el reporte (campos, gastos, tickets y facturas) y "Abrir reporte desde archivo" lo abre en cualquier dispositivo.',
+    ],
+  },
   {
     v: '1.4.1',
     en: [
@@ -553,6 +562,72 @@ $('delr').onclick = () => {
     },
   );
 };
+// Save the selected report (fields, expenses, tickets and invoices) to a file, so the same
+// report can be opened and continued on another device.
+$('saver').onclick = () => {
+  const r = R();
+  if (!r) return;
+  const data = {
+    app: 'expenses-report',
+    format: 1,
+    appVersion: VERSION,
+    saved: new Date().toISOString(),
+    profile: S.p,
+    report: r,
+    items: IT(),
+  };
+  const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
+  fileReady(blob, rname(r) + ' (continue on another device).json');
+};
+// Open a report saved with the button above. A report with the same id on this device is replaced.
+$('openr').onchange = async (e) => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  let d = null;
+  try {
+    d = JSON.parse(await file.text());
+  } catch (err) {}
+  if (!d || d.app !== 'expenses-report' || !d.report || !d.report.id || !Array.isArray(d.items))
+    return toast('This file is not a saved report from this app.');
+  const r = d.report,
+    exists = S.reports.findIndex((x) => x.id === r.id),
+    go = async () => {
+      r.arch = false;
+      if (exists >= 0) S.reports[exists] = r;
+      else S.reports.push(r);
+      const p = d.profile || {};
+      if (!S.p.id.trim() && p.id) {
+        S.p.name = p.name || S.p.name;
+        S.p.id = p.id;
+        S.p.approver = p.approver || S.p.approver;
+        $('h-name').value = S.p.name;
+        $('h-id').value = S.p.id;
+        $('h-approver').value = S.p.approver;
+      }
+      S.seq = Math.max(S.seq, (r.no || 0) + 1);
+      $('h-seq').value = S.seq;
+      d.items.forEach(normItem);
+      ITEMS[r.id] = d.items;
+      await putI('items:' + r.id, d.items);
+      S.cur = r.id;
+      saveMeta();
+      fillRep();
+      renderSel();
+      resetForm();
+      render();
+      renderArch();
+      toast('Report opened: ' + rname(r));
+    };
+  if (exists >= 0)
+    ask(
+      rname(r) + ' already exists on this device. Replace it with the version in this file?',
+      'Replace',
+      go,
+    );
+  else go();
+};
+
 // ---------------------------------------------------------------------------
 // 7. ARCHIVING
 // Archive/restore reports and the Archived tab (read-only detail view).

@@ -18,7 +18,7 @@ Also included: logo.png (the PDF logo, see below).
 
 ## Updating the app
 Replace the files in the repository. Employees can use Settings > Check for updates.
-If devices do not refresh, change `const V='expenses-v40'` in sw.js to a new number.
+If devices do not refresh, change `const V='expenses-v41'` in sw.js to a new number.
 
 ## Notes
 - Reports and files are stored on each device only. Employees should export the PDF and ZIP when a report is finished.
@@ -34,3 +34,6 @@ If devices do not refresh, change `const V='expenses-v40'` in sw.js to a new num
 - `config.js` / `logo.png` - owner-only PDF header and logo.
 - `sw.js` - offline support. Change `V` whenever you publish a new version.
 To publish a new version: add an entry at the top of `RELEASES` in `app.js` (version number + notes in English and Spanish; the Settings tab shows them), change `BUILD`, the `?v=...` of the four files in `index.html` and the marker comment at the bottom of `index.html`, and `V` in `sw.js`, then upload all the files.
+
+## Continue a report on another device
+Reports live only on the device where they were typed. On the Reports tab, **Save report to file** creates a `.json` file with the whole report (fields, expenses, tickets and invoices). Send it to the other device (AirDrop, email, Teams, Files) and use **Open report from file** there. Opening a file for a report that already exists on that device asks before replacing it.

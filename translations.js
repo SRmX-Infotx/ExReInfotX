@@ -81,6 +81,11 @@ const ES = {
   '🖼 Choose logo': '🖼 Elegir logo',
   'Remove logo': 'Quitar logo',
   'App updates': 'Actualizaciones de la app',
+  'Save report to file': 'Guardar reporte en archivo',
+  'Open report from file': 'Abrir reporte desde archivo',
+  'This file is not a saved report from this app.':
+    'Este archivo no es un reporte guardado de esta app.',
+  Replace: 'Reemplazar',
   'Updating...': 'Actualizando...',
   'Version and release notes': 'Versión y notas de la versión',
   Installed: 'Instalada',
@@ -303,6 +308,11 @@ const RULES = [
   [/^(.*) is ready \(([\d.]+) MB\)\.$/, '$1 está listo ($2 MB).'],
   [/^Could not create the ZIP: (.*)$/, 'No se pudo crear el ZIP: $1'],
   [/^Could not create the file: (.*)$/, 'No se pudo crear el archivo: $1'],
+  [/^Report opened: (.*)$/, 'Reporte abierto: $1'],
+  [
+    /^(.+) already exists on this device\. Replace it with the version in this file\?$/,
+    '$1 ya existe en este dispositivo. ¿Reemplazarlo con la versión de este archivo?',
+  ],
   [
     /^Enter the amount in (\S+) as charged by the bank\.$/,
     'Captura el importe en $1 tal como lo cobró el banco.',
