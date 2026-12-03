@@ -23,11 +23,20 @@
 */
 
 // Date and time of this version. It is shown in the footer and compared by Check for updates.
-const BUILD = '2026-12-03T04:40Z';
+const BUILD = '2026-12-03T04:26Z';
 
 // Release history, newest first. To publish a new version: add an entry at the top, with the
 // notes in English (en) and Spanish (es). The first entry is the installed version number.
 const RELEASES = [
+  {
+    v: '1.7.1',
+    en: [
+      'The "report archived" message now disappears by itself after a few seconds instead of staying on the screen.',
+    ],
+    es: [
+      'El mensaje "reporte archivado" ahora desaparece solo después de unos segundos en lugar de quedarse en la pantalla.',
+    ],
+  },
   {
     v: '1.7.0',
     en: [
@@ -927,7 +936,8 @@ $('archr').onclick = () => {
       resetForm();
       fillRep();
       render();
-      $('arch-msg').textContent = rname(r) + ' archived. Find it in the Archived tab.';
+      // Short message that disappears by itself after a few seconds.
+      toast(rname(r) + ' archived. Find it in the Archived tab.');
     };
   r.exp
     ? go()
