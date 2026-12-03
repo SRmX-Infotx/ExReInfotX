@@ -23,11 +23,20 @@
 */
 
 // Date and time of this version. It is shown in the footer and compared by Check for updates.
-const BUILD = '2026-12-02T23:20Z';
+const BUILD = '2026-12-03T03:35Z';
 
 // Release history, newest first. To publish a new version: add an entry at the top, with the
 // notes in English (en) and Spanish (es). The first entry is the installed version number.
 const RELEASES = [
+  {
+    v: '1.5.5',
+    en: [
+      'Fixed the Different currency and Tip fields looking squeezed on narrow screens: they now keep their size and wrap to a second line.',
+    ],
+    es: [
+      'Se corrigieron los campos Otra moneda y Propina que se veían comprimidos en pantallas angostas: ahora conservan su tamaño y pasan a una segunda línea.',
+    ],
+  },
   {
     v: '1.5.4',
     en: [
