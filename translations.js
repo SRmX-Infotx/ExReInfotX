@@ -83,6 +83,8 @@ const ES = {
   'App updates': 'Actualizaciones de la app',
   'Save report to file': 'Guardar reporte en archivo',
   'Open report from file': 'Abrir reporte desde archivo',
+  'Open reports from file (.json / .zip)': 'Abrir reportes desde archivo (.json / .zip)',
+  'Export all archived reports (ZIP)': 'Exportar todos los reportes archivados (ZIP)',
   'This file is not a saved report from this app.':
     'Este archivo no es un reporte guardado de esta app.',
   Replace: 'Reemplazar',
@@ -222,13 +224,13 @@ const RULES = [
   [/^Installed version: (.*)$/, 'Versión instalada: $1'],
   [/^Archived \((\d+)\)$/, 'Archivados ($1)'],
   [
-    /^(Reporte de Gastos \S+ · \S+ · )(\d+) exp\.( · exported)?$/,
-    (m) => `${m[1]}${m[2]} gastos${m[3] ? ' · exportado' : ''}`,
+    /^(Reporte de Gastos \S+ · \S+ · )(\d+) exp\.( · v\d+)?( · exported)?$/,
+    (m) => `${m[1]}${m[2]} gastos${m[3] || ''}${m[4] ? ' · exportado' : ''}`,
   ],
   [
-    /^(\S+) · (\d+) expense\(s\) · ([\d.]+) (\S+)( · exported| · not exported)$/,
+    /^(\S+) · (\d+) expense\(s\) · ([\d.]+) (\S+)( · v\d+)?( · exported| · not exported)$/,
     (m) =>
-      `${m[1]} · ${m[2]} gasto(s) · ${m[3]} ${m[4]} · ${m[5].includes('not') ? 'no exportado' : 'exportado'}`,
+      `${m[1]} · ${m[2]} gasto(s) · ${m[3]} ${m[4]}${m[5] || ''} · ${m[6].includes('not') ? 'no exportado' : 'exportado'}`,
   ],
   [
     /^Period: (.*) · (exported|not exported)$/,

@@ -23,11 +23,33 @@
 */
 
 // Date and time of this version. It is shown in the footer and compared by Check for updates.
-const BUILD = '2026-12-03T03:35Z';
+const BUILD = '2026-12-03T04:40Z';
 
 // Release history, newest first. To publish a new version: add an entry at the top, with the
 // notes in English (en) and Spanish (es). The first entry is the installed version number.
 const RELEASES = [
+  {
+    v: '1.7.0',
+    en: [
+      'Every report now has a version number and the date of its last change. It goes up when the report is changed and is shown in the report list.',
+      'Archived tab: "Export all archived reports (ZIP)" saves each archived report as its own .json file inside one ZIP.',
+      '"Open reports from file" accepts a .json or a .zip. Before importing, each report\'s version is compared with the one on the device: new and newer reports are imported, out-of-date files are flagged and skipped.',
+    ],
+    es: [
+      'Cada reporte ahora tiene número de versión y la fecha de su último cambio. Sube cuando el reporte se modifica y se muestra en la lista de reportes.',
+      'Pestaña Archivados: "Exportar todos los reportes archivados (ZIP)" guarda cada reporte archivado como su propio archivo .json dentro de un ZIP.',
+      '"Abrir reportes desde archivo" acepta un .json o un .zip. Antes de importar se compara la versión de cada reporte con la del dispositivo: se importan los nuevos y los más recientes; los archivos desactualizados se marcan y se omiten.',
+    ],
+  },
+  {
+    v: '1.5.6',
+    en: [
+      'No visible changes. The user guide (English and Spanish, with screenshots) is distributed separately as PDF files.',
+    ],
+    es: [
+      'Sin cambios visibles. La guía de usuario (inglés y español, con capturas de pantalla) se distribuye por separado en archivos PDF.',
+    ],
+  },
   {
     v: '1.5.5',
     en: [
@@ -258,6 +280,8 @@ function newReport() {
     period: mon(),
     reason: '',
     account: S.lastAcct || (S.p && S.p.account) || '',
+    rev: 1,
+    updated: new Date().toISOString(),
   };
   S.seq++;
   S.reports.push(r);
@@ -378,6 +402,7 @@ function saveMeta() {
 function save() {
   const r = R();
   if (r) r.exp = false;
+  touch(r);
   saveMeta();
   putI('items:' + S.cur, IT());
 }
@@ -465,11 +490,13 @@ function refTitle() {
   document.title = t;
 }
 function renderSel() {
+  const cur = S.reports.find((r) => r.id === S.cur);
+  if ($('rep-ver')) $('rep-ver').textContent = cur ? L('Report ', 'Reporte ') + verText(cur) : '';
   const o = S.reports.filter((r) => !r.arch).sort((a, b) => a.no - b.no);
   $('sel').innerHTML = o
     .map(
       (r) =>
-        `<option value="${esc(r.id)}"${r.id === S.cur ? ' selected' : ''}>${esc(rname(r))} · ${esc(r.period)} · ${(ITEMS[r.id] || []).length} exp.${r.exp ? ' · exported' : ''}</option>`,
+        `<option value="${esc(r.id)}"${r.id === S.cur ? ' selected' : ''}>${esc(rname(r))} · ${esc(r.period)} · ${(ITEMS[r.id] || []).length} exp. · v${revOf(r)}${r.exp ? ' · exported' : ''}</option>`,
     )
     .join('');
 }
@@ -488,6 +515,7 @@ $('h-adv').onchange = () => {
   const r = R();
   r.adv = $('h-adv').checked;
   r.exp = false;
+  touch(r);
   saveMeta();
   showAdv();
   renderSel();
@@ -532,6 +560,7 @@ function gate() {
     R()[k] = $(i).value;
     if (k === 'account') S.lastAcct = $(i).value;
     R().exp = false;
+    touch(R());
     saveMeta();
     renderSel();
     gate();
@@ -601,72 +630,286 @@ $('delr').onclick = () => {
     },
   );
 };
+// ---------------------------------------------------------------------------
+// 6b. REPORT VERSIONS, SAVE TO FILE AND OPEN FROM FILE
+// Every report has a version number (rev) and the date of its last change (updated).
+// The version goes up once each time the report is changed after it was opened, saved to a file
+// or imported, so the version in a file can be compared with the one on the device.
+// ---------------------------------------------------------------------------
+const BUMPED = new Set(); // reports whose version already went up in this editing session
+// Text in the current language (for messages built from several parts).
+function L(en, es) {
+  return LANG === 'es' ? es : en;
+}
+function revOf(r) {
+  return r.rev || 1;
+}
+function fmtWhen(iso) {
+  if (!iso) return '';
+  try {
+    return new Date(iso).toLocaleString(LANG === 'es' ? 'es-MX' : 'en-US', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  } catch (e) {
+    return '';
+  }
+}
+// "version 3 · 2 Dec 2026, 21:10"
+function verText(r) {
+  const w = fmtWhen(r.updated);
+  return L('version ', 'versión ') + revOf(r) + (w ? ' · ' + w : '');
+}
+// Call whenever a report changes: raises its version (once per editing session) and its date.
+function touch(r) {
+  if (!r) return;
+  if (!BUMPED.has(r.id)) {
+    r.rev = revOf(r) + 1;
+    BUMPED.add(r.id);
+  }
+  r.updated = new Date().toISOString();
+}
+// The saved-file contents of one report.
+function reportData(r) {
+  BUMPED.delete(r.id); // the next change after saving makes a new version
+  return {
+    app: 'expenses-report',
+    format: 2,
+    appVersion: VERSION,
+    saved: new Date().toISOString(),
+    profile: S.p,
+    report: Object.assign({}, r, { rev: revOf(r) }),
+    items: ITEMS[r.id] || [],
+  };
+}
+// Report number as the file names it (SR3-004), using the user ID saved in the file.
+function fileNo(d) {
+  const id = ((d.profile && d.profile.id) || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+  return (id || pre()) + '-' + pad(d.report.no || 0);
+}
+function fileName(d) {
+  return (LANG === 'es' ? 'Reporte de Gastos ' : 'Expenses Report ') + fileNo(d);
+}
+function reportFileName(r) {
+  return `${rname(r)} (v${revOf(r)}).json`;
+}
 // Save the selected report (fields, expenses, tickets and invoices) to a file, so the same
 // report can be opened and continued on another device.
 $('saver').onclick = () => {
   const r = R();
   if (!r) return;
-  const data = {
-    app: 'expenses-report',
-    format: 1,
-    appVersion: VERSION,
-    saved: new Date().toISOString(),
-    profile: S.p,
-    report: r,
-    items: IT(),
-  };
-  const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
-  fileReady(blob, rname(r) + ' (continue on another device).json');
+  const blob = new Blob([JSON.stringify(reportData(r))], { type: 'application/json' });
+  fileReady(blob, reportFileName(r));
 };
-// Open a report saved with the button above. A report with the same id on this device is replaced.
-$('openr').onchange = async (e) => {
+// Export every archived report as its own .json file, all inside one ZIP.
+$('arch-all').onclick = async () => {
+  const a = S.reports.filter((r) => r.arch).sort((x, y) => x.no - y.no);
+  if (!a.length) return toast(L('There are no archived reports.', 'No hay reportes archivados.'));
+  if (!window.JSZip)
+    return toast('The ZIP tool did not load. Check your connection and reload the page.');
+  const btn = $('arch-all'),
+    lbl = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = 'Preparing ZIP...';
+  try {
+    const z = new JSZip();
+    a.forEach((r) => z.file(reportFileName(r), JSON.stringify(reportData(r))));
+    const blob = await z.generateAsync({ type: 'blob', compression: 'DEFLATE' });
+    const day = new Date().toISOString().slice(0, 10);
+    fileReady(blob, `${L('Archived reports', 'Reportes archivados')} ${pre()} ${day}.zip`);
+  } catch (e) {
+    toast('Could not create the file: ' + ((e && e.message) || e), 9000);
+  } finally {
+    btn.textContent = lbl;
+    btn.disabled = false;
+  }
+};
+// Reads a .json report file or a .zip with several of them. Returns the valid reports found.
+async function readReportFiles(file) {
+  const ok = (d) =>
+    d && d.app === 'expenses-report' && d.report && d.report.id && Array.isArray(d.items);
+  const out = [];
+  if (/\.zip$/i.test(file.name) || /zip/.test(file.type)) {
+    if (!window.JSZip) throw new Error('zip');
+    const z = await JSZip.loadAsync(file);
+    for (const n of Object.keys(z.files)) {
+      if (z.files[n].dir || !/\.json$/i.test(n) || /(^|\/)\._/.test(n)) continue;
+      try {
+        const d = JSON.parse(await z.files[n].async('string'));
+        if (ok(d)) out.push(d);
+      } catch (e) {}
+    }
+  } else {
+    try {
+      const d = JSON.parse(await file.text());
+      if (ok(d)) out.push(d);
+    } catch (e) {}
+  }
+  return out;
+}
+// Compares the report in a file with the one on this device:
+// 'new' (not on this device), 'newer', 'same' or 'older' (the file is out of date).
+function compareReport(d) {
+  const f = d.report,
+    dev = S.reports.find((x) => x.id === f.id);
+  if (!dev) return { kind: 'new', f, dev };
+  const fr = revOf(f),
+    dr = revOf(dev),
+    fu = f.updated || '',
+    du = dev.updated || '';
+  let kind;
+  if (fr > dr || (fr === dr && fu > du)) kind = 'newer';
+  else if (fr === dr && fu === du) kind = 'same';
+  else kind = 'older';
+  return { kind, f, dev };
+}
+// Puts one report from a file on this device (adds it, or replaces the one with the same id).
+async function applyReport(d, keepArch) {
+  const r = d.report;
+  if (!keepArch) r.arch = false;
+  r.rev = revOf(r);
+  const i = S.reports.findIndex((x) => x.id === r.id);
+  if (i >= 0) S.reports[i] = r;
+  else S.reports.push(r);
+  BUMPED.delete(r.id);
+  // An empty report on this device with the same number (for example the blank report a new
+  // install starts with) is removed, so the number is not shown twice.
+  S.reports
+    .filter(
+      (x) =>
+        x.id !== r.id && x.no === r.no && !(ITEMS[x.id] || []).length && !(x.reason || '').trim(),
+    )
+    .forEach((x) => {
+      S.reports = S.reports.filter((y) => y !== x);
+      delete ITEMS[x.id];
+      delI('items:' + x.id);
+    });
+  const p = d.profile || {};
+  if (!S.p.id.trim() && p.id) {
+    S.p.name = p.name || S.p.name;
+    S.p.id = p.id;
+    S.p.approver = p.approver || S.p.approver;
+    $('h-name').value = S.p.name;
+    $('h-id').value = S.p.id;
+    $('h-approver').value = S.p.approver;
+  }
+  S.seq = Math.max(S.seq, (r.no || 0) + 1);
+  $('h-seq').value = S.seq;
+  d.items.forEach(normItem);
+  byDate(d.items);
+  ITEMS[r.id] = d.items;
+  await putI('items:' + r.id, d.items);
+  if (!r.arch) S.cur = r.id;
+}
+function refreshAll() {
+  if (!S.reports.some((x) => x.id === S.cur && !x.arch)) {
+    const a = S.reports.find((x) => !x.arch);
+    if (a) S.cur = a.id;
+    else newReport(); // every device always has one open report
+  }
+  saveMeta();
+  fillRep();
+  renderSel();
+  resetForm();
+  render();
+  renderArch();
+}
+// Open a report file (.json) or several reports (.zip). Each report's version is checked first.
+async function openReports(e) {
   const file = e.target.files[0];
   e.target.value = '';
   if (!file) return;
-  let d = null;
+  let list = [];
   try {
-    d = JSON.parse(await file.text());
-  } catch (err) {}
-  if (!d || d.app !== 'expenses-report' || !d.report || !d.report.id || !Array.isArray(d.items))
-    return toast('This file is not a saved report from this app.');
-  const r = d.report,
-    exists = S.reports.findIndex((x) => x.id === r.id),
-    go = async () => {
-      r.arch = false;
-      if (exists >= 0) S.reports[exists] = r;
-      else S.reports.push(r);
-      const p = d.profile || {};
-      if (!S.p.id.trim() && p.id) {
-        S.p.name = p.name || S.p.name;
-        S.p.id = p.id;
-        S.p.approver = p.approver || S.p.approver;
-        $('h-name').value = S.p.name;
-        $('h-id').value = S.p.id;
-        $('h-approver').value = S.p.approver;
-      }
-      S.seq = Math.max(S.seq, (r.no || 0) + 1);
-      $('h-seq').value = S.seq;
-      d.items.forEach(normItem);
-      byDate(d.items);
-      ITEMS[r.id] = d.items;
-      await putI('items:' + r.id, d.items);
-      S.cur = r.id;
-      saveMeta();
-      fillRep();
-      renderSel();
-      resetForm();
-      render();
-      renderArch();
-      toast('Report opened: ' + rname(r));
+    list = await readReportFiles(file);
+  } catch (err) {
+    return toast('The ZIP tool did not load. Check your connection and reload the page.');
+  }
+  if (!list.length) return toast('This file is not a saved report from this app.');
+  const fromZip = list.length > 1 || /\.zip$/i.test(file.name);
+  if (!fromZip) {
+    // One report: tell the user how its version compares and ask when something would be replaced.
+    const d = list[0],
+      c = compareReport(d),
+      name = fileName(d),
+      fv = verText(c.f);
+    const go = async () => {
+      await applyReport(d, false);
+      refreshAll();
+      toast(L('Report opened: ', 'Reporte abierto: ') + name + ' (' + fv + ')');
     };
-  if (exists >= 0)
-    ask(
-      rname(r) + ' already exists on this device. Replace it with the version in this file?',
-      'Replace',
+    if (c.kind === 'new') return go();
+    const dv = verText(c.dev);
+    if (c.kind === 'same')
+      return ask(
+        L(
+          `${name} on this device is already up to date (${dv}). Open the file anyway?`,
+          `${name} en este dispositivo ya está actualizado (${dv}). ¿Abrir el archivo de todos modos?`,
+        ),
+        L('Open', 'Abrir'),
+        go,
+      );
+    if (c.kind === 'newer')
+      return ask(
+        L(
+          `The file has a newer version of ${name}.\nFile: ${fv}\nThis device: ${dv}\nReplace it with the newer version?`,
+          `El archivo tiene una versión más reciente de ${name}.\nArchivo: ${fv}\nEste dispositivo: ${dv}\n¿Reemplazarlo con la versión más reciente?`,
+        ),
+        L('Replace', 'Reemplazar'),
+        go,
+      );
+    return ask(
+      L(
+        `⚠ The file is OUT OF DATE.\n${name}\nFile: ${fv}\nThis device: ${dv}\nIf you replace it, the newer changes on this device are lost.`,
+        `⚠ El archivo está DESACTUALIZADO.\n${name}\nArchivo: ${fv}\nEste dispositivo: ${dv}\nSi lo reemplazas, se pierden los cambios más recientes de este dispositivo.`,
+      ),
+      L('Replace anyway', 'Reemplazar de todos modos'),
       go,
     );
-  else go();
-};
+  }
+  // Several reports: check each one, then import only the new ones and the newer versions.
+  const res = list
+    .map((d) => ({ d, c: compareReport(d) }))
+    .sort((a, b) => (a.d.report.no || 0) - (b.d.report.no || 0));
+  const take = res.filter((x) => x.c.kind === 'new' || x.c.kind === 'newer');
+  const line = ({ d, c }) => {
+    const n = fileNo(d),
+      fv = 'v' + revOf(c.f);
+    if (c.kind === 'new') return `• ${n} (${fv}): ${L('new, will be added', 'nuevo, se agrega')}`;
+    const dv = 'v' + revOf(c.dev);
+    if (c.kind === 'newer')
+      return `• ${n}: ${L('newer', 'más reciente')} (${dv} → ${fv}), ${L('will be updated', 'se actualiza')}`;
+    if (c.kind === 'same')
+      return `• ${n} (${fv}): ${L('already up to date', 'ya está actualizado')}`;
+    return `• ${n}: ⚠ ${L('file out of date', 'archivo desactualizado')} (${fv}, ${L('device', 'dispositivo')} ${dv}), ${L('skipped', 'se omite')}`;
+  };
+  const summary =
+    L(`${list.length} report(s) in the file:`, `${list.length} reporte(s) en el archivo:`) +
+    '\n' +
+    res.map(line).join('\n');
+  if (!take.length)
+    return ask(
+      summary + '\n\n' + L('Nothing to import.', 'No hay nada que importar.'),
+      'OK',
+      () => {},
+    );
+  ask(
+    summary +
+      '\n\n' +
+      L(`Import ${take.length} report(s)?`, `¿Importar ${take.length} reporte(s)?`),
+    L('Import', 'Importar'),
+    async () => {
+      for (const x of take) await applyReport(x.d, true);
+      refreshAll();
+      toast(L(`${take.length} report(s) imported.`, `${take.length} reporte(s) importado(s).`));
+    },
+  );
+}
+$('openr').onchange = openReports;
+$('openr2').onchange = openReports;
 
 // ---------------------------------------------------------------------------
 // 7. ARCHIVING
@@ -746,7 +989,7 @@ function renderArch() {
   L.innerHTML = a
     .map(
       (r) =>
-        `<div class="row"><div class="grow"><b>${esc(rname(r))}</b><div class="sub" style="margin:0">${esc(r.period)} · ${(ITEMS[r.id] || []).length} expense(s) · ${rtot(r.id).toFixed(2)} ${esc(base())}${r.exp ? ' · exported' : ' · not exported'}</div></div><button data-av="${esc(r.id)}" class="pri" style="min-height:40px;padding:6px 14px">View</button></div>`,
+        `<div class="row"><div class="grow"><b>${esc(rname(r))}</b><div class="sub" style="margin:0">${esc(r.period)} · ${(ITEMS[r.id] || []).length} expense(s) · ${rtot(r.id).toFixed(2)} ${esc(base())} · v${revOf(r)}${r.exp ? ' · exported' : ' · not exported'}</div></div><button data-av="${esc(r.id)}" class="pri" style="min-height:40px;padding:6px 14px">View</button></div>`,
     )
     .join('');
   L.querySelectorAll('[data-av]').forEach((e) => (e.onclick = () => archDetail(e.dataset.av)));
@@ -766,6 +1009,7 @@ function archDetail(id) {
   D.innerHTML = `<button id="ad-back" style="margin-bottom:12px">← Archived reports</button>
 <section class="card"><h2>${esc(rname(r))}</h2>
 <div class="sub" style="margin:0 0 6px">Period: ${esc(r.period)} · ${r.exp ? 'exported' : 'not exported'}</div>
+<div class="sub" style="margin:0 0 6px">${esc(L('Report ', 'Reporte ') + verText(r))}</div>
 <div style="margin-bottom:4px"><b>Reason:</b> ${esc(r.reason || '-')}</div><div style="margin-bottom:4px"><b>Account:</b> ${esc(r.account || '-')}</div>${r.adv ? `<div style="margin-bottom:4px"><b>Advance payment form:</b> ${esc(r.advForm || '-')}</div>` : ''}
 <div class="sum" style="margin-top:12px"><div><b>${it.length}</b>expenses</div><div><b>${rtot(id).toFixed(2)}</b>total (${esc(base())})</div><div><b>${tips.toFixed(2)}</b>tips included</div></div>${fxt ? `<div class="sub" style="margin:10px 0 0">Totals in other currencies (not included in the total): ${esc(fxt)}</div>` : ''}
 <div class="bar"><button class="pri" id="ad-pdf">Export PDF</button><button id="ad-zip">Download tickets &amp; invoices (ZIP)</button></div>
