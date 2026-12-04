@@ -1,6 +1,6 @@
 # Expenses Report app: GitHub Pages deployment
 
-Files: index.html, styles.css, app.js, translations.js, config.js, manifest.webmanifest, sw.js, icon-192.png, icon-512.png (keep all in the same folder).
+Files: index.html, styles.css, app.js, translations.js, releases.js, config.js, manifest.webmanifest, sw.js, icon-192.png, icon-512.png (keep all in the same folder).
 Also included: logo.png (the PDF logo, see below).
 
 ## Publish
@@ -18,7 +18,7 @@ Also included: logo.png (the PDF logo, see below).
 
 ## Updating the app
 Replace the files in the repository. Employees can use Settings > Check for updates.
-If devices do not refresh, change `const V='expenses-v49'` in sw.js to a new number.
+If devices do not refresh, change `const V='expenses-v51'` in sw.js to a new number.
 
 ## Notes
 - Reports and files are stored on each device only. Employees should export the PDF and ZIP when a report is finished.
@@ -30,10 +30,11 @@ If devices do not refresh, change `const V='expenses-v49'` in sw.js to a new num
 - `index.html` - only the page markup (screens, forms, buttons).
 - `styles.css` - all the looks (colors, layout, iPhone/iPad sizes).
 - `app.js` - all the logic. It starts with a table of contents; each section has a banner and the main functions have a one-line comment. `BUILD` (version date) is at the top.
+- `releases.js` - the release notes shown in Settings (newest first).
 - `translations.js` - the Spanish texts (`ES`) and patterns (`RULES`). Fix a translation here.
 - `config.js` / `logo.png` - owner-only PDF header and logo.
 - `sw.js` - offline support. Change `V` whenever you publish a new version.
-To publish a new version: add an entry at the top of `RELEASES` in `app.js` (version number + notes in English and Spanish; the Settings tab shows them), change `BUILD`, the `?v=...` of the four files in `index.html` and the marker comment at the bottom of `index.html`, and `V` in `sw.js`, then upload all the files.
+To publish a new version: add an entry at the top of `RELEASES` in `releases.js` (version number + notes in English and Spanish; the Settings tab shows them), change `BUILD`, the `?v=...` of the four files in `index.html` and the marker comment at the bottom of `index.html`, and `V` in `sw.js`, then upload all the files.
 
 ## Continue a report on another device
 Reports live only on the device where they were typed. On the Reports tab, **Save report to file** creates a `.json` file with the whole report (fields, expenses, tickets and invoices). On the Archived tab, **Export all archived reports (ZIP)** puts one `.json` per archived report in a ZIP. Use **Open reports from file (.json / .zip)** on the other device.
