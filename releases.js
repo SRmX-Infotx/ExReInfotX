@@ -9,6 +9,15 @@
 
 const RELEASES = [
   {
+    v: '1.8.1',
+    en: [
+      'PDF invoices can now be previewed too: tap the file name in the New expense form, in the expense list or in an archived report.',
+    ],
+    es: [
+      'Ahora también se pueden ver las facturas en PDF: toca el nombre del archivo en el formulario Nuevo gasto, en la lista de gastos o en un reporte archivado.',
+    ],
+  },
+  {
     v: '1.8.0',
     en: [
       'PDF tickets can now be previewed: tap the file name, both in the New expense form and in the expenses already added (also in archived reports).',
