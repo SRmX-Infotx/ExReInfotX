@@ -9,6 +9,21 @@
 
 const RELEASES = [
   {
+    v: '1.12.0',
+    en: [
+      'The Account field was removed from "This report" (and from the PDF).',
+      'Exported PDF: the total (amount + tips) is shown on its own line under the table.',
+      'Expenses and documents: the amount of an expense that was already added can be corrected.',
+      'An expense can now have its only ticket removed, but then the PDF and the ZIP cannot be exported until a ticket is added again. The expense shows "No ticket" and a warning.',
+    ],
+    es: [
+      'Se retiró el campo Cuenta de "Este reporte" (y del PDF).',
+      'PDF exportado: el total (importe + propinas) se muestra en su propio renglón debajo de la tabla.',
+      'Gastos y documentos: se puede corregir el importe de un gasto ya agregado.',
+      'Ahora se puede quitar el único ticket de un gasto, pero entonces no se pueden exportar el PDF ni el ZIP hasta agregar un ticket de nuevo. El gasto muestra "Sin ticket" y un aviso.',
+    ],
+  },
+  {
     v: '1.11.0',
     en: [
       'Merge a report changed on two devices: the app compares each expense and its files, lists the expenses and files that only the file has, and lets you choose which ones to add to the report on this device. Works when opening a single file and when importing a ZIP or backup.',

@@ -217,6 +217,11 @@ const ES = {
   'XML only': 'Solo XML',
   'PDF only': 'Solo PDF',
   'TOTAL ': 'TOTAL ',
+  'Total (amount + tips): ': 'Total (importe + propinas): ',
+  Amount: 'Importe',
+  'Amount without tip': 'Importe sin propina',
+  'No ticket': 'Sin ticket',
+  'Enter an amount greater than 0.': 'Escribe un importe mayor que 0.',
   'Amounts are in ': 'Los importes están en ',
   ', as charged by the bank. Total = amount + tip. Tips total: ':
     ', tal como los cobró el banco. Total = importe + propina. Total de propinas: ',

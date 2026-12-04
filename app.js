@@ -24,7 +24,7 @@
 */
 
 // Date and time of this version. It is shown in the footer and compared by Check for updates.
-const BUILD = '2026-12-04T16:18Z';
+const BUILD = '2026-12-04T18:05Z';
 
 // Release notes live in releases.js (loaded before this file). The first entry is the installed version.
 const VERSION = RELEASES[0].v;
@@ -96,7 +96,6 @@ function newReport() {
     no: S.seq,
     period: mon(),
     reason: '',
-    account: S.lastAcct || (S.p && S.p.account) || '',
     rev: 1,
     updated: new Date().toISOString(),
   };
@@ -157,9 +156,7 @@ const DEFCURS = ['MXN', 'CHF', 'USD', 'EUR'];
 if (!Array.isArray(S.currs)) S.currs = [];
 if (S.base && !DEFCURS.includes(S.base) && !S.currs.includes(S.base)) S.currs.push(S.base);
 const allCurs = () => [...DEFCURS, ...S.currs.filter((c) => !DEFCURS.includes(c))];
-S.reports.forEach((r) => {
-  if (r.account == null) r.account = (S.p && S.p.account) || '';
-});
+S.reports.forEach((r) => {});
 // ---------------------------------------------------------------------------
 // 4. STORAGE
 // Settings and the report list go to localStorage; tickets and invoices (big files) go to IndexedDB.
@@ -355,7 +352,6 @@ function showAdv() {
 }
 function fillRep() {
   $('h-period').value = R().period || '';
-  $('h-account').value = R().account || '';
   $('h-reason').value = R().reason || '';
   $('h-adv').checked = !!R().adv;
   $('h-advform').value = R().advForm || '';
@@ -379,12 +375,23 @@ function gate() {
   if (!S.p.id.trim()) need.push('user ID');
   if (!(r.reason || '').trim()) need.push('reason');
   if (r.adv && !(r.advForm || '').trim()) need.push('advance payment form');
-  $('export').disabled = !it.length || need.length > 0;
-  $('zip').disabled = !it.length;
+  const noTk = missingTickets(it);
+  $('export').disabled = !it.length || need.length > 0 || noTk.length > 0;
+  $('zip').disabled = !it.length || noTk.length > 0;
   $('all').disabled = $('export').disabled;
-  $('x-hint').textContent = need.length
-    ? 'Also required before export: ' + need.join(' and ') + '.'
-    : '';
+  $('x-hint').textContent =
+    (need.length ? 'Also required before export: ' + need.join(' and ') + '.' : '') +
+    (noTk.length
+      ? (need.length ? ' ' : '') +
+        L(
+          `Expense(s) without a ticket: #${noTk.join(', #')}.`,
+          `Gasto(s) sin ticket: #${noTk.join(', #')}.`,
+        )
+      : '');
+}
+// Numbers (01, 02...) of the expenses that have no ticket file. Export is blocked while any exist.
+function missingTickets(it) {
+  return it.map((i, k) => (i.tickets && i.tickets.length ? null : pad(k + 1, 2))).filter(Boolean);
 }
 [
   ['h-name', 'name'],
@@ -402,13 +409,11 @@ function gate() {
 });
 [
   ['h-period', 'period'],
-  ['h-account', 'account'],
   ['h-reason', 'reason'],
   ['h-advform', 'advForm'],
 ].forEach(([i, k]) => {
   $(i).oninput = () => {
     R()[k] = $(i).value;
-    if (k === 'account') S.lastAcct = $(i).value;
     R().exp = false;
     touch(R());
     saveMeta();
@@ -490,6 +495,10 @@ const BUMPED = new Set(); // reports whose version already went up in this editi
 // Text in the current language (for messages built from several parts).
 function L(en, es) {
   return LANG === 'es' ? es : en;
+}
+// Same as L(), for code where a local variable is already called L (render()).
+function tl(en, es) {
+  return L(en, es);
 }
 function revOf(r) {
   return r.rev || 1;
@@ -1032,7 +1041,7 @@ function mergeDialog(name, plan, nn) {
       h += `<br>ℹ ${esc(L(`${plan.differs.length} expense(s) have different values in the file; this device's values are kept.`, `${plan.differs.length} gasto(s) tienen valores distintos en el archivo; se conservan los de este dispositivo.`))}`;
     if (plan.onlyHere.length)
       h += `<br>ℹ ${esc(L(`${plan.onlyHere.length} expense(s) exist only on this device; they are kept.`, `${plan.onlyHere.length} gasto(s) solo existen en este dispositivo; se conservan.`))}`;
-    h += `<br>ℹ ${esc(L("The report fields (reason, account, period) of this device are kept. Or keep the file's copy as a separate report", 'Se conservan los campos del reporte (motivo, cuenta, periodo) de este dispositivo. O conserva la copia del archivo como reporte aparte'))} (${esc(nn)}).`;
+    h += `<br>ℹ ${esc(L("The report fields (reason, period) of this device are kept. Or keep the file's copy as a separate report", 'Se conservan los campos del reporte (motivo, periodo) de este dispositivo. O conserva la copia del archivo como reporte aparte'))} (${esc(nn)}).`;
     T.innerHTML = h;
     $('dlg').style.display = 'flex';
     setButtons(
@@ -1188,7 +1197,7 @@ function archDetail(id) {
 <section class="card"><h2>${esc(rname(r))}</h2>
 <div class="sub" style="margin:0 0 6px">Period: ${esc(r.period)} · ${r.exp ? 'exported' : 'not exported'}</div>
 <div class="sub" style="margin:0 0 6px">${esc(L('Report ', 'Reporte ') + verText(r))}</div>
-<div style="margin-bottom:4px"><b>Reason:</b> ${esc(r.reason || '-')}</div><div style="margin-bottom:4px"><b>Account:</b> ${esc(r.account || '-')}</div>${r.adv ? `<div style="margin-bottom:4px"><b>Advance payment form:</b> ${esc(r.advForm || '-')}</div>` : ''}
+<div style="margin-bottom:4px"><b>Reason:</b> ${esc(r.reason || '-')}</div>${r.adv ? `<div style="margin-bottom:4px"><b>Advance payment form:</b> ${esc(r.advForm || '-')}</div>` : ''}
 <div class="sum" style="margin-top:12px"><div><b>${it.length}</b>expenses</div><div><b>${rtot(id).toFixed(2)}</b>total (${esc(base())})</div><div><b>${tips.toFixed(2)}</b>tips included</div></div>${fxt ? `<div class="sub" style="margin:10px 0 0">Totals in other currencies (not included in the total): ${esc(fxt)}</div>` : ''}
 <div class="bar"><button class="pri" id="ad-pdf">Export PDF</button><button id="ad-zip">Download tickets &amp; invoices (ZIP)</button></div>
 <div class="bar" style="margin-top:8px"><button class="pri" id="ad-all">Export all (PDF + files) and share</button></div>
@@ -1444,7 +1453,11 @@ function render() {
   $('s-tips').textContent = it.reduce((a, i) => a + (i.tipAmt || 0), 0).toFixed(2);
   const miss = it.filter((i) => !i.invs.length),
     part = it.filter((i) => i.invs.length && !(hasPdf(i) && hasXml(i)));
+  const noTk = it.filter((i) => !i.tickets.length);
   $('alert').innerHTML =
+    (noTk.length
+      ? `<div class="msg bad">${esc(tl(`${noTk.length} expense(s) have no ticket (#${noTk.map((i) => pad(it.indexOf(i) + 1, 2)).join(', #')}). Add the ticket with "+ Ticket files" before exporting the PDF or the ZIP.`, `${noTk.length} gasto(s) no tienen ticket (#${noTk.map((i) => pad(it.indexOf(i) + 1, 2)).join(', #')}). Agrega el ticket con "+ Archivos de ticket" antes de exportar el PDF o el ZIP.`))}</div>`
+      : '') +
     (miss.length
       ? `<div class="msg">${miss.length} expense(s) have no invoice (#${miss.map((i) => pad(it.indexOf(i) + 1, 2)).join(', #')}). You can still export the PDF; these will be marked "No invoice".</div>`
       : '') +
@@ -1468,9 +1481,9 @@ function render() {
     ? it
         .map(
           (i, k) => `<div class="row"><span class="num">#${pad(k + 1, 2)}</span>
- ${i.tickets.some((t) => t.d) ? `<div class="thumbs">${i.tickets.map((t, j) => (t.d ? `<span style="position:relative"><img class="thumb" data-v="${i.id}:${j}" src="${t.d}" alt="Ticket ${k + 1}-${j + 1}">${i.tickets.length > 1 ? `<button data-rt="${i.id}:${j}" aria-label="Remove file" class="x">✕</button>` : ''}</span>` : '')).join('')}</div>` : ''}
+ ${i.tickets.some((t) => t.d) ? `<div class="thumbs">${i.tickets.map((t, j) => (t.d ? `<span style="position:relative"><img class="thumb" data-v="${i.id}:${j}" src="${t.d}" alt="Ticket ${k + 1}-${j + 1}"><button data-rt="${i.id}:${j}" aria-label="Remove file" class="x">✕</button></span>` : '')).join('')}</div>` : ''}
  <div class="grow"><div><b>${esc(descFull(i))}</b> · ${esc(i.meal)}</div><div class="sub" style="margin:0">${esc(i.date)}</div>
- ${i.tickets.some((t) => !t.d) ? `<div class="acts">${i.tickets.map((t, j) => (t.d ? '' : `<span class="chip" style="color:var(--ink)"><span class="cn"><a data-vp="${i.id}:${j}" class="pdfname" aria-label="Preview ${esc(t.name)}">${esc(t.name)}</a></span>${i.tickets.length > 1 ? `<a data-rt="${i.id}:${j}" aria-label="Remove file">✕</a>` : ''}</span>`)).join('')}</div>` : ''}<div class="acts"><span class="tag ok">Tickets ✓ ${i.tickets.length}</span><span class="tag" style="display:inline-flex;align-items:center;gap:8px;color:var(--ink)"><label style="display:inline-flex;align-items:center;gap:6px;margin:0;color:var(--ink);font-size:13px"><input type="checkbox" data-tipc="${i.id}"${i.tip ? ' checked' : ''} style="width:18px;height:18px;min-height:0;padding:0">Tip</label>${i.tip ? `<input type="number" step="0.01" min="0" inputmode="decimal" data-tip="${i.id}" value="${i.tipAmt || ''}" placeholder="0.00" style="width:84px;min-height:32px;padding:3px 8px;font-size:14px">` : ''}</span><span class="tag" style="display:inline-flex;align-items:center;gap:8px;color:var(--ink)"><label style="display:inline-flex;align-items:center;gap:6px;margin:0;color:var(--ink);font-size:13px"><input type="checkbox" data-dcc="${i.id}"${i.dc ? ' checked' : ''} style="width:18px;height:18px;min-height:0;padding:0">Different currency</label>${i.dc ? `<select data-fc="${i.id}" style="width:88px;min-height:32px;padding:3px 8px;font-size:14px">${curOpts(i.fcur)}</select><input type="number" step="0.01" min="0" inputmode="decimal" data-fa="${i.id}" value="${i.famt || ''}" placeholder="0.00" style="width:96px;min-height:32px;padding:3px 8px;font-size:14px">` : ''}</span>${i.invs.length ? `<span class="tag ${hasPdf(i) ? 'ok' : 'warn'}">Invoice PDF ${hasPdf(i) ? '✓' : 'missing'}</span><span class="tag ${hasXml(i) ? 'ok' : 'warn'}">XML ${hasXml(i) ? '✓' : 'missing'}</span>` : '<span class="tag warn">No invoice</span>'}</div>${i.invs.length ? `<div class="acts">${i.invs.map((f, j) => `<span class="chip"><span class="cn">${f.d ? `<a data-vi="${i.id}:${j}" style="text-decoration:underline;padding:0;margin:0;font-size:inherit">${esc(f.name)}</a>` : f.pdf ? `<a data-vip="${i.id}:${j}" class="pdfname" aria-label="Preview ${esc(f.name)}">${esc(f.name)}</a>` : esc(f.name)}</span><a data-ri="${i.id}:${j}" aria-label="Remove">✕</a></span>`).join('')}</div>` : ''}
+ ${i.tickets.some((t) => !t.d) ? `<div class="acts">${i.tickets.map((t, j) => (t.d ? '' : `<span class="chip" style="color:var(--ink)"><span class="cn"><a data-vp="${i.id}:${j}" class="pdfname" aria-label="Preview ${esc(t.name)}">${esc(t.name)}</a></span><a data-rt="${i.id}:${j}" aria-label="Remove file">✕</a></span>`)).join('')}</div>` : ''}<div class="acts"><span class="tag" style="display:inline-flex;align-items:center;gap:8px;color:var(--ink)"><label style="display:inline-flex;align-items:center;gap:6px;margin:0;color:var(--ink);font-size:13px">Amount</label><input type="number" step="0.01" min="0.01" inputmode="decimal" data-amt="${i.id}" value="${i.amt}" aria-label="Amount without tip" style="width:96px;min-height:32px;padding:3px 8px;font-size:14px"><span style="font-size:13px">${esc(base())}</span></span>${i.tickets.length ? `<span class="tag ok">Tickets ✓ ${i.tickets.length}</span>` : '<span class="tag bad">No ticket</span>'}<span class="tag" style="display:inline-flex;align-items:center;gap:8px;color:var(--ink)"><label style="display:inline-flex;align-items:center;gap:6px;margin:0;color:var(--ink);font-size:13px"><input type="checkbox" data-tipc="${i.id}"${i.tip ? ' checked' : ''} style="width:18px;height:18px;min-height:0;padding:0">Tip</label>${i.tip ? `<input type="number" step="0.01" min="0" inputmode="decimal" data-tip="${i.id}" value="${i.tipAmt || ''}" placeholder="0.00" style="width:84px;min-height:32px;padding:3px 8px;font-size:14px">` : ''}</span><span class="tag" style="display:inline-flex;align-items:center;gap:8px;color:var(--ink)"><label style="display:inline-flex;align-items:center;gap:6px;margin:0;color:var(--ink);font-size:13px"><input type="checkbox" data-dcc="${i.id}"${i.dc ? ' checked' : ''} style="width:18px;height:18px;min-height:0;padding:0">Different currency</label>${i.dc ? `<select data-fc="${i.id}" style="width:88px;min-height:32px;padding:3px 8px;font-size:14px">${curOpts(i.fcur)}</select><input type="number" step="0.01" min="0" inputmode="decimal" data-fa="${i.id}" value="${i.famt || ''}" placeholder="0.00" style="width:96px;min-height:32px;padding:3px 8px;font-size:14px">` : ''}</span>${i.invs.length ? `<span class="tag ${hasPdf(i) ? 'ok' : 'warn'}">Invoice PDF ${hasPdf(i) ? '✓' : 'missing'}</span><span class="tag ${hasXml(i) ? 'ok' : 'warn'}">XML ${hasXml(i) ? '✓' : 'missing'}</span>` : '<span class="tag warn">No invoice</span>'}</div>${i.invs.length ? `<div class="acts">${i.invs.map((f, j) => `<span class="chip"><span class="cn">${f.d ? `<a data-vi="${i.id}:${j}" style="text-decoration:underline;padding:0;margin:0;font-size:inherit">${esc(f.name)}</a>` : f.pdf ? `<a data-vip="${i.id}:${j}" class="pdfname" aria-label="Preview ${esc(f.name)}">${esc(f.name)}</a>` : esc(f.name)}</span><a data-ri="${i.id}:${j}" aria-label="Remove">✕</a></span>`).join('')}</div>` : ''}
  <div class="acts"><label class="btn">+ Ticket files<input type="file" multiple hidden data-at="${i.id}"></label><label class="btn">+ Invoice files (PDF + XML)<input type="file" multiple hidden data-a="${i.id}"></label><button data-del="${i.id}">Delete</button></div></div>
  <div class="amt" style="text-align:right">${tv(i).toFixed(2)} ${esc(base())}${i.tipAmt ? `<div class="sub" style="margin:0;font-weight:400;font-size:13px">incl. tip ${i.tipAmt.toFixed(2)}</div>` : ''}${i.dc && i.fcur ? `<div class="sub" style="margin:0;font-weight:400;font-size:13px">Different currency: ${esc(i.fcur)}${i.famt ? ' ' + i.famt.toFixed(2) : ''}</div>` : ''}</div></div>`,
         )
@@ -1506,8 +1519,14 @@ function render() {
       (e.onclick = () => {
         const [id, j] = e.dataset.rt.split(':'),
           x = it.find((y) => y.id == id);
+        const n = pad(it.indexOf(x) + 1, 2);
         ask(
-          `Remove this ticket file from expense #${pad(it.indexOf(x) + 1, 2)}? It will be deleted. This cannot be undone.`,
+          x.tickets.length === 1
+            ? tl(
+                `Remove the only ticket file of expense #${n}? It will be deleted. This cannot be undone.\nThe PDF and the ZIP cannot be exported until you add a ticket again.`,
+                `¿Quitar el único archivo de ticket del gasto #${n}? Se eliminará. Esto no se puede deshacer.\nNo se podrán exportar el PDF ni el ZIP hasta que agregues un ticket de nuevo.`,
+              )
+            : `Remove this ticket file from expense #${n}? It will be deleted. This cannot be undone.`,
           'Remove file',
           () => {
             x.tickets.splice(+j, 1);
@@ -1572,6 +1591,21 @@ function render() {
         const x = it.find((y) => y.id == e.dataset.tipc);
         x.tip = e.checked;
         if (!e.checked) x.tipAmt = 0;
+        save();
+        render();
+      }),
+  );
+  // Amount (without tip) can be corrected after the expense was added
+  L.querySelectorAll('[data-amt]').forEach(
+    (e) =>
+      (e.onchange = () => {
+        const x = it.find((y) => y.id == e.dataset.amt),
+          v = parseFloat(e.value);
+        if (!(v > 0)) {
+          toast('Enter an amount greater than 0.');
+          return render();
+        }
+        x.amt = Math.round(v * 100) / 100;
         save();
         render();
       }),
@@ -1765,6 +1799,14 @@ function fileReady(blob, fn, onClose) {
 // Builds the ZIP of tickets and invoices of the selected report. When pdf = {blob, fn} is given,
 // the report PDF is also placed inside the ZIP. Returns {blob, fn}.
 async function buildZip(pdf) {
+  const noTk = missingTickets(IT());
+  if (noTk.length)
+    throw new Error(
+      L(
+        `expense(s) without a ticket: #${noTk.join(', #')}`,
+        `gasto(s) sin ticket: #${noTk.join(', #')}`,
+      ),
+    );
   const r = R(),
     z = new JSZip(),
     f = z.folder(rname(r)),
@@ -1845,6 +1887,17 @@ $('all').onclick = async () => {
 // Builds the PDF of the selected report and hands it to after(blob, fileName).
 // Returns false when the PDF library is missing.
 const makePdf = (after) => {
+  const noTk = missingTickets(IT());
+  if (noTk.length) {
+    toast(
+      L(
+        `Cannot export: expense(s) without a ticket: #${noTk.join(', #')}.`,
+        `No se puede exportar: gasto(s) sin ticket: #${noTk.join(', #')}.`,
+      ),
+      7000,
+    );
+    return false;
+  }
   if (!window.jspdf) {
     $('x-msg').textContent = 'PDF library did not load. Check your connection.';
     return false;
@@ -1928,10 +1981,10 @@ const makePdf = (after) => {
       h2 = b ? fld(b[0], b[1], 118, 140, 56) : 0;
     y += Math.max(h1, h2) + 3;
   };
-  rowF([tr('Name:'), H.name], [tr('Account:'), r.account || H.account]);
-  rowF([tr('Reason:'), r.reason], [tr('Report:'), rno(r)]);
-  rowF([tr('User ID:'), H.id], [tr('Period:'), r.period]);
-  rowF([tr('Approver:'), H.approver], [tr('Currency:'), c]);
+  rowF([tr('Name:'), H.name], [tr('Report:'), rno(r)]);
+  rowF([tr('Reason:'), r.reason], [tr('Period:'), r.period]);
+  rowF([tr('User ID:'), H.id], [tr('Currency:'), c]);
+  rowF([tr('Approver:'), H.approver], null);
   if (r.adv) y += fld(tr('Advance payment form:'), r.advForm, 14, 14, 182) + 3;
   y += 2;
   d.setTextColor(0, 0, 0);
@@ -2000,6 +2053,12 @@ const makePdf = (after) => {
   d.text(sA.toFixed(2), 114, y + 4, { align: 'right' });
   d.text(sT.toFixed(2), 130, y + 4, { align: 'right' });
   d.text((sA + sT).toFixed(2), 148, y + 4, { align: 'right' });
+  // Total to pay (amount + tips) on its own line, so it is easy to find.
+  d.setFontSize(10);
+  d.text(tr('Total (amount + tips): ') + (sA + sT).toFixed(2) + ' ' + c, 196, y + 11, {
+    align: 'right',
+  });
+  y += 7;
   d.setFont(undefined, 'normal');
   d.setFontSize(8);
   d.text(
