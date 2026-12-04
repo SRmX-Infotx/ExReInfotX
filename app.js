@@ -24,7 +24,7 @@
 */
 
 // Date and time of this version. It is shown in the footer and compared by Check for updates.
-const BUILD = '2026-12-04T16:05Z';
+const BUILD = '2026-12-04T16:18Z';
 
 // Release notes live in releases.js (loaded before this file). The first entry is the installed version.
 const VERSION = RELEASES[0].v;
@@ -292,25 +292,35 @@ async function readInv(file, xml) {
   return { name: file.name, pdf: isP, xml: isX, b: await fdata(file) };
 }
 // Shows the in-page confirmation box (window.confirm is blocked on published pages).
-// alt = { label, fn } adds a third button (for example "Update without backup").
+// alt = { label, fn } (or a list of them) adds more buttons (for example "Update without backup").
 function ask(msg, label, fn, alt) {
   $('dlg-t').textContent = msg;
-  $('dlg-ok').textContent = label;
   $('dlg').style.display = 'flex';
-  $('dlg-alt').hidden = !alt;
-  if (alt) {
-    $('dlg-alt').textContent = alt.label;
-    $('dlg-alt').onclick = () => {
-      $('dlg').style.display = 'none';
-      alt.fn();
+  setButtons(label, fn, alt ? [].concat(alt) : []);
+}
+// Sets the dialog buttons: Cancel, the extra ones, and the main one (last). Each closes the dialog.
+function setButtons(label, fn, alts, onCancel) {
+  const close = () => ($('dlg').style.display = 'none');
+  document.querySelectorAll('#dlg .dlg-x').forEach((b) => b.remove());
+  alts.forEach((a, k) => {
+    const b = document.createElement('button');
+    b.className = 'dlg-x';
+    if (k === 0) b.id = 'dlg-alt';
+    b.textContent = a.label;
+    b.onclick = () => {
+      close();
+      a.fn();
     };
-  }
+    $('dlg-ok').before(b);
+  });
+  $('dlg-ok').textContent = label;
   $('dlg-ok').onclick = () => {
-    $('dlg').style.display = 'none';
+    close();
     fn();
   };
   $('dlg-no').onclick = () => {
-    $('dlg').style.display = 'none';
+    close();
+    if (onCancel) onCancel();
   };
 }
 function open(src) {
@@ -513,8 +523,11 @@ function touch(r) {
   r.updated = new Date().toISOString();
 }
 // The saved-file contents of one report.
-function reportData(r) {
+// sync = true when the file is meant for another device: both copies are then "in sync" (base),
+// so later changes on either side can be detected. A security backup does not count as a sync.
+function reportData(r, sync = true) {
   BUMPED.delete(r.id); // the next change after saving makes a new version
+  if (sync) r.base = revOf(r);
   return {
     app: 'expenses-report',
     format: 2,
@@ -542,6 +555,7 @@ $('saver').onclick = () => {
   const r = R();
   if (!r) return;
   const blob = new Blob([JSON.stringify(reportData(r))], { type: 'application/json' });
+  saveMeta();
   fileReady(blob, reportFileName(r));
 };
 // Export every archived report as its own .json file, all inside one ZIP.
@@ -568,7 +582,8 @@ $('arch-all').onclick = async () => {
 // One ZIP with a .json file per report (+ settings.json when withSettings is true).
 async function zipReports(list, withSettings) {
   const z = new JSZip();
-  list.forEach((r) => z.file(reportFileName(r), JSON.stringify(reportData(r))));
+  list.forEach((r) => z.file(reportFileName(r), JSON.stringify(reportData(r, !withSettings))));
+  saveMeta();
   if (withSettings)
     z.file(
       'settings.json',
@@ -670,38 +685,65 @@ async function readReportFiles(file) {
   }
   return out;
 }
-// Compares the report in a file with the one on this device:
-// 'new' (not on this device), 'newer', 'same' or 'older' (the file is out of date).
+// An empty report (no expenses and no reason), like the blank report a new device starts with.
+function isBlank(x) {
+  return !(ITEMS[x.id] || []).length && !(x.reason || '').trim();
+}
+// The next report number nobody uses on this device.
+function nextFreeNo() {
+  return Math.max(S.seq, ...S.reports.map((x) => (x.no || 0) + 1));
+}
+// Compares the report in a file with the one on this device. kind is:
+//   'new'      not on this device ('dup' = a DIFFERENT report on this device has the same number)
+//   'newer'    only the file changed since the two copies were last in sync
+//   'older'    only this device changed (the file is out of date)
+//   'same'     nothing changed
+//   'conflict' BOTH copies changed since they were last in sync (edited on two devices)
+// "In sync" = report.base: the version the copy had when it was last saved to a file or imported.
 function compareReport(d) {
   const f = d.report,
     dev = S.reports.find((x) => x.id === f.id);
-  if (!dev) return { kind: 'new', f, dev };
+  if (!dev) {
+    const dup = S.reports.find((x) => x.no === f.no && !isBlank(x));
+    return { kind: 'new', f, dev, dup };
+  }
   const fr = revOf(f),
     dr = revOf(dev),
     fu = f.updated || '',
     du = dev.updated || '';
   let kind;
-  if (fr > dr || (fr === dr && fu > du)) kind = 'newer';
-  else if (fr === dr && fu === du) kind = 'same';
-  else kind = 'older';
+  if (fr === dr && fu === du) kind = 'same';
+  else if (dev.base != null) {
+    const devChanged = dr > dev.base,
+      fileChanged = fr > dev.base;
+    if (devChanged && fileChanged) kind = 'conflict';
+    else if (fileChanged) kind = 'newer';
+    else if (devChanged) kind = 'older';
+    else kind = fu > du ? 'newer' : 'older';
+  } else {
+    // reports saved before v1.10.0 have no base: compare versions and dates only
+    kind = fr > dr || (fr === dr && fu > du) ? 'newer' : 'older';
+  }
   return { kind, f, dev };
 }
-// Puts one report from a file on this device (adds it, or replaces the one with the same id).
-async function applyReport(d, keepArch) {
-  const r = d.report;
+// Puts one report from a file on this device. opts.no gives it another number; opts.copy adds it
+// as a separate report (new internal id) instead of replacing the one with the same id.
+async function applyReport(d, keepArch, opts = {}) {
+  const r = Object.assign({}, d.report);
+  if (opts.copy) r.id = 'r' + Date.now() + Math.floor(Math.random() * 1000);
   if (!keepArch) r.arch = false;
   r.rev = revOf(r);
+  r.base = r.rev; // both copies are now in sync
   const i = S.reports.findIndex((x) => x.id === r.id);
+  if (i >= 0) r.no = S.reports[i].no; // a report keeps its number on this device
+  if (opts.no) r.no = opts.no;
   if (i >= 0) S.reports[i] = r;
   else S.reports.push(r);
   BUMPED.delete(r.id);
-  // An empty report on this device with the same number (for example the blank report a new
-  // install starts with) is removed, so the number is not shown twice.
+  // An empty report with the same number (for example the blank report a new install starts
+  // with) is removed, so the number is not shown twice.
   S.reports
-    .filter(
-      (x) =>
-        x.id !== r.id && x.no === r.no && !(ITEMS[x.id] || []).length && !(x.reason || '').trim(),
-    )
+    .filter((x) => x.id !== r.id && x.no === r.no && isBlank(x))
     .forEach((x) => {
       S.reports = S.reports.filter((y) => y !== x);
       delete ITEMS[x.id];
@@ -718,11 +760,13 @@ async function applyReport(d, keepArch) {
   }
   S.seq = Math.max(S.seq, (r.no || 0) + 1);
   $('h-seq').value = S.seq;
-  d.items.forEach(normItem);
-  byDate(d.items);
-  ITEMS[r.id] = d.items;
-  await putI('items:' + r.id, d.items);
+  const items = JSON.parse(JSON.stringify(d.items));
+  items.forEach(normItem);
+  byDate(items);
+  ITEMS[r.id] = items;
+  await putI('items:' + r.id, items);
   if (!r.arch) S.cur = r.id;
+  return r;
 }
 function refreshAll() {
   if (!S.reports.some((x) => x.id === S.cur && !x.arch)) {
@@ -737,7 +781,11 @@ function refreshAll() {
   render();
   renderArch();
 }
-// Open a report file (.json) or several reports (.zip). Each report's version is checked first.
+// "SR3-006" for a report from a file, with another number
+function noAs(d, no) {
+  return fileNo({ profile: d.profile, report: { no } });
+}
+// Open a report file (.json) or several reports (.zip). Each report is checked first.
 async function openReports(e) {
   const file = e.target.files[0];
   e.target.value = '';
@@ -751,67 +799,113 @@ async function openReports(e) {
   if (!list.length && !list.settings)
     return toast('This file is not a saved report from this app.');
   const fromZip = list.length > 1 || /\.zip$/i.test(file.name);
-  if (!fromZip) {
-    // One report: tell the user how its version compares and ask when something would be replaced.
-    const d = list[0],
-      c = compareReport(d),
-      name = fileName(d),
-      fv = verText(c.f);
-    const go = async () => {
-      await applyReport(d, false);
-      refreshAll();
-      toast(L('Report opened: ', 'Reporte abierto: ') + name + ' (' + fv + ')');
-    };
-    if (c.kind === 'new') return go();
-    const dv = verText(c.dev);
-    if (c.kind === 'same')
-      return ask(
-        L(
-          `${name} on this device is already up to date (${dv}). Open the file anyway?`,
-          `${name} en este dispositivo ya está actualizado (${dv}). ¿Abrir el archivo de todos modos?`,
-        ),
-        L('Open', 'Abrir'),
-        go,
-      );
-    if (c.kind === 'newer')
-      return ask(
-        L(
-          `The file has a newer version of ${name}.\nFile: ${fv}\nThis device: ${dv}\nReplace it with the newer version?`,
-          `El archivo tiene una versión más reciente de ${name}.\nArchivo: ${fv}\nEste dispositivo: ${dv}\n¿Reemplazarlo con la versión más reciente?`,
-        ),
-        L('Replace', 'Reemplazar'),
-        go,
-      );
+  if (!fromZip) return openOne(list[0]);
+  return openMany(list, list.settings);
+}
+// One report: explain how it compares and ask whenever something would be replaced or duplicated.
+function openOne(d) {
+  const c = compareReport(d),
+    name = c.dev ? rname(c.dev) : fileName(d), // the name it has on this device
+    fv = verText(c.f);
+  const done = (r) => {
+    refreshAll();
+    toast(L('Report opened: ', 'Reporte abierto: ') + rname(r) + ' (' + verText(r) + ')');
+  };
+  const apply = async (opts) => done(await applyReport(d, false, opts));
+  if (c.kind === 'new' && !c.dup) return apply();
+  if (c.kind === 'new') {
+    const nn = nextFreeNo();
     return ask(
       L(
-        `⚠ The file is OUT OF DATE.\n${name}\nFile: ${fv}\nThis device: ${dv}\nIf you replace it, the newer changes on this device are lost.`,
-        `⚠ El archivo está DESACTUALIZADO.\n${name}\nArchivo: ${fv}\nEste dispositivo: ${dv}\nSi lo reemplazas, se pierden los cambios más recientes de este dispositivo.`,
+        `⚠ A DIFFERENT report with the number ${fileNo(d)} already exists on this device (created separately).\nGive the report from the file the number ${noAs(d, nn)}, or keep both with the same number?`,
+        `⚠ En este dispositivo ya existe un reporte DIFERENTE con el número ${fileNo(d)} (creado por separado).\n¿Asignar al reporte del archivo el número ${noAs(d, nn)}, o conservar ambos con el mismo número?`,
       ),
-      L('Replace anyway', 'Reemplazar de todos modos'),
-      go,
+      L(`Use number ${noAs(d, nn)}`, `Usar número ${noAs(d, nn)}`),
+      () => apply({ no: nn }),
+      { label: L('Keep the same number', 'Conservar el mismo número'), fn: () => apply() },
     );
   }
-  // Several reports: check each one, then import only the new ones and the newer versions.
+  const dv = verText(c.dev);
+  if (c.kind === 'same')
+    return ask(
+      L(
+        `${name} on this device is already up to date (${dv}). Open the file anyway?`,
+        `${name} en este dispositivo ya está actualizado (${dv}). ¿Abrir el archivo de todos modos?`,
+      ),
+      L('Open', 'Abrir'),
+      () => apply(),
+    );
+  if (c.kind === 'newer')
+    return ask(
+      L(
+        `The file has a newer version of ${name}.\nFile: ${fv}\nThis device: ${dv}\nReplace it with the newer version?`,
+        `El archivo tiene una versión más reciente de ${name}.\nArchivo: ${fv}\nEste dispositivo: ${dv}\n¿Reemplazarlo con la versión más reciente?`,
+      ),
+      L('Replace', 'Reemplazar'),
+      () => apply(),
+    );
+  if (c.kind === 'conflict') {
+    const nn = nextFreeNo();
+    return ask(
+      L(
+        `⚠ ${name} was CHANGED ON BOTH DEVICES since they were last in sync.\nFile: ${fv}\nThis device: ${dv}\nYou can merge the expenses and files from the file that this device does not have, use the file's version, or keep both reports (the file's copy gets the number ${noAs(d, nn)}). Cancel keeps this device's version.`,
+        `⚠ ${name} se MODIFICÓ EN AMBOS DISPOSITIVOS desde la última vez que estuvieron sincronizados.\nArchivo: ${fv}\nEste dispositivo: ${dv}\nPuedes combinar los gastos y archivos del archivo que este dispositivo no tiene, usar la versión del archivo o conservar ambos reportes (la copia del archivo recibe el número ${noAs(d, nn)}). Cancelar conserva la versión de este dispositivo.`,
+      ),
+      L('Merge expenses…', 'Combinar gastos…'),
+      async () => {
+        if (await resolveConflict(d, c, nn, false)) refreshAll();
+      },
+      [
+        { label: L("Use the file's version", 'Usar la versión del archivo'), fn: () => apply() },
+        { label: L('Keep both', 'Conservar ambos'), fn: () => apply({ copy: true, no: nn }) },
+      ],
+    );
+  }
+
+  return ask(
+    L(
+      `⚠ The file is OUT OF DATE.\n${name}\nFile: ${fv}\nThis device: ${dv}\nIf you replace it, the newer changes on this device are lost.`,
+      `⚠ El archivo está DESACTUALIZADO.\n${name}\nArchivo: ${fv}\nEste dispositivo: ${dv}\nSi lo reemplazas, se pierden los cambios más recientes de este dispositivo.`,
+    ),
+    L('Replace anyway', 'Reemplazar de todos modos'),
+    () => apply(),
+  );
+}
+// Several reports (ZIP or backup): show a summary, then import. Nothing is replaced when both
+// copies changed: those come in as a separate copy with a new number.
+function openMany(list, st) {
   const res = list
     .map((d) => ({ d, c: compareReport(d) }))
     .sort((a, b) => (a.d.report.no || 0) - (b.d.report.no || 0));
-  const take = res.filter((x) => x.c.kind === 'new' || x.c.kind === 'newer');
-  const line = ({ d, c }) => {
-    const n = fileNo(d),
+  const take = res.filter((x) => ['new', 'newer', 'conflict'].includes(x.c.kind));
+  // numbers for duplicates and for the copies of conflicting reports
+  let next = nextFreeNo();
+  take.forEach((x) => {
+    if ((x.c.kind === 'new' && x.c.dup) || x.c.kind === 'conflict') x.no = next++;
+  });
+  const hasDup = take.some((x) => x.c.kind === 'new' && x.c.dup);
+  const line = (x, keepNos) => {
+    const { d, c } = x,
+      n = c.dev ? rno(c.dev) : fileNo(d),
       fv = 'v' + revOf(c.f);
+    if (c.kind === 'new' && c.dup && !keepNos)
+      return `• ${n} (${fv}): ⚠ ${L('a different report has this number here → added as', 'aquí hay otro reporte con este número → se agrega como')} ${noAs(d, x.no)}`;
+    if (c.kind === 'new' && c.dup)
+      return `• ${n} (${fv}): ⚠ ${L('a different report has this number here → both kept with the same number', 'aquí hay otro reporte con este número → se conservan ambos con el mismo número')}`;
     if (c.kind === 'new') return `• ${n} (${fv}): ${L('new, will be added', 'nuevo, se agrega')}`;
     const dv = 'v' + revOf(c.dev);
     if (c.kind === 'newer')
       return `• ${n}: ${L('newer', 'más reciente')} (${dv} → ${fv}), ${L('will be updated', 'se actualiza')}`;
+    if (c.kind === 'conflict')
+      return `• ${n}: ⚠ ${L('changed on both devices', 'modificado en ambos dispositivos')} (${L('file', 'archivo')} ${fv}, ${L('device', 'dispositivo')} ${dv}) → ${L("you will be asked to merge its new expenses, or to keep the file's copy as", 'se te preguntará si combinar sus gastos nuevos, o conservar la copia del archivo como')} ${noAs(d, x.no)}`;
     if (c.kind === 'same')
       return `• ${n} (${fv}): ${L('already up to date', 'ya está actualizado')}`;
     return `• ${n}: ⚠ ${L('file out of date', 'archivo desactualizado')} (${fv}, ${L('device', 'dispositivo')} ${dv}), ${L('skipped', 'se omite')}`;
   };
-  const st = list.settings;
-  const summary =
+  const summary = (keepNos) =>
     L(`${list.length} report(s) in the file:`, `${list.length} reporte(s) en el archivo:`) +
     '\n' +
-    res.map(line).join('\n') +
+    res.map((x) => line(x, keepNos)).join('\n') +
     (st
       ? '\n• ' +
         L(
@@ -821,29 +915,179 @@ async function openReports(e) {
       : '');
   if (!take.length && !st)
     return ask(
-      summary + '\n\n' + L('Nothing to import.', 'No hay nada que importar.'),
+      summary() + '\n\n' + L('Nothing to import.', 'No hay nada que importar.'),
       'OK',
       () => {},
     );
+  const run = async (keepNos) => {
+    let n = 0;
+    for (const x of take) {
+      if (x.c.kind === 'conflict') {
+        if (await resolveConflict(x.d, x.c, x.no, true)) n++;
+      } else {
+        await applyReport(x.d, true, x.c.kind === 'new' && x.c.dup && !keepNos ? { no: x.no } : {});
+        n++;
+      }
+    }
+    if (st) applySettings(st);
+    refreshAll();
+    toast(L(`${n} report(s) imported or merged.`, `${n} reporte(s) importado(s) o combinado(s).`));
+  };
   ask(
-    summary +
+    summary(false) +
       '\n\n' +
       (take.length
         ? L(`Import ${take.length} report(s)?`, `¿Importar ${take.length} reporte(s)?`)
         : L('Restore the settings?', '¿Restaurar los ajustes?')),
     take.length ? L('Import', 'Importar') : L('Restore', 'Restaurar'),
-    async () => {
-      for (const x of take) await applyReport(x.d, true);
-      if (st) applySettings(st);
-      refreshAll();
-      toast(L(`${take.length} report(s) imported.`, `${take.length} reporte(s) importado(s).`));
-    },
+    () => run(false),
+    hasDup
+      ? {
+          label: L('Import, keep the same numbers', 'Importar con los mismos números'),
+          fn: () => run(true),
+        }
+      : undefined,
   );
 }
 $('openr').onchange = openReports;
 $('openr2').onchange = openReports;
 $('openr3').onchange = openReports;
 
+// ---------------------------------------------------------------------------
+// 6c. MERGING A REPORT CHANGED ON TWO DEVICES
+// Expenses are matched by their internal id (an expense keeps its id on every device).
+// The file can bring: expenses this device does not have, and ticket/invoice files that an
+// expense here does not have. The user picks which ones to merge. Everything else on this device
+// stays as it is (report fields, and expenses whose values differ keep this device's values).
+// ---------------------------------------------------------------------------
+const fileKey = (f) => (f.name || '') + '|' + ((f.b || f.d || '').length || 0);
+function mergePlan(devItems, fileItems) {
+  const byId = new Map(devItems.map((i) => [String(i.id), i]));
+  const added = [],
+    files = [],
+    differs = [];
+  const F = [
+    'date',
+    'description',
+    'sd',
+    'ed',
+    'amt',
+    'tip',
+    'tipAmt',
+    'dc',
+    'fcur',
+    'famt',
+    'meal',
+  ];
+  fileItems.forEach((fi) => {
+    const di = byId.get(String(fi.id));
+    if (!di) return added.push(fi);
+    ['tickets', 'invs'].forEach((kind) => {
+      const have = new Set((di[kind] || []).map(fileKey));
+      (fi[kind] || []).forEach((f) => {
+        if (!have.has(fileKey(f))) files.push({ item: di, kind, f });
+      });
+    });
+    if (F.some((k) => String(fi[k] ?? '') !== String(di[k] ?? ''))) differs.push(di);
+  });
+  const fileIds = new Set(fileItems.map((i) => String(i.id)));
+  const onlyHere = devItems.filter((i) => !fileIds.has(String(i.id)));
+  return { added, files, differs, onlyHere };
+}
+const itemText = (i) =>
+  `${i.date || ''} · ${descFull(i)} · ${(i.amt + (i.tipAmt || 0)).toFixed(2)} ${base()}`;
+// Shows the merge choices. Resolves with 'merge', 'copy' or 'cancel'; with 'merge' the plan keeps
+// only the checked expenses and files.
+function mergeDialog(name, plan, nn) {
+  return new Promise((resolve) => {
+    const T = $('dlg-t'),
+      nothing = !plan.added.length && !plan.files.length;
+    let h = `<b>${esc(L('Merge', 'Combinar'))} ${esc(name)}</b><br>`;
+    if (nothing)
+      h += esc(
+        L(
+          'The file has no expenses or files that this device does not have.',
+          'El archivo no tiene gastos ni archivos que este dispositivo no tenga.',
+        ),
+      );
+    if (plan.added.length)
+      h +=
+        `<br>${esc(L('New expenses in the file (not on this device):', 'Gastos nuevos en el archivo (no están en este dispositivo):'))}<br>` +
+        plan.added
+          .map(
+            (i, k) =>
+              `<label class="mrg"><input type="checkbox" data-ma="${k}" checked> ${esc(itemText(i))}</label>`,
+          )
+          .join('');
+    if (plan.files.length)
+      h +=
+        `<br>${esc(L('Files in the file that these expenses do not have:', 'Archivos del archivo que estos gastos no tienen:'))}<br>` +
+        plan.files
+          .map(
+            (x, k) =>
+              `<label class="mrg"><input type="checkbox" data-mf="${k}" checked> ${esc(x.kind === 'tickets' ? L('Ticket', 'Ticket') : L('Invoice', 'Factura'))} “${esc(x.f.name)}” → ${esc(descFull(x.item))}</label>`,
+          )
+          .join('');
+    if (plan.differs.length)
+      h += `<br>ℹ ${esc(L(`${plan.differs.length} expense(s) have different values in the file; this device's values are kept.`, `${plan.differs.length} gasto(s) tienen valores distintos en el archivo; se conservan los de este dispositivo.`))}`;
+    if (plan.onlyHere.length)
+      h += `<br>ℹ ${esc(L(`${plan.onlyHere.length} expense(s) exist only on this device; they are kept.`, `${plan.onlyHere.length} gasto(s) solo existen en este dispositivo; se conservan.`))}`;
+    h += `<br>ℹ ${esc(L("The report fields (reason, account, period) of this device are kept. Or keep the file's copy as a separate report", 'Se conservan los campos del reporte (motivo, cuenta, periodo) de este dispositivo. O conserva la copia del archivo como reporte aparte'))} (${esc(nn)}).`;
+    T.innerHTML = h;
+    $('dlg').style.display = 'flex';
+    setButtons(
+      nothing
+        ? L("Keep this device's version", 'Conservar la de este dispositivo')
+        : L('Merge selected', 'Combinar lo seleccionado'),
+      () => {
+        if (nothing) return resolve('cancel');
+        plan.added = plan.added.filter((_, k) => T.querySelector(`[data-ma="${k}"]`).checked);
+        plan.files = plan.files.filter((_, k) => T.querySelector(`[data-mf="${k}"]`).checked);
+        resolve('merge');
+      },
+      [{ label: L('Keep both reports', 'Conservar ambos reportes'), fn: () => resolve('copy') }],
+      () => resolve('cancel'),
+    );
+  });
+}
+// Applies a merge plan to the report on this device and makes it a new version.
+async function doMerge(dev, d, plan) {
+  const items = ITEMS[dev.id] || (ITEMS[dev.id] = []);
+  plan.added.forEach((i) => {
+    const c = JSON.parse(JSON.stringify(i));
+    normItem(c);
+    items.push(c);
+  });
+  plan.files.forEach((x) => (x.item[x.kind] = x.item[x.kind] || []).push(x.f));
+  byDate(items);
+  const top = Math.max(revOf(dev), revOf(d.report));
+  dev.base = top; // includes everything the other device had
+  dev.rev = top + 1; // ...plus this device's own changes
+  dev.updated = new Date().toISOString();
+  dev.exp = false;
+  BUMPED.add(dev.id);
+  await putI('items:' + dev.id, items);
+  saveMeta();
+  return plan.added.length + plan.files.length;
+}
+// Conflict on one report: shows the merge dialog and does what the user chose.
+// Returns false when nothing was imported.
+async function resolveConflict(d, c, nn, keepArch) {
+  const plan = mergePlan(ITEMS[c.dev.id] || [], d.items);
+  const choice = await mergeDialog(rname(c.dev), plan, noAs(d, nn));
+  if (choice === 'merge') {
+    const n = await doMerge(c.dev, d, plan);
+    toast(
+      L(`${rname(c.dev)}: ${n} item(s) merged.`, `${rname(c.dev)}: ${n} elemento(s) combinado(s).`),
+    );
+    return true;
+  }
+  if (choice === 'copy') {
+    await applyReport(d, keepArch, { copy: true, no: nn });
+    return true;
+  }
+  return false;
+}
 // ---------------------------------------------------------------------------
 // 7. ARCHIVING
 // Archive/restore reports and the Archived tab (read-only detail view).

@@ -9,6 +9,26 @@
 
 const RELEASES = [
   {
+    v: '1.11.0',
+    en: [
+      'Merge a report changed on two devices: the app compares each expense and its files, lists the expenses and files that only the file has, and lets you choose which ones to add to the report on this device. Works when opening a single file and when importing a ZIP or backup.',
+    ],
+    es: [
+      'Combinar un reporte modificado en dos dispositivos: la app compara cada gasto y sus archivos, muestra los gastos y archivos que solo tiene el archivo y te deja elegir cuáles agregar al reporte de este dispositivo. Funciona al abrir un archivo y al importar un ZIP o respaldo.',
+    ],
+  },
+  {
+    v: '1.10.0',
+    en: [
+      'Reports with the same number created separately on two devices are detected when importing: the imported one can get the next free number, or both can keep the same number.',
+      "A report changed on both devices since they were last in sync is detected and never replaced automatically: you choose which version to keep, or keep both (the file's copy gets a new number). In a ZIP or backup, this device's version is kept and the file's copy is added with a new number.",
+    ],
+    es: [
+      'Al importar se detectan los reportes con el mismo número creados por separado en dos dispositivos: al importado se le puede asignar el siguiente número libre, o ambos pueden conservar el mismo número.',
+      'Un reporte modificado en ambos dispositivos desde la última sincronización se detecta y nunca se reemplaza automáticamente: eliges qué versión conservar, o conservas ambas (la copia del archivo recibe un número nuevo). En un ZIP o respaldo se conserva la versión de este dispositivo y la copia del archivo se agrega con un número nuevo.',
+    ],
+  },
+  {
     v: '1.9.0',
     en: [
       'New Security backup in Settings: "Create backup (ZIP)" saves every report (open and archived) with tickets and invoices, plus the settings. "Restore from backup" brings them back on any device.',

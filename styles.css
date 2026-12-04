@@ -538,3 +538,22 @@ a.pdfname::before {
   display: inline-block;
   margin-right: 2px;
 }
+
+/* Merge dialog: one line per expense or file to merge */
+label.mrg {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 6px 0;
+  font-size: 14px;
+  color: var(--ink);
+  white-space: normal;
+}
+label.mrg input {
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  padding: 0;
+  flex: none;
+  margin-top: 2px;
+}
