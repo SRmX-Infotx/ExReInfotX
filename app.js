@@ -24,7 +24,7 @@
 */
 
 // Date and time of this version. It is shown in the footer and compared by Check for updates.
-const BUILD = '2026-12-04T18:09Z';
+const BUILD = '2026-12-04T18:21Z';
 
 // Release notes live in releases.js (loaded before this file). The first entry is the installed version.
 const VERSION = RELEASES[0].v;
@@ -1917,7 +1917,8 @@ const makePdf = (after) => {
   {
     const X0 = 14,
       Y0 = 12,
-      Hh = 22;
+      Hh = 16, // header height in mm (two rows of 8 mm on the right side)
+      half = Hh / 2;
     d.setFillColor(TINT[0], TINT[1], TINT[2]);
     d.rect(94, Y0, 54, Hh, 'F');
     d.setDrawColor(AC[0], AC[1], AC[2]);
@@ -1926,9 +1927,9 @@ const makePdf = (after) => {
     d.setLineWidth(0.25);
     d.line(94, Y0, 94, Y0 + Hh);
     d.line(148, Y0, 148, Y0 + Hh);
-    d.line(94, Y0 + 11, 148, Y0 + 11);
+    d.line(94, Y0 + half, 148, Y0 + half);
     d.line(118, Y0, 118, Y0 + Hh); // divider between Area and Department, and above the date
-    d.line(133, Y0 + 11, 133, Y0 + Hh); // divider between Version and Code
+    d.line(133, Y0 + half, 133, Y0 + Hh); // divider between Version and Code
     setAC(); // title: accent-colored text on a white box (no filled background)
     d.setFont(undefined, 'bold');
     d.setFontSize(12.5);
@@ -1937,18 +1938,19 @@ const makePdf = (after) => {
     setAC();
     d.setFont(undefined, 'bold');
     d.setFontSize(8.5);
-    d.text(HD.area || '', 106, Y0 + 7.2, { align: 'center' });
-    d.text(HD.dept || '', 133, Y0 + 7.2, { align: 'center' });
+    // text baseline = middle of each row + half the letter height (about 1.2 mm)
+    d.text(HD.area || '', 106, Y0 + half / 2 + 1.2, { align: 'center' });
+    d.text(HD.dept || '', 133, Y0 + half / 2 + 1.2, { align: 'center' });
     d.setFont(undefined, 'normal');
     d.setTextColor(60, 60, 60);
-    d.text(HD.date || '', 106, Y0 + 18.2, { align: 'center' });
-    d.text(HD.ver || '', 125.5, Y0 + 18.2, { align: 'center' });
-    d.text(HD.code || '', 140.5, Y0 + 18.2, { align: 'center' });
+    d.text(HD.date || '', 106, Y0 + half * 1.5 + 1.2, { align: 'center' });
+    d.text(HD.ver || '', 125.5, Y0 + half * 1.5 + 1.2, { align: 'center' });
+    d.text(HD.code || '', 140.5, Y0 + half * 1.5 + 1.2, { align: 'center' });
     const LG = REPO_LOGO;
     if (LG) {
       try {
         const l = LG,
-          k = Math.min(44 / l.w, 18 / l.h),
+          k = Math.min(44 / l.w, (Hh - 4) / l.h),
           lw = l.w * k,
           lh = l.h * k;
         d.addImage(l.d, l.t, 148 + (48 - lw) / 2, Y0 + (Hh - lh) / 2, lw, lh);

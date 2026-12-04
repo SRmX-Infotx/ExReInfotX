@@ -9,6 +9,15 @@
 
 const RELEASES = [
   {
+    v: '1.12.2',
+    en: [
+      'Exported PDF: thinner header box (same data and alignment). Document date in the header: 11.12.2026 (config.js).',
+    ],
+    es: [
+      'PDF exportado: caja del encabezado más delgada (mismos datos y alineación). Fecha del documento en el encabezado: 11.12.2026 (config.js).',
+    ],
+  },
+  {
     v: '1.12.1',
     en: ['Exported PDF: the "Total (amount + tips)" line is now centered on the page.'],
     es: [
