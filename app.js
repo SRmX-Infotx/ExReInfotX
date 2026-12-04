@@ -24,7 +24,7 @@
 */
 
 // Date and time of this version. It is shown in the footer and compared by Check for updates.
-const BUILD = '2026-12-04T15:59Z';
+const BUILD = '2026-12-04T16:05Z';
 
 // Release notes live in releases.js (loaded before this file). The first entry is the installed version.
 const VERSION = RELEASES[0].v;
@@ -292,10 +292,19 @@ async function readInv(file, xml) {
   return { name: file.name, pdf: isP, xml: isX, b: await fdata(file) };
 }
 // Shows the in-page confirmation box (window.confirm is blocked on published pages).
-function ask(msg, label, fn) {
+// alt = { label, fn } adds a third button (for example "Update without backup").
+function ask(msg, label, fn, alt) {
   $('dlg-t').textContent = msg;
   $('dlg-ok').textContent = label;
   $('dlg').style.display = 'flex';
+  $('dlg-alt').hidden = !alt;
+  if (alt) {
+    $('dlg-alt').textContent = alt.label;
+    $('dlg-alt').onclick = () => {
+      $('dlg').style.display = 'none';
+      alt.fn();
+    };
+  }
   $('dlg-ok').onclick = () => {
     $('dlg').style.display = 'none';
     fn();
@@ -546,9 +555,7 @@ $('arch-all').onclick = async () => {
   btn.disabled = true;
   btn.textContent = 'Preparing ZIP...';
   try {
-    const z = new JSZip();
-    a.forEach((r) => z.file(reportFileName(r), JSON.stringify(reportData(r))));
-    const blob = await z.generateAsync({ type: 'blob', compression: 'DEFLATE' });
+    const blob = await zipReports(a);
     const day = new Date().toISOString().slice(0, 10);
     fileReady(blob, `${L('Archived reports', 'Reportes archivados')} ${pre()} ${day}.zip`);
   } catch (e) {
@@ -558,6 +565,87 @@ $('arch-all').onclick = async () => {
     btn.disabled = false;
   }
 };
+// One ZIP with a .json file per report (+ settings.json when withSettings is true).
+async function zipReports(list, withSettings) {
+  const z = new JSZip();
+  list.forEach((r) => z.file(reportFileName(r), JSON.stringify(reportData(r))));
+  if (withSettings)
+    z.file(
+      'settings.json',
+      JSON.stringify({
+        app: 'expenses-report-settings',
+        appVersion: VERSION,
+        saved: new Date().toISOString(),
+        p: S.p,
+        seq: S.seq,
+        types: S.types,
+        currs: S.currs,
+        base: S.base,
+        accent: S.accent,
+        theme: S.theme,
+      }),
+    );
+  return z.generateAsync({ type: 'blob', compression: 'DEFLATE' });
+}
+// SECURITY BACKUP: every report (open and archived) with its tickets and invoices, plus the
+// settings, in one ZIP. It is restored with "Restore from backup" / "Open reports from file".
+// onClose (optional) runs when the user closes the Share / Download box.
+async function createBackup(onClose) {
+  if (!window.JSZip) {
+    toast('The ZIP tool did not load. Check your connection and reload the page.');
+    return false;
+  }
+  const btn = $('bk-make'),
+    lbl = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = 'Preparing ZIP...';
+  try {
+    const list = [...S.reports].sort((x, y) => x.no - y.no);
+    const blob = await zipReports(list, true);
+    const now = new Date(),
+      stamp = now.toISOString().slice(0, 16).replace('T', ' ').replace(':', '');
+    S.lastBackup = now.toISOString();
+    saveMeta();
+    showBackupInfo();
+    fileReady(blob, `${L('Backup', 'Respaldo')} ${pre()} ${stamp}.zip`, onClose);
+    return true;
+  } catch (e) {
+    toast('Could not create the file: ' + ((e && e.message) || e), 9000);
+    return false;
+  } finally {
+    btn.textContent = lbl;
+    btn.disabled = false;
+  }
+}
+function showBackupInfo() {
+  $('bk-last').textContent = S.lastBackup
+    ? L('Last backup on this device: ', 'Último respaldo en este dispositivo: ') +
+      fmtWhen(S.lastBackup)
+    : L(
+        'No backup has been created on this device yet.',
+        'Aún no se ha creado un respaldo en este dispositivo.',
+      );
+}
+$('bk-make').onclick = () => createBackup();
+// Restores the settings saved in a backup (types, currencies, colors; employee data only if empty).
+function applySettings(st) {
+  ['types', 'currs', 'base', 'accent', 'theme'].forEach((k) => {
+    if (st[k] !== undefined) S[k] = st[k];
+  });
+  const p = st.p || {};
+  ['name', 'id', 'approver'].forEach((k) => {
+    if (!(S.p[k] || '').trim() && p[k]) S.p[k] = p[k];
+  });
+  S.seq = Math.max(S.seq, st.seq || 1);
+  $('h-name').value = S.p.name;
+  $('h-id').value = S.p.id;
+  $('h-approver').value = S.p.approver;
+  $('h-seq').value = S.seq;
+  if (typeof applyColors === 'function') applyColors();
+  if (typeof renderTypes === 'function') renderTypes();
+  if (typeof fillTypes === 'function') fillTypes();
+  if (typeof renderCurs === 'function') renderCurs();
+}
 // Reads a .json report file or a .zip with several of them. Returns the valid reports found.
 async function readReportFiles(file) {
   const ok = (d) =>
@@ -571,6 +659,7 @@ async function readReportFiles(file) {
       try {
         const d = JSON.parse(await z.files[n].async('string'));
         if (ok(d)) out.push(d);
+        else if (d && d.app === 'expenses-report-settings') out.settings = d;
       } catch (e) {}
     }
   } else {
@@ -659,7 +748,8 @@ async function openReports(e) {
   } catch (err) {
     return toast('The ZIP tool did not load. Check your connection and reload the page.');
   }
-  if (!list.length) return toast('This file is not a saved report from this app.');
+  if (!list.length && !list.settings)
+    return toast('This file is not a saved report from this app.');
   const fromZip = list.length > 1 || /\.zip$/i.test(file.name);
   if (!fromZip) {
     // One report: tell the user how its version compares and ask when something would be replaced.
@@ -717,11 +807,19 @@ async function openReports(e) {
       return `• ${n} (${fv}): ${L('already up to date', 'ya está actualizado')}`;
     return `• ${n}: ⚠ ${L('file out of date', 'archivo desactualizado')} (${fv}, ${L('device', 'dispositivo')} ${dv}), ${L('skipped', 'se omite')}`;
   };
+  const st = list.settings;
   const summary =
     L(`${list.length} report(s) in the file:`, `${list.length} reporte(s) en el archivo:`) +
     '\n' +
-    res.map(line).join('\n');
-  if (!take.length)
+    res.map(line).join('\n') +
+    (st
+      ? '\n• ' +
+        L(
+          'Settings (expense types, currencies, colors): will be restored',
+          'Ajustes (tipos de gasto, monedas, colores): se restauran',
+        )
+      : '');
+  if (!take.length && !st)
     return ask(
       summary + '\n\n' + L('Nothing to import.', 'No hay nada que importar.'),
       'OK',
@@ -730,10 +828,13 @@ async function openReports(e) {
   ask(
     summary +
       '\n\n' +
-      L(`Import ${take.length} report(s)?`, `¿Importar ${take.length} reporte(s)?`),
-    L('Import', 'Importar'),
+      (take.length
+        ? L(`Import ${take.length} report(s)?`, `¿Importar ${take.length} reporte(s)?`)
+        : L('Restore the settings?', '¿Restaurar los ajustes?')),
+    take.length ? L('Import', 'Importar') : L('Restore', 'Restaurar'),
     async () => {
       for (const x of take) await applyReport(x.d, true);
+      if (st) applySettings(st);
       refreshAll();
       toast(L(`${take.length} report(s) imported.`, `${take.length} reporte(s) importado(s).`));
     },
@@ -741,6 +842,7 @@ async function openReports(e) {
 }
 $('openr').onchange = openReports;
 $('openr2').onchange = openReports;
+$('openr3').onchange = openReports;
 
 // ---------------------------------------------------------------------------
 // 7. ARCHIVING
@@ -1395,7 +1497,8 @@ function toast(m, ms = 5000) {
   }, ms);
 }
 // Shows the box with Share and Download buttons when the ZIP is ready.
-function fileReady(blob, fn) {
+// onClose (optional) runs when the user closes the box.
+function fileReady(blob, fn, onClose) {
   const file = new File([blob], fn, { type: blob.type || 'application/octet-stream' }),
     can = !!(navigator.canShare && navigator.canShare({ files: [file] }));
   $('fr-t').textContent = `${fn} is ready (${(blob.size / 1048576).toFixed(1)} MB).`;
@@ -1412,6 +1515,7 @@ function fileReady(blob, fn) {
   $('fr-dl').onclick = () => dl(blob, fn);
   $('fr-close').onclick = () => {
     $('fr').style.display = 'none';
+    if (onClose) onClose();
   };
 }
 // Builds the ZIP of tickets and invoices of the selected report. When pdf = {blob, fn} is given,
@@ -1981,6 +2085,7 @@ function setFoot() {
   $('foot').textContent = 'v' + VERSION + ' · ' + tr('Last updated: ') + fmtB(BUILD);
   $('upd-cur').textContent = tr('Installed version: ') + 'v' + VERSION + ' · ' + fmtB(BUILD);
   renderReleases();
+  showBackupInfo();
 }
 // Draws the release notes list in Settings, in the current language.
 function renderReleases() {
@@ -2011,7 +2116,49 @@ $('upd-btn').onclick = async () => {
   }
   b.disabled = false;
 };
-$('upd-go').onclick = async () => {
+// True when the New expense form has data that was not added yet (tickets, invoices, text, amount).
+function formHasData() {
+  return !!(
+    tks.length ||
+    invs.length ||
+    $('f-desc').value.trim() ||
+    $('f-amt').value ||
+    $('f-tipamt').value ||
+    $('f-famt').value
+  );
+}
+// Update now: 1) the New expense form must be empty, 2) offer a security backup, 3) update.
+$('upd-go').onclick = () => {
+  if (formHasData())
+    return ask(
+      L(
+        'The New expense form has a ticket or data that has not been added yet.\nAdd the expense (or clear the form) before updating, so nothing is lost.',
+        'El formulario Nuevo gasto tiene un ticket o datos que aún no se han agregado.\nAgrega el gasto (o limpia el formulario) antes de actualizar, para no perder nada.',
+      ),
+      L('Go to the form', 'Ir al formulario'),
+      () => {
+        tab('main');
+        $('f-desc').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      },
+    );
+  ask(
+    L(
+      'Create a security backup before updating?\nYour reports are kept during the update. The backup protects them in case something goes wrong. Save the file in Files, iCloud Drive or OneDrive.',
+      '¿Crear un respaldo de seguridad antes de actualizar?\nTus reportes se conservan durante la actualización. El respaldo los protege por si algo sale mal. Guarda el archivo en Archivos, iCloud Drive o OneDrive.',
+    ),
+    L('Create backup', 'Crear respaldo'),
+    () =>
+      createBackup(() =>
+        ask(
+          L('Backup created. Update now?', 'Respaldo creado. ¿Actualizar ahora?'),
+          L('Update now', 'Actualizar ahora'),
+          doUpdate,
+        ),
+      ),
+    { label: L('Update without backup', 'Actualizar sin respaldo'), fn: doUpdate },
+  );
+};
+async function doUpdate() {
   $('upd-go').disabled = true;
   $('upd-msg').textContent = 'Updating...';
   try {
@@ -2030,6 +2177,7 @@ $('upd-go').onclick = async () => {
     'index.html',
     'app.js',
     'styles.css',
+    'releases.js',
     'translations.js',
     'config.js',
     'logo.png',
@@ -2038,7 +2186,7 @@ $('upd-go').onclick = async () => {
   ];
   await Promise.all(files.map((f) => fetch(f, { cache: 'reload' }).catch(() => null)));
   location.replace(location.pathname + '?u=' + Date.now());
-};
+}
 fillTypes();
 fillCurs();
 renderCurs();

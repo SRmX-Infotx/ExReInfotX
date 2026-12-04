@@ -83,6 +83,11 @@ const ES = {
   'App updates': 'Actualizaciones de la app',
   'Save report to file': 'Guardar reporte en archivo',
   'Open report from file': 'Abrir reporte desde archivo',
+  'Security backup': 'Respaldo de seguridad',
+  'Saves all your reports (open and archived) with their tickets and invoices, plus your settings, in one ZIP file. Keep it outside the phone: Files, iCloud Drive, OneDrive or email. To restore it on any device, use Restore from backup.':
+    'Guarda todos tus reportes (abiertos y archivados) con sus tickets y facturas, más tus ajustes, en un archivo ZIP. Guárdalo fuera del teléfono: Archivos, iCloud Drive, OneDrive o correo. Para restaurarlo en cualquier dispositivo, usa Restaurar desde respaldo.',
+  'Create backup (ZIP)': 'Crear respaldo (ZIP)',
+  'Restore from backup': 'Restaurar desde respaldo',
   'Could not open the file.': 'No se pudo abrir el archivo.',
   'Open reports from file (.json / .zip)': 'Abrir reportes desde archivo (.json / .zip)',
   'Export all archived reports (ZIP)': 'Exportar todos los reportes archivados (ZIP)',

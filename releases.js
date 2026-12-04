@@ -9,6 +9,17 @@
 
 const RELEASES = [
   {
+    v: '1.9.0',
+    en: [
+      'New Security backup in Settings: "Create backup (ZIP)" saves every report (open and archived) with tickets and invoices, plus the settings. "Restore from backup" brings them back on any device.',
+      'Update now first checks that the New expense form has no ticket or data that was not added, and offers to create a security backup before updating.',
+    ],
+    es: [
+      'Nuevo Respaldo de seguridad en Ajustes: "Crear respaldo (ZIP)" guarda todos los reportes (abiertos y archivados) con tickets y facturas, más los ajustes. "Restaurar desde respaldo" los recupera en cualquier dispositivo.',
+      'Actualizar ahora primero revisa que el formulario Nuevo gasto no tenga un ticket o datos sin agregar, y ofrece crear un respaldo de seguridad antes de actualizar.',
+    ],
+  },
+  {
     v: '1.8.1',
     en: [
       'PDF invoices can now be previewed too: tap the file name in the New expense form, in the expense list or in an archived report.',
