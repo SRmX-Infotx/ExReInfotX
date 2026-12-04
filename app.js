@@ -24,7 +24,7 @@
 */
 
 // Date and time of this version. It is shown in the footer and compared by Check for updates.
-const BUILD = '2026-12-04T15:26Z';
+const BUILD = '2026-12-04T15:54Z';
 
 // Release notes live in releases.js (loaded before this file). The first entry is the installed version.
 const VERSION = RELEASES[0].v;
@@ -258,6 +258,20 @@ const fdata = (f) =>
     fr.onerror = rej;
     fr.readAsDataURL(f);
   });
+// Opens a PDF file attached to an expense (ticket) in the full-screen preview.
+function previewFile(f) {
+  if (!f || !f.b) return;
+  try {
+    const [head, data] = f.b.split(','),
+      bin = atob(data),
+      u = new Uint8Array(bin.length);
+    for (let k = 0; k < bin.length; k++) u[k] = bin.charCodeAt(k);
+    const type = (head.match(/^data:([^;]+)/) || [])[1] || 'application/pdf';
+    preview(new Blob([u], { type }), f.name);
+  } catch (e) {
+    toast('Could not open the file.');
+  }
+}
 const PDFTHUMB =
   'data:image/svg+xml,' +
   encodeURIComponent(
@@ -841,7 +855,7 @@ function archDetail(id) {
               i,
               k,
             ) => `<div class="row" style="align-items:flex-start"><span class="num">#${pad(k + 1, 2)}</span><div class="grow"><div><b>${esc(descFull(i))}</b> · ${esc(i.meal || '')}</div><div class="sub" style="margin:0">${esc(i.date)}${i.dc && i.fcur ? ' · ' + esc(i.fcur) + (i.famt ? ' ' + i.famt.toFixed(2) : '') : ''}${i.tipAmt ? ' · tip ' + i.tipAmt.toFixed(2) : ''}</div>
-<div class="acts">${i.tickets.map((t, j) => (t.d ? `<img class="thumb" data-avi="${k}:${j}" src="${t.d}" alt="Ticket ${k + 1}-${j + 1}">` : `<span class="chip" style="color:var(--ink)"><span class="cn">${esc(t.name)}</span></span>`)).join('')}</div>
+<div class="acts">${i.tickets.map((t, j) => (t.d ? `<img class="thumb" data-avi="${k}:${j}" src="${t.d}" alt="Ticket ${k + 1}-${j + 1}">` : `<span class="chip" style="color:var(--ink)"><span class="cn"><a data-avp="${k}:${j}" class="pdfname" aria-label="Preview ${esc(t.name)}">${esc(t.name)}</a></span></span>`)).join('')}</div>
 <div class="acts">${i.invs.length ? i.invs.map((f) => `<span class="chip"><span class="cn">${esc(f.name)}</span></span>`).join('') : '<span class="tag warn">No invoice</span>'}</div></div><div class="amt">${(i.amt + i.tipAmt).toFixed(2)} ${esc(base())}</div></div>`,
           )
           .join('')
@@ -906,6 +920,13 @@ function archDetail(id) {
         if (t.d) open(t.d);
       }),
   );
+  D.querySelectorAll('[data-avp]').forEach(
+    (a) =>
+      (a.onclick = () => {
+        const [k, j] = a.dataset.avp.split(':');
+        previewFile(it[+k].tickets[+j]);
+      }),
+  );
 }
 // ---------------------------------------------------------------------------
 // 8. EXPENSE FORM AND EXPENSE LIST
@@ -918,7 +939,7 @@ function drawPrev() {
     .map((t, k) =>
       t.d
         ? `<span style="position:relative"><img class="thumb" src="${t.d}" alt="Ticket file ${k + 1}" data-pv="${k}"><button data-px="${k}" aria-label="Remove file" class="x">✕</button></span>`
-        : `<span class="chip" style="color:var(--ink)"><span class="cn">${esc(t.name)}</span><a data-px="${k}" aria-label="Remove file">✕</a></span>`,
+        : `<span class="chip" style="color:var(--ink)"><span class="cn"><a data-pp="${k}" class="pdfname" aria-label="Preview ${esc(t.name)}">${esc(t.name)}</a></span><a data-px="${k}" aria-label="Remove file">✕</a></span>`,
     )
     .join('');
   $('f-hint').textContent = tks.length
@@ -937,6 +958,10 @@ function drawPrev() {
         const t = tks[+m.dataset.pv];
         if (t.d) open(t.d);
       }),
+  );
+  // PDF tickets: tap the name to preview the file
+  P.querySelectorAll('[data-pp]').forEach(
+    (a) => (a.onclick = () => previewFile(tks[+a.dataset.pp])),
   );
 }
 const gotT = async (e) => {
@@ -1088,7 +1113,7 @@ function render() {
           (i, k) => `<div class="row"><span class="num">#${pad(k + 1, 2)}</span>
  ${i.tickets.some((t) => t.d) ? `<div class="thumbs">${i.tickets.map((t, j) => (t.d ? `<span style="position:relative"><img class="thumb" data-v="${i.id}:${j}" src="${t.d}" alt="Ticket ${k + 1}-${j + 1}">${i.tickets.length > 1 ? `<button data-rt="${i.id}:${j}" aria-label="Remove file" class="x">✕</button>` : ''}</span>` : '')).join('')}</div>` : ''}
  <div class="grow"><div><b>${esc(descFull(i))}</b> · ${esc(i.meal)}</div><div class="sub" style="margin:0">${esc(i.date)}</div>
- ${i.tickets.some((t) => !t.d) ? `<div class="acts">${i.tickets.map((t, j) => (t.d ? '' : `<span class="chip" style="color:var(--ink)"><span class="cn">${esc(t.name)}</span>${i.tickets.length > 1 ? `<a data-rt="${i.id}:${j}" aria-label="Remove file">✕</a>` : ''}</span>`)).join('')}</div>` : ''}<div class="acts"><span class="tag ok">Tickets ✓ ${i.tickets.length}</span><span class="tag" style="display:inline-flex;align-items:center;gap:8px;color:var(--ink)"><label style="display:inline-flex;align-items:center;gap:6px;margin:0;color:var(--ink);font-size:13px"><input type="checkbox" data-tipc="${i.id}"${i.tip ? ' checked' : ''} style="width:18px;height:18px;min-height:0;padding:0">Tip</label>${i.tip ? `<input type="number" step="0.01" min="0" inputmode="decimal" data-tip="${i.id}" value="${i.tipAmt || ''}" placeholder="0.00" style="width:84px;min-height:32px;padding:3px 8px;font-size:14px">` : ''}</span><span class="tag" style="display:inline-flex;align-items:center;gap:8px;color:var(--ink)"><label style="display:inline-flex;align-items:center;gap:6px;margin:0;color:var(--ink);font-size:13px"><input type="checkbox" data-dcc="${i.id}"${i.dc ? ' checked' : ''} style="width:18px;height:18px;min-height:0;padding:0">Different currency</label>${i.dc ? `<select data-fc="${i.id}" style="width:88px;min-height:32px;padding:3px 8px;font-size:14px">${curOpts(i.fcur)}</select><input type="number" step="0.01" min="0" inputmode="decimal" data-fa="${i.id}" value="${i.famt || ''}" placeholder="0.00" style="width:96px;min-height:32px;padding:3px 8px;font-size:14px">` : ''}</span>${i.invs.length ? `<span class="tag ${hasPdf(i) ? 'ok' : 'warn'}">Invoice PDF ${hasPdf(i) ? '✓' : 'missing'}</span><span class="tag ${hasXml(i) ? 'ok' : 'warn'}">XML ${hasXml(i) ? '✓' : 'missing'}</span>` : '<span class="tag warn">No invoice</span>'}</div>${i.invs.length ? `<div class="acts">${i.invs.map((f, j) => `<span class="chip"><span class="cn">${f.d ? `<a data-vi="${i.id}:${j}" style="text-decoration:underline;padding:0;margin:0;font-size:inherit">${esc(f.name)}</a>` : esc(f.name)}</span><a data-ri="${i.id}:${j}" aria-label="Remove">✕</a></span>`).join('')}</div>` : ''}
+ ${i.tickets.some((t) => !t.d) ? `<div class="acts">${i.tickets.map((t, j) => (t.d ? '' : `<span class="chip" style="color:var(--ink)"><span class="cn"><a data-vp="${i.id}:${j}" class="pdfname" aria-label="Preview ${esc(t.name)}">${esc(t.name)}</a></span>${i.tickets.length > 1 ? `<a data-rt="${i.id}:${j}" aria-label="Remove file">✕</a>` : ''}</span>`)).join('')}</div>` : ''}<div class="acts"><span class="tag ok">Tickets ✓ ${i.tickets.length}</span><span class="tag" style="display:inline-flex;align-items:center;gap:8px;color:var(--ink)"><label style="display:inline-flex;align-items:center;gap:6px;margin:0;color:var(--ink);font-size:13px"><input type="checkbox" data-tipc="${i.id}"${i.tip ? ' checked' : ''} style="width:18px;height:18px;min-height:0;padding:0">Tip</label>${i.tip ? `<input type="number" step="0.01" min="0" inputmode="decimal" data-tip="${i.id}" value="${i.tipAmt || ''}" placeholder="0.00" style="width:84px;min-height:32px;padding:3px 8px;font-size:14px">` : ''}</span><span class="tag" style="display:inline-flex;align-items:center;gap:8px;color:var(--ink)"><label style="display:inline-flex;align-items:center;gap:6px;margin:0;color:var(--ink);font-size:13px"><input type="checkbox" data-dcc="${i.id}"${i.dc ? ' checked' : ''} style="width:18px;height:18px;min-height:0;padding:0">Different currency</label>${i.dc ? `<select data-fc="${i.id}" style="width:88px;min-height:32px;padding:3px 8px;font-size:14px">${curOpts(i.fcur)}</select><input type="number" step="0.01" min="0" inputmode="decimal" data-fa="${i.id}" value="${i.famt || ''}" placeholder="0.00" style="width:96px;min-height:32px;padding:3px 8px;font-size:14px">` : ''}</span>${i.invs.length ? `<span class="tag ${hasPdf(i) ? 'ok' : 'warn'}">Invoice PDF ${hasPdf(i) ? '✓' : 'missing'}</span><span class="tag ${hasXml(i) ? 'ok' : 'warn'}">XML ${hasXml(i) ? '✓' : 'missing'}</span>` : '<span class="tag warn">No invoice</span>'}</div>${i.invs.length ? `<div class="acts">${i.invs.map((f, j) => `<span class="chip"><span class="cn">${f.d ? `<a data-vi="${i.id}:${j}" style="text-decoration:underline;padding:0;margin:0;font-size:inherit">${esc(f.name)}</a>` : esc(f.name)}</span><a data-ri="${i.id}:${j}" aria-label="Remove">✕</a></span>`).join('')}</div>` : ''}
  <div class="acts"><label class="btn">+ Ticket files<input type="file" multiple hidden data-at="${i.id}"></label><label class="btn">+ Invoice files (PDF + XML)<input type="file" multiple hidden data-a="${i.id}"></label><button data-del="${i.id}">Delete</button></div></div>
  <div class="amt" style="text-align:right">${tv(i).toFixed(2)} ${esc(base())}${i.tipAmt ? `<div class="sub" style="margin:0;font-weight:400;font-size:13px">incl. tip ${i.tipAmt.toFixed(2)}</div>` : ''}${i.dc && i.fcur ? `<div class="sub" style="margin:0;font-weight:400;font-size:13px">Different currency: ${esc(i.fcur)}${i.famt ? ' ' + i.famt.toFixed(2) : ''}</div>` : ''}</div></div>`,
         )
@@ -1101,6 +1126,14 @@ function render() {
         const [id, j] = e.dataset.v.split(':'),
           t = it.find((x) => x.id == id).tickets[+j];
         if (t.d) open(t.d);
+      }),
+  );
+  // PDF tickets in the list: tap the name to preview the file
+  L.querySelectorAll('[data-vp]').forEach(
+    (a) =>
+      (a.onclick = () => {
+        const [id, j] = a.dataset.vp.split(':');
+        previewFile(it.find((x) => x.id == id).tickets[+j]);
       }),
   );
   L.querySelectorAll('[data-rt]').forEach(

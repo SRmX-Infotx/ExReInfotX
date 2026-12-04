@@ -83,6 +83,7 @@ const ES = {
   'App updates': 'Actualizaciones de la app',
   'Save report to file': 'Guardar reporte en archivo',
   'Open report from file': 'Abrir reporte desde archivo',
+  'Could not open the file.': 'No se pudo abrir el archivo.',
   'Open reports from file (.json / .zip)': 'Abrir reportes desde archivo (.json / .zip)',
   'Export all archived reports (ZIP)': 'Exportar todos los reportes archivados (ZIP)',
   'This file is not a saved report from this app.':
@@ -311,6 +312,7 @@ const RULES = [
   [/^Could not create the ZIP: (.*)$/, 'No se pudo crear el ZIP: $1'],
   [/^Could not create the file: (.*)$/, 'No se pudo crear el archivo: $1'],
   [/^Report opened: (.*)$/, 'Reporte abierto: $1'],
+  [/^Preview (.+)$/, 'Ver $1'],
   [
     /^(.+) already exists on this device\. Replace it with the version in this file\?$/,
     '$1 ya existe en este dispositivo. ¿Reemplazarlo con la versión de este archivo?',

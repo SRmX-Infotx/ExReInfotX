@@ -9,6 +9,15 @@
 
 const RELEASES = [
   {
+    v: '1.8.0',
+    en: [
+      'PDF tickets can now be previewed: tap the file name, both in the New expense form and in the expenses already added (also in archived reports).',
+    ],
+    es: [
+      'Ahora se pueden ver los tickets en PDF: toca el nombre del archivo, tanto en el formulario Nuevo gasto como en los gastos ya agregados (también en reportes archivados).',
+    ],
+  },
+  {
     v: '1.7.2',
     en: [
       'Internal change: the release notes are now kept in their own file (releases.js). No visible changes.',

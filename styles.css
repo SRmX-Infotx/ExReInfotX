@@ -522,3 +522,19 @@ footer {
 #rel-card[open] > summary::after {
   content: '▴';
 }
+
+/* PDF file names that open a preview when tapped */
+a.pdfname {
+  text-decoration: underline;
+  cursor: pointer;
+  padding: 0;
+  margin: 0;
+  font-size: inherit;
+  color: inherit;
+}
+a.pdfname::before {
+  content: '📄 ';
+  text-decoration: none;
+  display: inline-block;
+  margin-right: 2px;
+}
