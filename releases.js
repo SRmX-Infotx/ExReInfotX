@@ -9,6 +9,13 @@
 
 const RELEASES = [
   {
+    v: '1.12.1',
+    en: ['Exported PDF: the "Total (amount + tips)" line is now centered on the page.'],
+    es: [
+      'PDF exportado: el renglón "Total (importe + propinas)" ahora está centrado en la página.',
+    ],
+  },
+  {
     v: '1.12.0',
     en: [
       'The Account field was removed from "This report" (and from the PDF).',

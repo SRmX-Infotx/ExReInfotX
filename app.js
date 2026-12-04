@@ -24,7 +24,7 @@
 */
 
 // Date and time of this version. It is shown in the footer and compared by Check for updates.
-const BUILD = '2026-12-04T18:05Z';
+const BUILD = '2026-12-04T18:09Z';
 
 // Release notes live in releases.js (loaded before this file). The first entry is the installed version.
 const VERSION = RELEASES[0].v;
@@ -2053,10 +2053,10 @@ const makePdf = (after) => {
   d.text(sA.toFixed(2), 114, y + 4, { align: 'right' });
   d.text(sT.toFixed(2), 130, y + 4, { align: 'right' });
   d.text((sA + sT).toFixed(2), 148, y + 4, { align: 'right' });
-  // Total to pay (amount + tips) on its own line, so it is easy to find.
+  // Total to pay (amount + tips) on its own line, centered on the page, so it is easy to find.
   d.setFontSize(10);
-  d.text(tr('Total (amount + tips): ') + (sA + sT).toFixed(2) + ' ' + c, 196, y + 11, {
-    align: 'right',
+  d.text(tr('Total (amount + tips): ') + (sA + sT).toFixed(2) + ' ' + c, 105, y + 11, {
+    align: 'center',
   });
   y += 7;
   d.setFont(undefined, 'normal');
