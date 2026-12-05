@@ -9,6 +9,15 @@
 
 const RELEASES = [
   {
+    v: '1.14.0',
+    en: [
+      'Automatic backup on PC (Chrome / Edge): in Settings → Security backup, choose a folder once (for example a OneDrive folder) and every change is backed up there automatically, one file per day, keeping the last 14 days.',
+    ],
+    es: [
+      'Respaldo automático en PC (Chrome / Edge): en Ajustes → Respaldo de seguridad, elige una carpeta una vez (por ejemplo una carpeta de OneDrive) y cada cambio se respalda ahí automáticamente, un archivo por día, conservando los últimos 14 días.',
+    ],
+  },
+  {
     v: '1.13.1',
     en: [
       'Backup reminder: now only a notice on the Reports tab (the buttons are in Settings → Security backup). It appears only when the reports were changed and the last backup is 7 or more days old, or when no backup was ever made.',

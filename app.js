@@ -24,7 +24,7 @@
 */
 
 // Date and time of this version. It is shown in the footer and compared by Check for updates.
-const BUILD = '2026-12-05T02:12Z';
+const BUILD = '2026-12-05T02:23Z';
 
 // Release notes live in releases.js (loaded before this file). The first entry is the installed version.
 const VERSION = RELEASES[0].v;
@@ -531,6 +531,7 @@ function touch(r) {
   }
   r.updated = new Date().toISOString();
   showBackupReminder(); // a change may make the backup notice appear
+  autoSoon(); // automatic backup to a folder (PC), if it is on
 }
 // The saved-file contents of one report.
 // sync = true when the file is meant for another device: both copies are then "in sync" (base),
@@ -628,7 +629,7 @@ async function createBackup(onClose) {
     const list = [...S.reports].sort((x, y) => x.no - y.no);
     const blob = await zipReports(list, true);
     const now = new Date(),
-      stamp = now.toISOString().slice(0, 16).replace('T', ' ').replace(':', '');
+      stamp = `${localDay(now)} ${pad(now.getHours(), 2)}${pad(now.getMinutes(), 2)}`;
     S.lastBackup = now.toISOString();
     saveMeta();
     showBackupInfo();
@@ -663,6 +664,7 @@ function showBackupInfo() {
           )
         : '');
   showBackupReminder();
+  showAutoInfo();
 }
 // ---- Backup reminder ------------------------------------------------------
 // A notice on the Reports tab (no buttons: backups are made in Settings → Security backup).
@@ -691,6 +693,170 @@ function showBackupReminder() {
         'Aún no has hecho un respaldo de seguridad. Tus reportes solo están guardados en este dispositivo. Créalo en Ajustes → Respaldo de seguridad.',
       );
   b.hidden = false;
+}
+// ---- Automatic backup to a folder (PC: Chrome / Edge) ---------------------
+// The user picks a folder once (for example a OneDrive folder). After that, every change is
+// backed up there automatically (30 s after the last change, and when the app is hidden/closed):
+//   "Backup <USERID> <YYYY-MM-DD>.zip"  one file per day (overwritten during the day);
+//   files of this kind older than AUTO_KEEP days are deleted.
+// The folder handle is kept in IndexedDB (key 'bkdir'). Browsers may ask again for permission
+// after a restart; then the "Resume" button appears.
+var AUTO_KEEP = 14;
+// Local date as YYYY-MM-DD (toISOString() would give the UTC date, a day ahead in the evening).
+function localDay(t = new Date()) {
+  return `${t.getFullYear()}-${pad(t.getMonth() + 1, 2)}-${pad(t.getDate(), 2)}`;
+}
+var AUTO_DIR = null; // FileSystemDirectoryHandle
+var AUTO_TIMER = null;
+var AUTO_BUSY = false;
+var AUTO_OK = typeof window.showDirectoryPicker === 'function';
+async function autoPerm(ask) {
+  if (!AUTO_DIR) return false;
+  try {
+    const o = { mode: 'readwrite' };
+    if ((await AUTO_DIR.queryPermission(o)) === 'granted') return true;
+    return ask ? (await AUTO_DIR.requestPermission(o)) === 'granted' : false;
+  } catch (e) {
+    return false;
+  }
+}
+async function autoBackup() {
+  clearTimeout(AUTO_TIMER);
+  AUTO_TIMER = null;
+  if (AUTO_BUSY || !AUTO_DIR || !window.JSZip) return;
+  if (!(await autoPerm(false))) return showAutoInfo();
+  AUTO_BUSY = true;
+  try {
+    const list = [...S.reports].sort((x, y) => x.no - y.no);
+    const blob = await zipReports(list, true);
+    const name = `${L('Backup', 'Respaldo')} ${pre()} ${localDay()}.zip`;
+    const fh = await AUTO_DIR.getFileHandle(name, { create: true });
+    const w = await fh.createWritable();
+    await w.write(blob);
+    await w.close();
+    S.lastBackup = S.lastAutoBackup = new Date().toISOString();
+    S.autoErr = '';
+    saveMeta();
+    await autoPrune();
+  } catch (e) {
+    S.autoErr = (e && e.message) || String(e);
+    saveMeta();
+  } finally {
+    AUTO_BUSY = false;
+    showBackupInfo();
+  }
+}
+// Deletes this app's daily backup files older than AUTO_KEEP days (other files are never touched).
+async function autoPrune() {
+  const limit = localDay(new Date(Date.now() - AUTO_KEEP * 864e5));
+  const re = /^(Backup|Respaldo) \S+ (\d{4}-\d{2}-\d{2})\.zip$/;
+  try {
+    for await (const [n, h] of AUTO_DIR.entries()) {
+      const m = n.match(re);
+      if (h.kind === 'file' && m && m[2] < limit) await AUTO_DIR.removeEntry(n);
+    }
+  } catch (e) {}
+}
+// Called after every change (from touch()): backs up 30 s after the last change.
+function autoSoon() {
+  if (!AUTO_DIR) return;
+  clearTimeout(AUTO_TIMER);
+  AUTO_TIMER = setTimeout(autoBackup, 30000);
+}
+// A change is pending and the app is being hidden or closed: back up right away.
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden' && AUTO_TIMER) autoBackup();
+});
+async function showAutoInfo() {
+  const box = $('auto-box');
+  if (!box) return;
+  if (!AUTO_OK) {
+    $('auto-info').textContent = L(
+      'Automatic backup is available on a PC with Chrome or Edge. On this device, use Create backup.',
+      'El respaldo automático está disponible en una PC con Chrome o Edge. En este dispositivo, usa Crear respaldo.',
+    );
+    $('auto-pick').hidden =
+      $('auto-resume').hidden =
+      $('auto-now').hidden =
+      $('auto-stop').hidden =
+        true;
+    return;
+  }
+  const on = !!AUTO_DIR,
+    ok = on && (await autoPerm(false));
+  $('auto-pick').hidden = on;
+  $('auto-now').hidden = $('auto-stop').hidden = !on;
+  $('auto-resume').hidden = !on || ok;
+  $('auto-info').textContent = !on
+    ? L(
+        'Off. Choose a folder (for example a OneDrive folder) and every change will be backed up there automatically.',
+        'Desactivado. Elige una carpeta (por ejemplo una carpeta de OneDrive) y cada cambio se respaldará ahí automáticamente.',
+      )
+    : (ok
+        ? L('On · folder: ', 'Activado · carpeta: ')
+        : L(
+            'Paused: the browser needs your permission again for the folder ',
+            'En pausa: el navegador necesita de nuevo tu permiso para la carpeta ',
+          )) +
+      `"${AUTO_DIR.name}"` +
+      (S.lastAutoBackup
+        ? L(' · last automatic backup: ', ' · último respaldo automático: ') +
+          fmtWhen(S.lastAutoBackup)
+        : '') +
+      (S.autoErr ? L(' · last error: ', ' · último error: ') + S.autoErr : '');
+}
+$('auto-pick').onclick = async () => {
+  try {
+    const dir = await window.showDirectoryPicker({ id: 'expenses-backup', mode: 'readwrite' });
+    AUTO_DIR = dir;
+    await putI('bkdir', dir);
+    await autoBackup();
+    toast(L('Automatic backup is on.', 'El respaldo automático está activado.'));
+  } catch (e) {
+    if (e && e.name !== 'AbortError')
+      toast(L('Could not use that folder.', 'No se pudo usar esa carpeta.'));
+  }
+  showAutoInfo();
+};
+$('auto-resume').onclick = async () => {
+  if (await autoPerm(true)) await autoBackup();
+  showAutoInfo();
+};
+$('auto-now').onclick = async () => {
+  if (await autoPerm(true)) {
+    await autoBackup();
+    toast(
+      S.autoErr
+        ? L('The automatic backup failed: ', 'Falló el respaldo automático: ') + S.autoErr
+        : L('Backup saved in the folder.', 'Respaldo guardado en la carpeta.'),
+    );
+  }
+  showAutoInfo();
+};
+$('auto-stop').onclick = () =>
+  ask(
+    L(
+      'Stop the automatic backup? The backups already in the folder are kept.',
+      '¿Desactivar el respaldo automático? Los respaldos que ya están en la carpeta se conservan.',
+    ),
+    L('Stop', 'Desactivar'),
+    async () => {
+      AUTO_DIR = null;
+      clearTimeout(AUTO_TIMER);
+      await delI('bkdir');
+      showAutoInfo();
+    },
+  );
+// At startup: load the saved folder and, if changes were made since the last backup, back up.
+async function autoStart() {
+  if (!AUTO_OK) return showAutoInfo();
+  try {
+    AUTO_DIR = (await getI('bkdir')) || null;
+  } catch (e) {
+    AUTO_DIR = null;
+  }
+  await showAutoInfo();
+  if (AUTO_DIR && S.reports.some((r) => (r.updated || '') > (S.lastAutoBackup || ''))) autoSoon();
 }
 // ---- Persistent storage ---------------------------------------------------
 // Asks the browser not to delete this app's data when the device is low on space.
@@ -2764,6 +2930,7 @@ startObs();
   render();
   showBackupReminder();
   askPersist();
+  autoStart();
 })();
 if ('serviceWorker' in navigator)
   navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
