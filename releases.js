@@ -9,6 +9,16 @@
 
 const RELEASES = [
   {
+    v: '1.12.4',
+    en: ['PDF header date now uses the day.month.year format: 04.12.2026.'],
+    es: ['La fecha del encabezado del PDF ahora usa el formato día.mes.año: 04.12.2026.'],
+  },
+  {
+    v: '1.12.3',
+    en: ['Document date in the PDF header changed to 12.04.2026 (config.js).'],
+    es: ['La fecha del documento en el encabezado del PDF cambió a 12.04.2026 (config.js).'],
+  },
+  {
     v: '1.12.2',
     en: [
       'Exported PDF: thinner header box (same data and alignment). Document date in the header: 11.12.2026 (config.js).',
