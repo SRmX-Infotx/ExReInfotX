@@ -9,6 +9,15 @@
 
 const RELEASES = [
   {
+    v: '1.16.0',
+    en: [
+      'Exported PDF: digital-signature fields over the three signature lines (employee, approver, accounting). In Adobe Acrobat / Reader each person clicks their field and signs with their certificate.',
+    ],
+    es: [
+      'PDF exportado: campos de firma digital sobre las tres líneas de firma (empleado, aprobador, contabilidad). En Adobe Acrobat / Reader cada persona hace clic en su campo y firma con su certificado.',
+    ],
+  },
+  {
     v: '1.15.0',
     en: [
       'Expenses and documents: the date of an expense that was already added can be changed. The list is re-sorted by date and renumbered.',

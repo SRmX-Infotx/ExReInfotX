@@ -24,7 +24,7 @@
 */
 
 // Date and time of this version. It is shown in the footer and compared by Check for updates.
-const BUILD = '2026-12-10T20:17Z';
+const BUILD = '2026-12-10T20:37Z';
 
 // Release notes live in releases.js (loaded before this file). The first entry is the installed version.
 const VERSION = RELEASES[0].v;
@@ -2129,6 +2129,85 @@ $('all').onclick = async () => {
   }
 };
 // PDF export: header box, report fields, expenses table, totals and signatures, then the preview.
+// Adds empty digital-signature fields to a finished PDF (as an incremental update, so the PDF
+// itself is not rewritten). In Adobe Acrobat / Reader each person clicks their field and signs
+// with their certificate. bin = the PDF as a binary string (one char per byte).
+// fields = [{ name, tip, x1, y1, x2, y2 }] in mm, measured from the top-left corner of the LAST page.
+// Throws if the PDF has an unexpected structure (the caller then keeps the PDF without fields).
+function addSignFields(bin, fields) {
+  const objText = (n) => {
+    const m = new RegExp('(^|[\\r\\n])' + n + ' 0 obj').exec(bin);
+    if (!m) throw new Error('object ' + n + ' not found');
+    const s = m.index + m[0].length,
+      e = bin.indexOf('endobj', s);
+    return bin.slice(s, e);
+  };
+  const tStart = bin.lastIndexOf('trailer');
+  const sx = /startxref\s+(\d+)\s+%%EOF\s*$/.exec(bin);
+  if (tStart < 0 || !sx) throw new Error('no classic trailer');
+  const trailer = bin.slice(tStart, sx.index);
+  const size = +(/\/Size\s+(\d+)/.exec(trailer) || [])[1];
+  const root = +(/\/Root\s+(\d+)\s+0\s+R/.exec(trailer) || [])[1];
+  if (!size || !root) throw new Error('bad trailer');
+  const info = /\/Info\s+(\d+\s+\d+\s+R)/.exec(trailer);
+  const id = /\/ID\s*\[([^\]]*)\]/.exec(trailer);
+  const cat = objText(root);
+  if (/\/AcroForm/.test(cat)) throw new Error('already has a form');
+  const pagesN = +(/\/Pages\s+(\d+)\s+0\s+R/.exec(cat) || [])[1];
+  const kids = (/\/Kids\s*\[([^\]]*)\]/.exec(objText(pagesN)) || [])[1] || '';
+  const refs = kids.match(/\d+\s+0\s+R/g);
+  if (!refs) throw new Error('no pages');
+  const pageN = +refs[refs.length - 1].split(/\s+/)[0];
+  let page = objText(pageN);
+  const mb = /\/MediaBox\s*\[\s*[\d.]+\s+[\d.]+\s+([\d.]+)\s+([\d.]+)\s*\]/.exec(page);
+  const H = mb ? +mb[2] : 841.89;
+  const K = 72 / 25.4,
+    f2 = (v) => (Math.round(v * 100) / 100).toString();
+  const out = [],
+    nums = fields.map((_, k) => size + k),
+    refList = nums.map((n) => n + ' 0 R').join(' ');
+  // 1) the signature fields (each one is also its own widget annotation)
+  fields.forEach((f, k) => {
+    out.push([
+      nums[k],
+      `<< /Type /Annot /Subtype /Widget /FT /Sig /T (${f.name}) /TU (${f.tip}) /F 4 /P ${pageN} 0 R /Rect [${f2(f.x1 * K)} ${f2(H - f.y2 * K)} ${f2(f.x2 * K)} ${f2(H - f.y1 * K)}] /MK << /BC [0.6 0.6 0.6] >> >>`,
+    ]);
+  });
+  // 2) the last page, now listing the fields as annotations
+  const end = page.lastIndexOf('>>');
+  if (/\/Annots\s*\[/.test(page)) page = page.replace(/\/Annots\s*\[/, (a) => a + refList + ' ');
+  else page = page.slice(0, end) + `/Annots [${refList}]\n` + page.slice(end);
+  out.push([pageN, page.trim()]);
+  // 3) the catalog, now with the form that holds the fields
+  const ce = cat.lastIndexOf('>>');
+  out.push([
+    root,
+    (cat.slice(0, ce) + `/AcroForm << /Fields [${refList}] >>\n` + cat.slice(ce)).trim(),
+  ]);
+  // write the update: objects, cross-reference table and trailer
+  let add = bin.endsWith('\n') ? '' : '\n';
+  const offs = {};
+  out.forEach(([n, body]) => {
+    offs[n] = bin.length + add.length;
+    add += `${n} 0 obj\n${body}\nendobj\n`;
+  });
+  const xrefAt = bin.length + add.length;
+  add += 'xref\n';
+  Object.keys(offs)
+    .map(Number)
+    .sort((a, b) => a - b)
+    .forEach((n) => (add += `${n} 1\n${String(offs[n]).padStart(10, '0')} 00000 n \n`));
+  add += `trailer\n<< /Size ${size + fields.length} /Root ${root} 0 R${info ? ' /Info ' + info[1] : ''}${id ? ' /ID [' + id[1] + ']' : ''} /Prev ${sx[1]} >>\nstartxref\n${xrefAt}\n%%EOF\n`;
+  return bin + add;
+}
+// Text for a PDF string: escapes ( ) \ and writes accented letters as octal codes.
+function pdfStr(t) {
+  return String(t)
+    .replace(/[\\()]/g, '\\$&')
+    .replace(/[^\x20-\x7e]/g, (c) =>
+      c.charCodeAt(0) < 256 ? '\\' + c.charCodeAt(0).toString(8).padStart(3, '0') : '?',
+    );
+}
 // Builds the PDF of the selected report and hands it to after(blob, fileName).
 // Returns false when the PDF library is missing.
 const makePdf = (after) => {
@@ -2343,7 +2422,24 @@ const makePdf = (after) => {
   d.text(tr('Employee signature'), 14, y + 5);
   d.text(d.splitTextToSize(tr('Approved by: ') + (H.approver || ''), 56), 77, y + 5);
   d.text(tr('Accounting personnel'), 140, y + 5);
-  after(d.output('blob'), rname(r) + '.pdf', r);
+  // Digital-signature fields over the three lines (Employee, Approver, Accounting), so in Adobe
+  // each person clicks their field and signs with their certificate. If anything goes wrong,
+  // the PDF is kept without the fields.
+  let blob;
+  try {
+    const sig = (n, tip, x1, x2) => ({ name: n, tip: pdfStr(tip), x1, y1: y - 13, x2, y2: y });
+    const s = addSignFields(d.output(), [
+      sig('Employee', tr('Employee signature'), 14, 70),
+      sig('Approver', tr('Approver signature'), 77, 133),
+      sig('Accounting', tr('Accounting signature'), 140, 196),
+    ]);
+    const u = new Uint8Array(s.length);
+    for (let k = 0; k < s.length; k++) u[k] = s.charCodeAt(k) & 255;
+    blob = new Blob([u], { type: 'application/pdf' });
+  } catch (e) {
+    blob = d.output('blob');
+  }
+  after(blob, rname(r) + '.pdf', r);
   return true;
 };
 $('export').onclick = () =>

@@ -227,6 +227,8 @@ const ES = {
   Amount: 'Importe',
   'Amount without tip': 'Importe sin propina',
   'Expense date': 'Fecha del gasto',
+  'Approver signature': 'Firma del aprobador',
+  'Accounting signature': 'Firma de contabilidad',
   'Choose a date.': 'Elige una fecha.',
   'No ticket': 'Sin ticket',
   'Enter an amount greater than 0.': 'Escribe un importe mayor que 0.',
