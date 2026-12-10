@@ -24,7 +24,7 @@
 */
 
 // Date and time of this version. It is shown in the footer and compared by Check for updates.
-const BUILD = '2026-12-05T02:23Z';
+const BUILD = '2026-12-10T20:17Z';
 
 // Release notes live in releases.js (loaded before this file). The first entry is the installed version.
 const VERSION = RELEASES[0].v;
@@ -1703,8 +1703,8 @@ function render() {
         .map(
           (i, k) => `<div class="row"><span class="num">#${pad(k + 1, 2)}</span>
  ${i.tickets.some((t) => t.d) ? `<div class="thumbs">${i.tickets.map((t, j) => (t.d ? `<span style="position:relative"><img class="thumb" data-v="${i.id}:${j}" src="${t.d}" alt="Ticket ${k + 1}-${j + 1}"><button data-rt="${i.id}:${j}" aria-label="Remove file" class="x">✕</button></span>` : '')).join('')}</div>` : ''}
- <div class="grow"><div><b>${esc(descFull(i))}</b> · ${esc(i.meal)}</div><div class="sub" style="margin:0">${esc(i.date)}</div>
- ${i.tickets.some((t) => !t.d) ? `<div class="acts">${i.tickets.map((t, j) => (t.d ? '' : `<span class="chip" style="color:var(--ink)"><span class="cn"><a data-vp="${i.id}:${j}" class="pdfname" aria-label="Preview ${esc(t.name)}">${esc(t.name)}</a></span><a data-rt="${i.id}:${j}" aria-label="Remove file">✕</a></span>`)).join('')}</div>` : ''}<div class="acts"><span class="tag" style="display:inline-flex;align-items:center;gap:8px;color:var(--ink)"><label style="display:inline-flex;align-items:center;gap:6px;margin:0;color:var(--ink);font-size:13px">Amount</label><input type="number" step="0.01" min="0.01" inputmode="decimal" data-amt="${i.id}" value="${i.amt}" aria-label="Amount without tip" style="width:96px;min-height:32px;padding:3px 8px;font-size:14px"><span style="font-size:13px">${esc(base())}</span></span>${i.tickets.length ? `<span class="tag ok">Tickets ✓ ${i.tickets.length}</span>` : '<span class="tag bad">No ticket</span>'}<span class="tag" style="display:inline-flex;align-items:center;gap:8px;color:var(--ink)"><label style="display:inline-flex;align-items:center;gap:6px;margin:0;color:var(--ink);font-size:13px"><input type="checkbox" data-tipc="${i.id}"${i.tip ? ' checked' : ''} style="width:18px;height:18px;min-height:0;padding:0">Tip</label>${i.tip ? `<input type="number" step="0.01" min="0" inputmode="decimal" data-tip="${i.id}" value="${i.tipAmt || ''}" placeholder="0.00" style="width:84px;min-height:32px;padding:3px 8px;font-size:14px">` : ''}</span><span class="tag" style="display:inline-flex;align-items:center;gap:8px;color:var(--ink)"><label style="display:inline-flex;align-items:center;gap:6px;margin:0;color:var(--ink);font-size:13px"><input type="checkbox" data-dcc="${i.id}"${i.dc ? ' checked' : ''} style="width:18px;height:18px;min-height:0;padding:0">Different currency</label>${i.dc ? `<select data-fc="${i.id}" style="width:88px;min-height:32px;padding:3px 8px;font-size:14px">${curOpts(i.fcur)}</select><input type="number" step="0.01" min="0" inputmode="decimal" data-fa="${i.id}" value="${i.famt || ''}" placeholder="0.00" style="width:96px;min-height:32px;padding:3px 8px;font-size:14px">` : ''}</span>${i.invs.length ? `<span class="tag ${hasPdf(i) ? 'ok' : 'warn'}">Invoice PDF ${hasPdf(i) ? '✓' : 'missing'}</span><span class="tag ${hasXml(i) ? 'ok' : 'warn'}">XML ${hasXml(i) ? '✓' : 'missing'}</span>` : '<span class="tag warn">No invoice</span>'}</div>${i.invs.length ? `<div class="acts">${i.invs.map((f, j) => `<span class="chip"><span class="cn">${f.d ? `<a data-vi="${i.id}:${j}" style="text-decoration:underline;padding:0;margin:0;font-size:inherit">${esc(f.name)}</a>` : f.pdf ? `<a data-vip="${i.id}:${j}" class="pdfname" aria-label="Preview ${esc(f.name)}">${esc(f.name)}</a>` : esc(f.name)}</span><a data-ri="${i.id}:${j}" aria-label="Remove">✕</a></span>`).join('')}</div>` : ''}
+ <div class="grow"><div><b>${esc(descFull(i))}</b> · ${esc(i.meal)}</div>
+ ${i.tickets.some((t) => !t.d) ? `<div class="acts">${i.tickets.map((t, j) => (t.d ? '' : `<span class="chip" style="color:var(--ink)"><span class="cn"><a data-vp="${i.id}:${j}" class="pdfname" aria-label="Preview ${esc(t.name)}">${esc(t.name)}</a></span><a data-rt="${i.id}:${j}" aria-label="Remove file">✕</a></span>`)).join('')}</div>` : ''}<div class="acts"><span class="tag" style="display:inline-flex;align-items:center;gap:8px;color:var(--ink)"><label style="display:inline-flex;align-items:center;gap:6px;margin:0;color:var(--ink);font-size:13px">Date</label><input type="date" data-date="${i.id}" value="${esc(i.date)}" aria-label="Expense date" style="width:150px;min-height:32px;padding:3px 8px;font-size:14px"></span><span class="tag" style="display:inline-flex;align-items:center;gap:8px;color:var(--ink)"><label style="display:inline-flex;align-items:center;gap:6px;margin:0;color:var(--ink);font-size:13px">Amount</label><input type="number" step="0.01" min="0.01" inputmode="decimal" data-amt="${i.id}" value="${i.amt}" aria-label="Amount without tip" style="width:96px;min-height:32px;padding:3px 8px;font-size:14px"><span style="font-size:13px">${esc(base())}</span></span>${i.tickets.length ? `<span class="tag ok">Tickets ✓ ${i.tickets.length}</span>` : '<span class="tag bad">No ticket</span>'}<span class="tag" style="display:inline-flex;align-items:center;gap:8px;color:var(--ink)"><label style="display:inline-flex;align-items:center;gap:6px;margin:0;color:var(--ink);font-size:13px"><input type="checkbox" data-tipc="${i.id}"${i.tip ? ' checked' : ''} style="width:18px;height:18px;min-height:0;padding:0">Tip</label>${i.tip ? `<input type="number" step="0.01" min="0" inputmode="decimal" data-tip="${i.id}" value="${i.tipAmt || ''}" placeholder="0.00" style="width:84px;min-height:32px;padding:3px 8px;font-size:14px">` : ''}</span><span class="tag" style="display:inline-flex;align-items:center;gap:8px;color:var(--ink)"><label style="display:inline-flex;align-items:center;gap:6px;margin:0;color:var(--ink);font-size:13px"><input type="checkbox" data-dcc="${i.id}"${i.dc ? ' checked' : ''} style="width:18px;height:18px;min-height:0;padding:0">Different currency</label>${i.dc ? `<select data-fc="${i.id}" style="width:88px;min-height:32px;padding:3px 8px;font-size:14px">${curOpts(i.fcur)}</select><input type="number" step="0.01" min="0" inputmode="decimal" data-fa="${i.id}" value="${i.famt || ''}" placeholder="0.00" style="width:96px;min-height:32px;padding:3px 8px;font-size:14px">` : ''}</span>${i.invs.length ? `<span class="tag ${hasPdf(i) ? 'ok' : 'warn'}">Invoice PDF ${hasPdf(i) ? '✓' : 'missing'}</span><span class="tag ${hasXml(i) ? 'ok' : 'warn'}">XML ${hasXml(i) ? '✓' : 'missing'}</span>` : '<span class="tag warn">No invoice</span>'}</div>${i.invs.length ? `<div class="acts">${i.invs.map((f, j) => `<span class="chip"><span class="cn">${f.d ? `<a data-vi="${i.id}:${j}" style="text-decoration:underline;padding:0;margin:0;font-size:inherit">${esc(f.name)}</a>` : f.pdf ? `<a data-vip="${i.id}:${j}" class="pdfname" aria-label="Preview ${esc(f.name)}">${esc(f.name)}</a>` : esc(f.name)}</span><a data-ri="${i.id}:${j}" aria-label="Remove">✕</a></span>`).join('')}</div>` : ''}
  <div class="acts"><label class="btn">+ Ticket files<input type="file" multiple hidden data-at="${i.id}"></label><label class="btn">+ Invoice files (PDF + XML)<input type="file" multiple hidden data-a="${i.id}"></label><button data-del="${i.id}">Delete</button></div></div>
  <div class="amt" style="text-align:right">${tv(i).toFixed(2)} ${esc(base())}${i.tipAmt ? `<div class="sub" style="margin:0;font-weight:400;font-size:13px">incl. tip ${i.tipAmt.toFixed(2)}</div>` : ''}${i.dc && i.fcur ? `<div class="sub" style="margin:0;font-weight:400;font-size:13px">Different currency: ${esc(i.fcur)}${i.famt ? ' ' + i.famt.toFixed(2) : ''}</div>` : ''}</div></div>`,
         )
@@ -1814,6 +1814,30 @@ function render() {
         if (!e.checked) x.tipAmt = 0;
         save();
         render();
+      }),
+  );
+  // The date can be changed after the expense was added; the list is re-sorted and renumbered
+  L.querySelectorAll('[data-date]').forEach(
+    (e) =>
+      (e.onchange = () => {
+        const x = it.find((y) => y.id == e.dataset.date);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(e.value)) {
+          toast('Choose a date.');
+          return render();
+        }
+        const before = it.indexOf(x);
+        x.date = e.value;
+        byDate(it);
+        save();
+        render();
+        const after = it.indexOf(x);
+        if (after !== before)
+          toast(
+            tl(
+              `Expenses re-ordered by date: this expense is now #${pad(after + 1, 2)}.`,
+              `Gastos reordenados por fecha: este gasto ahora es el #${pad(after + 1, 2)}.`,
+            ),
+          );
       }),
   );
   // Amount (without tip) can be corrected after the expense was added

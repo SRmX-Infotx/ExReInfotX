@@ -226,6 +226,8 @@ const ES = {
   'Total (amount + tips): ': 'Total (importe + propinas): ',
   Amount: 'Importe',
   'Amount without tip': 'Importe sin propina',
+  'Expense date': 'Fecha del gasto',
+  'Choose a date.': 'Elige una fecha.',
   'No ticket': 'Sin ticket',
   'Enter an amount greater than 0.': 'Escribe un importe mayor que 0.',
   'Amounts are in ': 'Los importes están en ',

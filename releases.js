@@ -9,6 +9,15 @@
 
 const RELEASES = [
   {
+    v: '1.15.0',
+    en: [
+      'Expenses and documents: the date of an expense that was already added can be changed. The list is re-sorted by date and renumbered.',
+    ],
+    es: [
+      'Gastos y documentos: se puede cambiar la fecha de un gasto ya agregado. La lista se reordena por fecha y se renumera.',
+    ],
+  },
+  {
     v: '1.14.0',
     en: [
       'Automatic backup on PC (Chrome / Edge): in Settings → Security backup, choose a folder once (for example a OneDrive folder) and every change is backed up there automatically, one file per day, keeping the last 14 days.',
