@@ -24,7 +24,7 @@
 */
 
 // Date and time of this version. It is shown in the footer and compared by Check for updates.
-const BUILD = '2026-12-10T20:51Z';
+const BUILD = '2026-12-10T21:00Z';
 
 // Release notes live in releases.js (loaded before this file). The first entry is the installed version.
 const VERSION = RELEASES[0].v;
@@ -1641,10 +1641,152 @@ $('add').onclick = () => {
   resetForm();
   render();
 };
+// ---------------------------------------------------------------------------
+// 8b. EDITING AN EXPENSE THAT WAS ALREADY ADDED
+// "Edit" opens a box with the expense fields. Changes go to a draft (EDIT); the "Save" button
+// appears as soon as something is different; "Cancel" asks before discarding the changes.
+// ---------------------------------------------------------------------------
+var EDIT = null; // (var: render() may run before this line) draft of the expense being edited: { id, description, date, meal, sd, ed, amt, tip, tipAmt, dc, fcur, famt }
+var EDIT_KEYS = [
+  'description',
+  'date',
+  'meal',
+  'sd',
+  'ed',
+  'amt',
+  'tip',
+  'tipAmt',
+  'dc',
+  'fcur',
+  'famt',
+];
+function draftOf(x) {
+  const d = { id: x.id };
+  EDIT_KEYS.forEach((k) => (d[k] = x[k] == null ? '' : x[k]));
+  d.tip = !!x.tip;
+  d.dc = !!x.dc;
+  return d;
+}
+// True when the draft is different from the saved expense.
+function editDirty() {
+  if (!EDIT) return false;
+  const x = IT().find((y) => y.id === EDIT.id);
+  if (!x) return false;
+  const o = draftOf(x);
+  return EDIT_KEYS.some((k) => String(EDIT[k]) !== String(o[k]));
+}
+function editBox(i) {
+  const d = EDIT,
+    lab = (t) => `<label style="margin:0 0 4px;font-size:13px">${t}</label>`,
+    inp = 'min-height:36px;padding:4px 8px;font-size:15px;width:100%',
+    hf = isHF(d.meal),
+    types = S.types.includes(d.meal) ? S.types : [d.meal, ...S.types];
+  return `<div class="editbox">
+<div class="ef wide">${lab('Description')}<input type="text" data-ed="description" maxlength="120" value="${esc(d.description)}" style="${inp}"></div>
+<div class="ef">${lab('Date')}<input type="date" data-ed="date" value="${esc(d.date)}" style="${inp}"></div>
+<div class="ef">${lab('Type')}<select data-ed="meal" style="${inp}">${types.map((t) => `<option${t === d.meal ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></div>
+${hf ? `<div class="ef">${lab('Start date')}<input type="date" data-ed="sd" value="${esc(d.sd)}" style="${inp}"></div><div class="ef">${lab('End date')}<input type="date" data-ed="ed" value="${esc(d.ed)}" style="${inp}"></div>` : ''}
+<div class="ef">${lab(esc(tl('Amount', 'Importe')) + ' (' + esc(base()) + ')')}<input type="number" step="0.01" min="0.01" inputmode="decimal" data-ed="amt" value="${esc(d.amt)}" style="${inp}"></div>
+<div class="ef"><label class="chk" style="margin:0 0 4px;font-size:13px;display:flex;gap:6px;align-items:center"><input type="checkbox" data-ed="tip"${d.tip ? ' checked' : ''} style="width:18px;height:18px;min-height:0;padding:0">Tip</label>${d.tip ? `<input type="number" step="0.01" min="0" inputmode="decimal" data-ed="tipAmt" value="${esc(d.tipAmt)}" placeholder="0.00" style="${inp}">` : ''}</div>
+<div class="ef"><label class="chk" style="margin:0 0 4px;font-size:13px;display:flex;gap:6px;align-items:center"><input type="checkbox" data-ed="dc"${d.dc ? ' checked' : ''} style="width:18px;height:18px;min-height:0;padding:0">Different currency</label>${d.dc ? `<div style="display:flex;gap:6px"><select data-ed="fcur" style="${inp};flex:0 0 96px">${curOpts(d.fcur)}</select><input type="number" step="0.01" min="0" inputmode="decimal" data-ed="famt" value="${esc(d.famt)}" placeholder="0.00" style="${inp}"></div>` : ''}</div>
+<div class="ef wide acts" style="justify-content:flex-end;margin:0"><button data-ecancel>Cancel</button><button class="pri" data-esave${editDirty() ? '' : ' hidden'}>Save</button></div>
+</div>`;
+}
+function bindEditBox(it) {
+  const B = document.querySelector('.editbox');
+  if (!B) return;
+  const showSave = () => (B.querySelector('[data-esave]').hidden = !editDirty());
+  B.querySelectorAll('[data-ed]').forEach((e) => {
+    const k = e.dataset.ed;
+    if (e.type === 'checkbox')
+      e.onchange = () => {
+        EDIT[k] = e.checked;
+        if (k === 'dc' && e.checked && !EDIT.fcur)
+          EDIT.fcur = allCurs().filter((c) => c !== base())[0] || '';
+        render(); // shows or hides the tip / currency fields
+      };
+    else {
+      e.oninput = () => {
+        EDIT[k] = e.value;
+        showSave();
+      };
+      if (k === 'meal')
+        e.onchange = () => {
+          EDIT.meal = e.value;
+          render(); // Hotel / Flight show the start and end dates
+        };
+    }
+  });
+  B.querySelector('[data-ecancel]').onclick = () => {
+    if (!editDirty()) {
+      EDIT = null;
+      return render();
+    }
+    const x = it.find((y) => y.id === EDIT.id);
+    ask(
+      tl(
+        `Discard the changes to expense #${pad(it.indexOf(x) + 1, 2)}? The expense stays as it was.`,
+        `¿Descartar los cambios del gasto #${pad(it.indexOf(x) + 1, 2)}? El gasto queda como estaba.`,
+      ),
+      tl('Discard changes', 'Descartar cambios'),
+      () => {
+        EDIT = null;
+        render();
+      },
+    );
+  };
+  B.querySelector('[data-esave]').onclick = () => saveEdit(it);
+}
+function saveEdit(it) {
+  const d = EDIT,
+    x = it.find((y) => y.id === d.id);
+  const desc = String(d.description).replace(/\s+/g, ' ').trim(),
+    amt = parseFloat(d.amt),
+    hf = isHF(d.meal),
+    dateOk = (v) => /^\d{4}-\d{2}-\d{2}$/.test(v || '');
+  if (!desc) return toast('The description cannot be empty.');
+  if (!dateOk(d.date)) return toast('Choose a date.');
+  if (!(amt > 0)) return toast('Enter an amount greater than 0.');
+  if (hf && (!dateOk(d.sd) || !dateOk(d.ed))) return toast('Enter the start and end dates.');
+  if (hf && d.ed < d.sd) return toast('The end date cannot be before the start date.');
+  if (d.dc && !d.fcur) return toast(tl('Choose the other currency.', 'Elige la otra moneda.'));
+  const before = it.indexOf(x);
+  x.description = desc;
+  x.date = d.date;
+  x.meal = d.meal;
+  if (hf) {
+    x.sd = d.sd;
+    x.ed = d.ed;
+  } else {
+    delete x.sd;
+    delete x.ed;
+  }
+  x.amt = Math.round(amt * 100) / 100;
+  x.tip = !!d.tip;
+  x.tipAmt = x.tip ? Math.max(0, Math.round((parseFloat(d.tipAmt) || 0) * 100) / 100) : 0;
+  x.dc = !!d.dc;
+  x.fcur = x.dc ? String(d.fcur).trim().toUpperCase() : '';
+  const fa = parseFloat(d.famt);
+  x.famt = x.dc && fa > 0 ? fa : null;
+  EDIT = null;
+  byDate(it);
+  save();
+  render();
+  const after = it.indexOf(x);
+  toast(
+    after !== before
+      ? tl(
+          `Changes saved. Expenses re-ordered by date: this expense is now #${pad(after + 1, 2)}.`,
+          `Cambios guardados. Gastos reordenados por fecha: este gasto ahora es el #${pad(after + 1, 2)}.`,
+        )
+      : tl('Changes saved.', 'Cambios guardados.'),
+  );
+}
 // Redraws the summary, the warnings and the expense list of the selected report.
 function render() {
   const it = IT();
   byDate(it);
+  if (EDIT && !it.some((x) => x.id === EDIT.id)) EDIT = null;
   it.forEach((i) => {
     if (!i.tickets) {
       i.tickets = i.ticket ? [i.ticket] : [];
@@ -1703,9 +1845,9 @@ function render() {
         .map(
           (i, k) => `<div class="row"><span class="num">#${pad(k + 1, 2)}</span>
  ${i.tickets.some((t) => t.d) ? `<div class="thumbs">${i.tickets.map((t, j) => (t.d ? `<span style="position:relative"><img class="thumb" data-v="${i.id}:${j}" src="${t.d}" alt="Ticket ${k + 1}-${j + 1}"><button data-rt="${i.id}:${j}" aria-label="Remove file" class="x">✕</button></span>` : '')).join('')}</div>` : ''}
- <div class="grow"><div><b>${esc(descFull(i))}</b> · ${esc(i.meal)}</div>
- ${i.tickets.some((t) => !t.d) ? `<div class="acts">${i.tickets.map((t, j) => (t.d ? '' : `<span class="chip" style="color:var(--ink)"><span class="cn"><a data-vp="${i.id}:${j}" class="pdfname" aria-label="Preview ${esc(t.name)}">${esc(t.name)}</a></span><a data-rt="${i.id}:${j}" aria-label="Remove file">✕</a></span>`)).join('')}</div>` : ''}<div class="acts"><span class="tag" style="display:inline-flex;align-items:center;gap:8px;color:var(--ink);flex:1 1 260px;max-width:100%"><label style="display:inline-flex;align-items:center;gap:6px;margin:0;color:var(--ink);font-size:13px">Description</label><input type="text" data-desc="${i.id}" value="${esc(i.description || '')}" aria-label="Expense description" maxlength="120" style="flex:1 1 140px;min-width:0;width:auto;min-height:32px;padding:3px 8px;font-size:14px"></span><span class="tag" style="display:inline-flex;align-items:center;gap:8px;color:var(--ink)"><label style="display:inline-flex;align-items:center;gap:6px;margin:0;color:var(--ink);font-size:13px">Date</label><input type="date" data-date="${i.id}" value="${esc(i.date)}" aria-label="Expense date" style="width:150px;min-height:32px;padding:3px 8px;font-size:14px"></span><span class="tag" style="display:inline-flex;align-items:center;gap:8px;color:var(--ink)"><label style="display:inline-flex;align-items:center;gap:6px;margin:0;color:var(--ink);font-size:13px">Amount</label><input type="number" step="0.01" min="0.01" inputmode="decimal" data-amt="${i.id}" value="${i.amt}" aria-label="Amount without tip" style="width:96px;min-height:32px;padding:3px 8px;font-size:14px"><span style="font-size:13px">${esc(base())}</span></span>${i.tickets.length ? `<span class="tag ok">Tickets ✓ ${i.tickets.length}</span>` : '<span class="tag bad">No ticket</span>'}<span class="tag" style="display:inline-flex;align-items:center;gap:8px;color:var(--ink)"><label style="display:inline-flex;align-items:center;gap:6px;margin:0;color:var(--ink);font-size:13px"><input type="checkbox" data-tipc="${i.id}"${i.tip ? ' checked' : ''} style="width:18px;height:18px;min-height:0;padding:0">Tip</label>${i.tip ? `<input type="number" step="0.01" min="0" inputmode="decimal" data-tip="${i.id}" value="${i.tipAmt || ''}" placeholder="0.00" style="width:84px;min-height:32px;padding:3px 8px;font-size:14px">` : ''}</span><span class="tag" style="display:inline-flex;align-items:center;gap:8px;color:var(--ink)"><label style="display:inline-flex;align-items:center;gap:6px;margin:0;color:var(--ink);font-size:13px"><input type="checkbox" data-dcc="${i.id}"${i.dc ? ' checked' : ''} style="width:18px;height:18px;min-height:0;padding:0">Different currency</label>${i.dc ? `<select data-fc="${i.id}" style="width:88px;min-height:32px;padding:3px 8px;font-size:14px">${curOpts(i.fcur)}</select><input type="number" step="0.01" min="0" inputmode="decimal" data-fa="${i.id}" value="${i.famt || ''}" placeholder="0.00" style="width:96px;min-height:32px;padding:3px 8px;font-size:14px">` : ''}</span>${i.invs.length ? `<span class="tag ${hasPdf(i) ? 'ok' : 'warn'}">Invoice PDF ${hasPdf(i) ? '✓' : 'missing'}</span><span class="tag ${hasXml(i) ? 'ok' : 'warn'}">XML ${hasXml(i) ? '✓' : 'missing'}</span>` : '<span class="tag warn">No invoice</span>'}</div>${i.invs.length ? `<div class="acts">${i.invs.map((f, j) => `<span class="chip"><span class="cn">${f.d ? `<a data-vi="${i.id}:${j}" style="text-decoration:underline;padding:0;margin:0;font-size:inherit">${esc(f.name)}</a>` : f.pdf ? `<a data-vip="${i.id}:${j}" class="pdfname" aria-label="Preview ${esc(f.name)}">${esc(f.name)}</a>` : esc(f.name)}</span><a data-ri="${i.id}:${j}" aria-label="Remove">✕</a></span>`).join('')}</div>` : ''}
- <div class="acts"><label class="btn">+ Ticket files<input type="file" multiple hidden data-at="${i.id}"></label><label class="btn">+ Invoice files (PDF + XML)<input type="file" multiple hidden data-a="${i.id}"></label><button data-del="${i.id}">Delete</button></div></div>
+ <div class="grow"><div><b>${esc(descFull(i))}</b> · ${esc(i.meal)}</div><div class="sub" style="margin:0">${esc(i.date)}</div>
+ ${i.tickets.some((t) => !t.d) ? `<div class="acts">${i.tickets.map((t, j) => (t.d ? '' : `<span class="chip" style="color:var(--ink)"><span class="cn"><a data-vp="${i.id}:${j}" class="pdfname" aria-label="Preview ${esc(t.name)}">${esc(t.name)}</a></span><a data-rt="${i.id}:${j}" aria-label="Remove file">✕</a></span>`)).join('')}</div>` : ''}${EDIT && EDIT.id === i.id ? editBox(i) : `<div class="acts">${i.tickets.length ? `<span class="tag ok">Tickets ✓ ${i.tickets.length}</span>` : '<span class="tag bad">No ticket</span>'}${i.invs.length ? `<span class="tag ${hasPdf(i) ? 'ok' : 'warn'}">Invoice PDF ${hasPdf(i) ? '✓' : 'missing'}</span><span class="tag ${hasXml(i) ? 'ok' : 'warn'}">XML ${hasXml(i) ? '✓' : 'missing'}</span>` : '<span class="tag warn">No invoice</span>'}</div>`}${i.invs.length ? `<div class="acts">${i.invs.map((f, j) => `<span class="chip"><span class="cn">${f.d ? `<a data-vi="${i.id}:${j}" style="text-decoration:underline;padding:0;margin:0;font-size:inherit">${esc(f.name)}</a>` : f.pdf ? `<a data-vip="${i.id}:${j}" class="pdfname" aria-label="Preview ${esc(f.name)}">${esc(f.name)}</a>` : esc(f.name)}</span><a data-ri="${i.id}:${j}" aria-label="Remove">✕</a></span>`).join('')}</div>` : ''}
+ ${EDIT && EDIT.id === i.id ? '' : `<div class="acts"><label class="btn">+ Ticket files<input type="file" multiple hidden data-at="${i.id}"></label><label class="btn">+ Invoice files (PDF + XML)<input type="file" multiple hidden data-a="${i.id}"></label><button data-edit="${i.id}"${EDIT ? ' disabled' : ''}>Edit</button><button data-del="${i.id}"${EDIT ? ' disabled' : ''}>Delete</button></div>`}</div>
  <div class="amt" style="text-align:right">${tv(i).toFixed(2)} ${esc(base())}${i.tipAmt ? `<div class="sub" style="margin:0;font-weight:400;font-size:13px">incl. tip ${i.tipAmt.toFixed(2)}</div>` : ''}${i.dc && i.fcur ? `<div class="sub" style="margin:0;font-weight:400;font-size:13px">Different currency: ${esc(i.fcur)}${i.famt ? ' ' + i.famt.toFixed(2) : ''}</div>` : ''}</div></div>`,
         )
         .join('')
@@ -1774,112 +1916,18 @@ function render() {
         if (bad) $('x-msg').textContent = 'Some files were skipped: choose PDFs or photos.';
       }),
   );
-  L.querySelectorAll('[data-dcc]').forEach(
+  // Edit button: opens the edit box of that expense (one at a time)
+  L.querySelectorAll('[data-edit]').forEach(
     (e) =>
-      (e.onchange = () => {
-        const x = it.find((y) => y.id == e.dataset.dcc);
-        x.dc = e.checked;
-        if (!e.checked) {
-          x.fcur = '';
-          x.famt = null;
-        } else if (!x.fcur) x.fcur = allCurs().filter((c) => c !== base())[0] || '';
-        save();
+      (e.onclick = () => {
+        const x = it.find((y) => y.id == e.dataset.edit);
+        EDIT = draftOf(x);
         render();
+        const f = L.querySelector('[data-ed="description"]');
+        if (f) f.focus();
       }),
   );
-  L.querySelectorAll('[data-fc]').forEach(
-    (e) =>
-      (e.onchange = () => {
-        const x = it.find((y) => y.id == e.dataset.fc);
-        x.fcur = e.value.trim().toUpperCase();
-        save();
-        render();
-      }),
-  );
-  L.querySelectorAll('[data-fa]').forEach(
-    (e) =>
-      (e.onchange = () => {
-        const x = it.find((y) => y.id == e.dataset.fa),
-          v = parseFloat(e.value);
-        x.famt = v > 0 ? v : null;
-        save();
-        render();
-      }),
-  );
-  L.querySelectorAll('[data-tipc]').forEach(
-    (e) =>
-      (e.onchange = () => {
-        const x = it.find((y) => y.id == e.dataset.tipc);
-        x.tip = e.checked;
-        if (!e.checked) x.tipAmt = 0;
-        save();
-        render();
-      }),
-  );
-  // The description can be changed after the expense was added, but it cannot be left empty
-  L.querySelectorAll('[data-desc]').forEach(
-    (e) =>
-      (e.onchange = () => {
-        const x = it.find((y) => y.id == e.dataset.desc),
-          v = e.value.replace(/\s+/g, ' ').trim();
-        if (!v) {
-          toast('The description cannot be empty.');
-          return render();
-        }
-        if (v === x.description) return;
-        x.description = v;
-        save();
-        render();
-      }),
-  );
-  // The date can be changed after the expense was added; the list is re-sorted and renumbered
-  L.querySelectorAll('[data-date]').forEach(
-    (e) =>
-      (e.onchange = () => {
-        const x = it.find((y) => y.id == e.dataset.date);
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(e.value)) {
-          toast('Choose a date.');
-          return render();
-        }
-        const before = it.indexOf(x);
-        x.date = e.value;
-        byDate(it);
-        save();
-        render();
-        const after = it.indexOf(x);
-        if (after !== before)
-          toast(
-            tl(
-              `Expenses re-ordered by date: this expense is now #${pad(after + 1, 2)}.`,
-              `Gastos reordenados por fecha: este gasto ahora es el #${pad(after + 1, 2)}.`,
-            ),
-          );
-      }),
-  );
-  // Amount (without tip) can be corrected after the expense was added
-  L.querySelectorAll('[data-amt]').forEach(
-    (e) =>
-      (e.onchange = () => {
-        const x = it.find((y) => y.id == e.dataset.amt),
-          v = parseFloat(e.value);
-        if (!(v > 0)) {
-          toast('Enter an amount greater than 0.');
-          return render();
-        }
-        x.amt = Math.round(v * 100) / 100;
-        save();
-        render();
-      }),
-  );
-  L.querySelectorAll('[data-tip]').forEach(
-    (e) =>
-      (e.onchange = () => {
-        const x = it.find((y) => y.id == e.dataset.tip);
-        x.tipAmt = Math.max(0, parseFloat(e.value) || 0);
-        save();
-        render();
-      }),
-  );
+  if (EDIT) bindEditBox(it);
   L.querySelectorAll('[data-vi]').forEach(
     (e) =>
       (e.onclick = () => {
@@ -2780,13 +2828,16 @@ $('upd-btn').onclick = async () => {
 };
 // True when the New expense form has data that was not added yet (tickets, invoices, text, amount).
 function formHasData() {
-  return !!(
-    tks.length ||
-    invs.length ||
-    $('f-desc').value.trim() ||
-    $('f-amt').value ||
-    $('f-tipamt').value ||
-    $('f-famt').value
+  return (
+    editDirty() ||
+    !!(
+      tks.length ||
+      invs.length ||
+      $('f-desc').value.trim() ||
+      $('f-amt').value ||
+      $('f-tipamt').value ||
+      $('f-famt').value
+    )
   );
 }
 // Update now: 1) the New expense form must be empty, 2) offer a security backup, 3) update.

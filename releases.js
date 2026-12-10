@@ -9,6 +9,15 @@
 
 const RELEASES = [
   {
+    v: '1.18.0',
+    en: [
+      'Expenses and documents: each expense now has an Edit button instead of always-open fields. Edit description, date, type, Hotel/Flight dates, amount, tip and other currency; the Save button appears once something changed, and Cancel asks before discarding the changes.',
+    ],
+    es: [
+      'Gastos y documentos: cada gasto ahora tiene un botón Editar en lugar de campos siempre abiertos. Edita descripción, fecha, tipo, fechas de Hotel/Vuelo, importe, propina y otra moneda; el botón Guardar aparece cuando algo cambió, y Cancelar pregunta antes de descartar los cambios.',
+    ],
+  },
+  {
     v: '1.17.0',
     en: [
       'Expenses and documents: the description of an expense that was already added can be edited. It cannot be left empty.',

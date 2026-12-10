@@ -572,3 +572,27 @@ label.mrg input {
 #bk-remind[hidden] {
   display: none !important;
 }
+
+/* Edit box of an expense (opened with the Edit button) */
+.editbox {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px 12px;
+  margin: 10px 0 4px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg, transparent);
+}
+.editbox .ef {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.editbox .ef.wide {
+  grid-column: 1 / -1;
+}
+.editbox .ef.wide.acts {
+  flex-direction: row;
+  gap: 8px;
+}
