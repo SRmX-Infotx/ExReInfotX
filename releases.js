@@ -9,6 +9,15 @@
 
 const RELEASES = [
   {
+    v: '1.17.0',
+    en: [
+      'Expenses and documents: the description of an expense that was already added can be edited. It cannot be left empty.',
+    ],
+    es: [
+      'Gastos y documentos: se puede editar la descripción de un gasto ya agregado. No puede quedar vacía.',
+    ],
+  },
+  {
     v: '1.16.0',
     en: [
       'Exported PDF: digital-signature fields over the three signature lines (employee, approver, accounting). In Adobe Acrobat / Reader each person clicks their field and signs with their certificate.',
