@@ -229,6 +229,7 @@ const ES = {
   'Expense date': 'Fecha del gasto',
   Edit: 'Editar',
   Save: 'Guardar',
+  Later: 'Más tarde',
   'Expense description': 'Descripción del gasto',
   'The description cannot be empty.': 'La descripción no puede quedar vacía.',
   'Approver signature': 'Firma del aprobador',

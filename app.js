@@ -24,7 +24,7 @@
 */
 
 // Date and time of this version. It is shown in the footer and compared by Check for updates.
-const BUILD = '2026-12-10T21:00Z';
+const BUILD = '2026-12-11T17:47Z';
 
 // Release notes live in releases.js (loaded before this file). The first entry is the installed version.
 const VERSION = RELEASES[0].v;
@@ -2805,6 +2805,98 @@ function renderReleases() {
   ).join('');
 }
 setFoot();
+// Reads the BUILD date and version number published on the server. Returns null when offline.
+async function remoteBuild() {
+  try {
+    // ?chk= : the service worker never answers these from the offline copy, so offline = null
+    const r = await fetch('app.js?chk=' + Date.now(), { cache: 'no-store' });
+    if (!r.ok) return null;
+    const x = (await r.text()).match(/const BUILD\s*=\s*'([^']+)'/);
+    if (!x) return null;
+    let v = '';
+    try {
+      const rr = await fetch('releases.js?chk=' + Date.now(), { cache: 'no-store' });
+      v = ((await rr.text()).match(/v:\s*'([\d.]+)'/) || [])[1] || '';
+    } catch (e) {}
+    return { build: x[1], version: v };
+  } catch (e) {
+    return null;
+  }
+}
+// ---- Automatic update check -----------------------------------------------
+// When the app opens or comes back to the screen, it checks the server by itself (at most once
+// an hour). If there is a new version, a bar in the accent color appears at the top; tapping it updates
+// (with the same checks as Update now: unsaved expense and security backup).
+var AUTO_UPD_EVERY = 60 * 60 * 1000;
+function lastUpdCheck(set) {
+  try {
+    if (set) localStorage.setItem('exp-last-upd-check', String(Date.now()));
+    return +localStorage.getItem('exp-last-upd-check') || 0;
+  } catch (e) {
+    return 0;
+  }
+}
+// A new version found earlier is remembered, so the bar stays until the app is updated.
+function knownUpdate(r) {
+  try {
+    if (r !== undefined) localStorage.setItem('exp-upd-found', r ? JSON.stringify(r) : '');
+    const k = JSON.parse(localStorage.getItem('exp-upd-found') || 'null');
+    return k && k.build !== BUILD ? k : null;
+  } catch (e) {
+    return null;
+  }
+}
+async function autoUpdateCheck() {
+  const k = knownUpdate();
+  if (k) showUpdateBar(k);
+  if (!navigator.onLine || Date.now() - lastUpdCheck() < AUTO_UPD_EVERY) return;
+  const r = await remoteBuild();
+  if (!r) return; // no connection: try again next time (not counted as a check)
+  lastUpdCheck(true);
+  if (r.build !== BUILD) {
+    knownUpdate(r);
+    showUpdateBar(r);
+  } else {
+    knownUpdate(null);
+    $('upd-bar').hidden = true;
+  }
+}
+function updSnoozed(set) {
+  try {
+    if (set) localStorage.setItem('exp-upd-snooze', String(Date.now() + 24 * 3600e3));
+    return Date.now() < (+localStorage.getItem('exp-upd-snooze') || 0);
+  } catch (e) {
+    return false;
+  }
+}
+function showUpdateBar(r, force) {
+  const b = $('upd-bar');
+  if (updSnoozed() && !force) return (b.hidden = true);
+  $('upd-bar-t').textContent = tl(
+    `A new version${r.version ? ' (v' + r.version + ')' : ''} is available. Tap here to update.`,
+    `Hay una nueva versión${r.version ? ' (v' + r.version + ')' : ''} disponible. Toca aquí para actualizar.`,
+  );
+  b.hidden = false;
+}
+$('upd-bar').onclick = (e) => {
+  if (e.target.id === 'upd-later') return;
+  $('upd-go').onclick();
+};
+// "Later": the user does not want to update now; the bar comes back in 24 hours
+// (Settings → App updates still offers Update now at any time).
+$('upd-later').onclick = () => {
+  updSnoozed(true);
+  $('upd-bar').hidden = true;
+  toast(
+    tl(
+      'OK. You can update any time in Settings → App updates.',
+      'De acuerdo. Puedes actualizar cuando quieras en Ajustes → Actualizaciones de la app.',
+    ),
+  );
+};
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') autoUpdateCheck();
+});
 $('upd-btn').onclick = async () => {
   const m = $('upd-msg'),
     b = $('upd-btn');
@@ -2812,15 +2904,22 @@ $('upd-btn').onclick = async () => {
   $('upd-go').hidden = true;
   m.textContent = 'Checking...';
   try {
-    const r = await fetch('app.js?v=' + Date.now(), { cache: 'no-store' });
-    if (!r.ok) throw new Error('http');
-    const x = (await r.text()).match(/const BUILD\s*=\s*'([^']+)'/);
-    if (!x) throw new Error('parse');
-    if (x[1] !== BUILD) {
+    const r = await remoteBuild();
+    if (!r) throw new Error('offline');
+    lastUpdCheck(true);
+    if (r.build !== BUILD) {
       m.textContent =
-        'A new version is available (updated ' + fmtB(x[1]) + '). Your reports and files are kept.';
+        'A new version is available (updated ' +
+        fmtB(r.build) +
+        '). Your reports and files are kept.';
       $('upd-go').hidden = false;
-    } else m.textContent = 'You have the latest version.';
+      knownUpdate(r);
+      showUpdateBar(r, true);
+    } else {
+      knownUpdate(null);
+      $('upd-bar').hidden = true;
+      m.textContent = 'You have the latest version.';
+    }
   } catch (e) {
     m.textContent = 'Could not check for updates. Connect to the internet and try again.';
   }
@@ -2854,26 +2953,66 @@ $('upd-go').onclick = () => {
         $('f-desc').scrollIntoView({ behavior: 'smooth', block: 'center' });
       },
     );
+  if (!navigator.onLine)
+    return toast(
+      tl(
+        'You are offline. Connect to the internet to update; the app keeps working meanwhile.',
+        'Estás sin conexión. Conéctate a internet para actualizar; mientras tanto la app sigue funcionando.',
+      ),
+      7000,
+    );
+  const thenUpdate = () =>
+    createBackup(() =>
+      ask(
+        L('Backup created. Update now?', 'Respaldo creado. ¿Actualizar ahora?'),
+        L('Update now', 'Actualizar ahora'),
+        doUpdate,
+      ),
+    );
+  // Backup out of date (reports changed and the last backup is 7+ days old, or there is none):
+  // a backup is required before updating.
+  if (backupDue())
+    return ask(
+      S.lastBackup
+        ? tl(
+            `A security backup is required before updating.\nYour reports changed and your last backup is from ${fmtWhen(S.lastBackup)}. Create a new backup and save it outside the device; then the app updates.`,
+            `Se requiere un respaldo de seguridad antes de actualizar.\nTus reportes cambiaron y tu último respaldo es del ${fmtWhen(S.lastBackup)}. Crea un respaldo nuevo y guárdalo fuera del dispositivo; después la app se actualiza.`,
+          )
+        : tl(
+            'A security backup is required before updating.\nYou have never made a backup of your reports. Create one and save it outside the device; then the app updates.',
+            'Se requiere un respaldo de seguridad antes de actualizar.\nNunca has hecho un respaldo de tus reportes. Crea uno y guárdalo fuera del dispositivo; después la app se actualiza.',
+          ),
+      L('Create backup', 'Crear respaldo'),
+      thenUpdate,
+    );
   ask(
     L(
       'Create a security backup before updating?\nYour reports are kept during the update. The backup protects them in case something goes wrong. Save the file in Files, iCloud Drive or OneDrive.',
       '¿Crear un respaldo de seguridad antes de actualizar?\nTus reportes se conservan durante la actualización. El respaldo los protege por si algo sale mal. Guarda el archivo en Archivos, iCloud Drive o OneDrive.',
     ),
     L('Create backup', 'Crear respaldo'),
-    () =>
-      createBackup(() =>
-        ask(
-          L('Backup created. Update now?', 'Respaldo creado. ¿Actualizar ahora?'),
-          L('Update now', 'Actualizar ahora'),
-          doUpdate,
-        ),
-      ),
+    thenUpdate,
     { label: L('Update without backup', 'Actualizar sin respaldo'), fn: doUpdate },
   );
 };
 async function doUpdate() {
   $('upd-go').disabled = true;
   $('upd-msg').textContent = 'Updating...';
+  // First make sure the new version can really be downloaded. If not, nothing is touched and the
+  // app keeps working offline.
+  const r = await remoteBuild();
+  if (!r || r.build === BUILD) {
+    $('upd-go').disabled = false;
+    $('upd-msg').textContent = '';
+    return ask(
+      tl(
+        'The new version could not be downloaded. Check your internet connection and try again.\nNothing was changed: the app keeps working.',
+        'No se pudo descargar la nueva versión. Revisa tu conexión a internet e inténtalo de nuevo.\nNo se cambió nada: la app sigue funcionando.',
+      ),
+      'OK',
+      () => {},
+    );
+  }
   try {
     if ('serviceWorker' in navigator) {
       const rs = await navigator.serviceWorker.getRegistrations();
@@ -3118,6 +3257,7 @@ startObs();
   showBackupReminder();
   askPersist();
   autoStart();
+  autoUpdateCheck();
 })();
 if ('serviceWorker' in navigator)
   navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});

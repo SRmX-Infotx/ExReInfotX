@@ -9,6 +9,39 @@
 
 const RELEASES = [
   {
+    v: '1.19.2',
+    en: [
+      'The update bar now uses the app color chosen in Settings → Colors instead of a fixed blue.',
+    ],
+    es: [
+      'La barra de actualización ahora usa el color de la app elegido en Ajustes → Colores en lugar de un azul fijo.',
+    ],
+  },
+  {
+    v: '1.19.1',
+    en: [
+      'Updating is safe without internet: the app first checks that the new version can be downloaded and, if not, changes nothing and keeps working.',
+      'Update checks that fail for lack of connection are retried the next time the app opens.',
+      'The blue update bar has a "Later" button (it comes back after 24 hours).',
+      'If the security backup is out of date (reports changed and the last backup is 7+ days old, or there is none), a new backup is required before updating.',
+    ],
+    es: [
+      'Actualizar es seguro sin internet: la app primero comprueba que la nueva versión se puede descargar y, si no, no cambia nada y sigue funcionando.',
+      'Las búsquedas de actualización que fallan por falta de conexión se reintentan la próxima vez que se abre la app.',
+      'La barra azul de actualización tiene un botón "Más tarde" (vuelve a aparecer después de 24 horas).',
+      'Si el respaldo de seguridad está desactualizado (los reportes cambiaron y el último respaldo tiene 7 días o más, o no hay ninguno), se requiere un respaldo nuevo antes de actualizar.',
+    ],
+  },
+  {
+    v: '1.19.0',
+    en: [
+      'The app now checks for updates by itself when it opens or comes back to the screen (at most once an hour) and shows a blue bar at the top when a new version is available. Tap the bar to update.',
+    ],
+    es: [
+      'La app ahora busca actualizaciones por sí sola al abrirse o al volver a la pantalla (como máximo una vez por hora) y muestra una barra azul arriba cuando hay una nueva versión. Toca la barra para actualizar.',
+    ],
+  },
+  {
     v: '1.18.0',
     en: [
       'Expenses and documents: each expense now has an Edit button instead of always-open fields. Edit description, date, type, Hotel/Flight dates, amount, tip and other currency; the Save button appears once something changed, and Cancel asks before discarding the changes.',

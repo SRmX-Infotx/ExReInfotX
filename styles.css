@@ -596,3 +596,32 @@ label.mrg input {
   flex-direction: row;
   gap: 8px;
 }
+
+/* Bar shown when a new version is available (tap to update), in the app's accent color */
+#upd-bar {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  background: var(--acc);
+  color: var(--accink, #fff);
+  text-align: center;
+  font-weight: 600;
+  font-size: 15px;
+  padding: 12px 16px;
+  padding-top: calc(12px + env(safe-area-inset-top, 0px));
+  cursor: pointer;
+}
+#upd-bar[hidden] {
+  display: none;
+}
+#upd-bar #upd-later {
+  margin-left: 12px;
+  min-height: 0;
+  padding: 4px 12px;
+  font-size: 14px;
+  background: transparent;
+  color: inherit;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  vertical-align: middle;
+}
