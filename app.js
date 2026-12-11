@@ -24,7 +24,7 @@
 */
 
 // Date and time of this version. It is shown in the footer and compared by Check for updates.
-const BUILD = '2026-12-11T18:21Z';
+const BUILD = '2026-12-11T18:51Z';
 
 // Release notes live in releases.js (loaded before this file). The first entry is the installed version.
 const VERSION = RELEASES[0].v;
@@ -1620,7 +1620,7 @@ $('add').onclick = () => {
     tipv = tipOn ? Math.max(0, parseFloat($('f-tipamt').value) || 0) : 0;
   if (tipOn && !(tipv > 0)) return ($('f-err').textContent = 'Enter the tip amount.');
   const it = IT();
-  it.push({
+  const x = {
     id: Date.now(),
     date: d,
     description: m,
@@ -1635,12 +1635,102 @@ $('add').onclick = () => {
     tipAmt: tipv,
     tickets: tks,
     invs,
-  });
-  byDate(it);
-  save();
-  resetForm();
-  render();
+  };
+  confirmIfDup(
+    x,
+    R(),
+    L('⚠ This expense may be a duplicate of:', '⚠ Este gasto podría estar duplicado con:'),
+    L('Add anyway', 'Agregar de todos modos'),
+    () => {
+      it.push(x);
+      byDate(it);
+      save();
+      resetForm();
+      render();
+    },
+  );
 };
+// ---------------------------------------------------------------------------
+// 8c. DUPLICATE WARNING
+// An expense looks like a duplicate of another one (in any report, open or archived) when:
+//   - it has the same date and the same amount, or
+//   - it has the same invoice (same CFDI UUID in the XML, or the same file), or
+//   - it has the same ticket file.
+// It is only a warning: the user can still add or keep it.
+// ---------------------------------------------------------------------------
+var SIGS = new WeakMap(); // file object -> signature (cached, not saved)
+function hashStr(t) {
+  let h = 5381;
+  const n = t.length,
+    step = n > 400000 ? Math.floor(n / 200000) : 1; // big photos/PDFs: sample, still unique enough
+  for (let k = 0; k < n; k += step) h = ((h * 33) ^ t.charCodeAt(k)) >>> 0;
+  return h.toString(36) + ':' + n;
+}
+// UUID of a Mexican CFDI invoice (TimbreFiscalDigital), read from the XML file.
+function xmlUuid(f) {
+  try {
+    const t = atob((f.b || '').split(',')[1] || '');
+    const m = t.match(/UUID\s*=\s*["']([0-9A-Fa-f-]{36})["']/);
+    return m ? m[1].toUpperCase() : '';
+  } catch (e) {
+    return '';
+  }
+}
+function fileSig(f) {
+  if (!f || typeof f !== 'object') return '';
+  if (SIGS.has(f)) return SIGS.get(f);
+  const u = f.xml ? xmlUuid(f) : '',
+    sig = u ? 'uuid:' + u : 'file:' + hashStr(f.b || f.d || '');
+  SIGS.set(f, sig);
+  return sig;
+}
+// Returns the possible duplicates of expense x (skips x itself in report `own`):
+// [{ r: report, n: number in its report, why: ['date-amount' | 'invoice' | 'ticket'] }]
+function findDups(x, own) {
+  const out = [],
+    inv = new Set((x.invs || []).map(fileSig).filter(Boolean)),
+    tik = new Set((x.tickets || []).map(fileSig).filter(Boolean));
+  S.reports.forEach((r) => {
+    (ITEMS[r.id] || []).forEach((y, k) => {
+      if (y === x || (own && r.id === own.id && y.id === x.id)) return;
+      const why = [];
+      if (y.date === x.date && Math.abs((+y.amt || 0) - (+x.amt || 0)) < 0.005)
+        why.push('date-amount');
+      if ((y.invs || []).some((f) => inv.has(fileSig(f)))) why.push('invoice');
+      if ((y.tickets || []).some((f) => tik.has(fileSig(f)))) why.push('ticket');
+      if (why.length) out.push({ r, n: k + 1, y, why });
+    });
+  });
+  return out;
+}
+// One line per possible duplicate, for the warning messages.
+function dupLines(dups) {
+  const cur = R();
+  return dups
+    .map((m) => {
+      const where =
+        m.r === cur
+          ? L('expense', 'gasto') + ' #' + pad(m.n, 2)
+          : `${rno(m.r)} #${pad(m.n, 2)}` + (m.r.arch ? L(' (archived)', ' (archivado)') : '');
+      const why = m.why
+        .map((w) =>
+          w === 'invoice'
+            ? L('same invoice', 'misma factura')
+            : w === 'ticket'
+              ? L('same ticket file', 'mismo archivo de ticket')
+              : L('same date and amount', 'misma fecha e importe'),
+        )
+        .join(', ');
+      return `• ${where}: ${m.y.date} · ${descFull(m.y)} · ${(+m.y.amt).toFixed(2)} ${base()} (${why})`;
+    })
+    .join('\n');
+}
+// Asks before continuing when x looks like a duplicate; otherwise continues right away.
+function confirmIfDup(x, own, intro, okLabel, go) {
+  const d = findDups(x, own);
+  if (!d.length) return go();
+  ask(intro + '\n' + dupLines(d), okLabel, go);
+}
 // ---------------------------------------------------------------------------
 // 8b. EDITING AN EXPENSE THAT WAS ALREADY ADDED
 // "Edit" opens a box with the expense fields. Changes go to a draft (EDIT); the "Save" button
@@ -1735,7 +1825,20 @@ function bindEditBox(it) {
       },
     );
   };
-  B.querySelector('[data-esave]').onclick = () => saveEdit(it);
+  B.querySelector('[data-esave]').onclick = () => {
+    const x = it.find((y) => y.id === EDIT.id),
+      probe = Object.assign({}, x, { date: EDIT.date, amt: parseFloat(EDIT.amt) });
+    confirmIfDup(
+      probe,
+      R(),
+      tl(
+        '⚠ With these changes the expense may be a duplicate of:',
+        '⚠ Con estos cambios el gasto podría estar duplicado con:',
+      ),
+      tl('Save anyway', 'Guardar de todos modos'),
+      () => saveEdit(it),
+    );
+  };
 }
 function saveEdit(it) {
   const d = EDIT,
@@ -1846,7 +1949,7 @@ function render() {
           (i, k) => `<div class="row"><span class="num">#${pad(k + 1, 2)}</span>
  ${i.tickets.some((t) => t.d) ? `<div class="thumbs">${i.tickets.map((t, j) => (t.d ? `<span style="position:relative"><img class="thumb" data-v="${i.id}:${j}" src="${t.d}" alt="Ticket ${k + 1}-${j + 1}"><button data-rt="${i.id}:${j}" aria-label="Remove file" class="x">✕</button></span>` : '')).join('')}</div>` : ''}
  <div class="grow"><div><b>${esc(descFull(i))}</b> · ${esc(i.meal)}</div><div class="sub" style="margin:0">${esc(i.date)}</div>
- ${i.tickets.some((t) => !t.d) ? `<div class="acts">${i.tickets.map((t, j) => (t.d ? '' : `<span class="chip" style="color:var(--ink)"><span class="cn"><a data-vp="${i.id}:${j}" class="pdfname" aria-label="Preview ${esc(t.name)}">${esc(t.name)}</a></span><a data-rt="${i.id}:${j}" aria-label="Remove file">✕</a></span>`)).join('')}</div>` : ''}${EDIT && EDIT.id === i.id ? editBox(i) : `<div class="acts">${i.tickets.length ? `<span class="tag ok">Tickets ✓ ${i.tickets.length}</span>` : '<span class="tag bad">No ticket</span>'}${i.invs.length ? `<span class="tag ${hasPdf(i) ? 'ok' : 'warn'}">Invoice PDF ${hasPdf(i) ? '✓' : 'missing'}</span><span class="tag ${hasXml(i) ? 'ok' : 'warn'}">XML ${hasXml(i) ? '✓' : 'missing'}</span>` : '<span class="tag warn">No invoice</span>'}</div>`}${i.invs.length ? `<div class="acts">${i.invs.map((f, j) => `<span class="chip"><span class="cn">${f.d ? `<a data-vi="${i.id}:${j}" style="text-decoration:underline;padding:0;margin:0;font-size:inherit">${esc(f.name)}</a>` : f.pdf ? `<a data-vip="${i.id}:${j}" class="pdfname" aria-label="Preview ${esc(f.name)}">${esc(f.name)}</a>` : esc(f.name)}</span><a data-ri="${i.id}:${j}" aria-label="Remove">✕</a></span>`).join('')}</div>` : ''}
+ ${i.tickets.some((t) => !t.d) ? `<div class="acts">${i.tickets.map((t, j) => (t.d ? '' : `<span class="chip" style="color:var(--ink)"><span class="cn"><a data-vp="${i.id}:${j}" class="pdfname" aria-label="Preview ${esc(t.name)}">${esc(t.name)}</a></span><a data-rt="${i.id}:${j}" aria-label="Remove file">✕</a></span>`)).join('')}</div>` : ''}${EDIT && EDIT.id === i.id ? editBox(i) : `<div class="acts">${findDups(i, R()).length ? `<button class="tag warn dup" data-dup="${i.id}" type="button">⚠ ${esc(tl('Possible duplicate', 'Posible duplicado'))}</button>` : ''}${i.tickets.length ? `<span class="tag ok">Tickets ✓ ${i.tickets.length}</span>` : '<span class="tag bad">No ticket</span>'}${i.invs.length ? `<span class="tag ${hasPdf(i) ? 'ok' : 'warn'}">Invoice PDF ${hasPdf(i) ? '✓' : 'missing'}</span><span class="tag ${hasXml(i) ? 'ok' : 'warn'}">XML ${hasXml(i) ? '✓' : 'missing'}</span>` : '<span class="tag warn">No invoice</span>'}</div>`}${i.invs.length ? `<div class="acts">${i.invs.map((f, j) => `<span class="chip"><span class="cn">${f.d ? `<a data-vi="${i.id}:${j}" style="text-decoration:underline;padding:0;margin:0;font-size:inherit">${esc(f.name)}</a>` : f.pdf ? `<a data-vip="${i.id}:${j}" class="pdfname" aria-label="Preview ${esc(f.name)}">${esc(f.name)}</a>` : esc(f.name)}</span><a data-ri="${i.id}:${j}" aria-label="Remove">✕</a></span>`).join('')}</div>` : ''}
  ${EDIT && EDIT.id === i.id ? '' : `<div class="acts"><label class="btn">+ Ticket files<input type="file" multiple hidden data-at="${i.id}"></label><label class="btn">+ Invoice files (PDF + XML)<input type="file" multiple hidden data-a="${i.id}"></label><button data-edit="${i.id}"${EDIT ? ' disabled' : ''}>Edit</button><button data-del="${i.id}"${EDIT ? ' disabled' : ''}>Delete</button></div>`}</div>
  <div class="amt" style="text-align:right">${tv(i).toFixed(2)} ${esc(base())}${i.tipAmt ? `<div class="sub" style="margin:0;font-weight:400;font-size:13px">incl. tip ${i.tipAmt.toFixed(2)}</div>` : ''}${i.dc && i.fcur ? `<div class="sub" style="margin:0;font-weight:400;font-size:13px">Different currency: ${esc(i.fcur)}${i.famt ? ' ' + i.famt.toFixed(2) : ''}</div>` : ''}</div></div>`,
         )
@@ -1904,15 +2007,32 @@ function render() {
       (e.onchange = async () => {
         const x = it.find((y) => y.id == e.dataset.at);
         let bad = 0;
+        const add = [];
         for (const f of [...e.files]) {
           try {
-            x.tickets.push(await readInv(f));
+            add.push(await readInv(f));
           } catch {
             bad++;
           }
         }
-        save();
-        render();
+        e.value = '';
+        const go = () => {
+          x.tickets.push(...add);
+          save();
+          render();
+        };
+        if (!add.length) go();
+        else
+          confirmIfDup(
+            { id: x.id, date: '', amt: NaN, tickets: add, invs: [] },
+            R(),
+            tl(
+              '⚠ This ticket file is already attached to:',
+              '⚠ Este archivo de ticket ya está adjunto en:',
+            ),
+            tl('Attach anyway', 'Adjuntar de todos modos'),
+            go,
+          );
         if (bad) $('x-msg').textContent = 'Some files were skipped: choose PDFs or photos.';
       }),
   );
@@ -1928,6 +2048,28 @@ function render() {
       }),
   );
   if (EDIT) bindEditBox(it);
+  // "Possible duplicate" tag: shows which expenses it looks like
+  L.querySelectorAll('[data-dup]').forEach(
+    (e) =>
+      (e.onclick = () => {
+        const x = it.find((y) => y.id == e.dataset.dup);
+        ask(
+          tl(
+            `Expense #${pad(it.indexOf(x) + 1, 2)} may be a duplicate of:`,
+            `El gasto #${pad(it.indexOf(x) + 1, 2)} podría estar duplicado con:`,
+          ) +
+            '\n' +
+            dupLines(findDups(x, R())) +
+            '\n\n' +
+            tl(
+              'If it is a real separate expense, you can ignore this warning.',
+              'Si es un gasto distinto de verdad, puedes ignorar este aviso.',
+            ),
+          'OK',
+          () => {},
+        );
+      }),
+  );
   L.querySelectorAll('[data-vi]').forEach(
     (e) =>
       (e.onclick = () => {
@@ -1940,15 +2082,29 @@ function render() {
       (e.onchange = async () => {
         const x = it.find((y) => y.id == e.dataset.a);
         let bad = 0;
+        const add = [];
         for (const f of [...e.files]) {
           try {
-            x.invs.push(await readInv(f, true));
+            add.push(await readInv(f, true));
           } catch {
             bad++;
           }
         }
-        save();
-        render();
+        e.value = '';
+        const go = () => {
+          x.invs.push(...add);
+          save();
+          render();
+        };
+        if (!add.length) go();
+        else
+          confirmIfDup(
+            { id: x.id, date: '', amt: NaN, tickets: [], invs: add },
+            R(),
+            tl('⚠ This invoice is already attached to:', '⚠ Esta factura ya está adjunta en:'),
+            tl('Attach anyway', 'Adjuntar de todos modos'),
+            go,
+          );
         if (bad) $('x-msg').textContent = 'Some files were skipped: choose PDF, XML or photo.';
       }),
   );

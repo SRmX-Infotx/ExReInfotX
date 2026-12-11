@@ -652,3 +652,11 @@ label.mrg input {
 #arch-detail .row:last-child {
   margin-bottom: 0;
 }
+
+/* "Possible duplicate" tag (tap to see which expenses) */
+button.tag.dup {
+  min-height: 0;
+  font: inherit;
+  cursor: pointer;
+  background: transparent;
+}

@@ -9,6 +9,15 @@
 
 const RELEASES = [
   {
+    v: '1.21.0',
+    en: [
+      'Duplicate warning: when adding or editing an expense, or attaching files, the app warns if it looks like another expense in any report (same date and amount, same invoice — same CFDI UUID or file — or same ticket file). Expenses that look duplicated show a "Possible duplicate" tag; tap it to see which ones. It is only a warning.',
+    ],
+    es: [
+      'Aviso de duplicados: al agregar o editar un gasto, o al adjuntar archivos, la app avisa si se parece a otro gasto de cualquier reporte (misma fecha e importe, misma factura —mismo UUID del CFDI o mismo archivo— o mismo archivo de ticket). Los gastos que parecen duplicados muestran la etiqueta "Posible duplicado"; tócala para ver con cuáles. Es solo un aviso.',
+    ],
+  },
+  {
     v: '1.20.1',
     en: [
       'Each expense is now shown as its own tinted tile with a colored left edge, alternating shades, so expenses are easy to tell apart (also in archived reports).',
