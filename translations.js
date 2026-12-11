@@ -230,6 +230,8 @@ const ES = {
   Edit: 'Editar',
   Save: 'Guardar',
   Later: 'Más tarde',
+  'Skips the automatic update check for 24 hours':
+    'Omite la búsqueda automática de actualizaciones durante 24 horas',
   'Expense description': 'Descripción del gasto',
   'The description cannot be empty.': 'La descripción no puede quedar vacía.',
   'Approver signature': 'Firma del aprobador',

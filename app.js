@@ -24,7 +24,7 @@
 */
 
 // Date and time of this version. It is shown in the footer and compared by Check for updates.
-const BUILD = '2026-12-11T17:47Z';
+const BUILD = '2026-12-11T18:08Z';
 
 // Release notes live in releases.js (loaded before this file). The first entry is the installed version.
 const VERSION = RELEASES[0].v;
@@ -2795,6 +2795,7 @@ function setFoot() {
   $('foot').textContent = 'v' + VERSION + ' · ' + tr('Last updated: ') + fmtB(BUILD);
   $('upd-cur').textContent = tr('Installed version: ') + 'v' + VERSION + ' · ' + fmtB(BUILD);
   renderReleases();
+  showAutoUpdInfo();
   showBackupInfo();
 }
 // Draws the release notes list in Settings, in the current language.
@@ -2824,10 +2825,11 @@ async function remoteBuild() {
   }
 }
 // ---- Automatic update check -----------------------------------------------
-// When the app opens or comes back to the screen, it checks the server by itself (at most once
-// an hour). If there is a new version, a bar in the accent color appears at the top; tapping it updates
+// When the app opens, comes back to the screen, and every 15 minutes while it stays open, it
+// checks the server by itself (at most once every 15 minutes). "Later" pauses these automatic
+// checks for 24 hours. If there is a new version, a bar in the accent color appears at the top; tapping it updates
 // (with the same checks as Update now: unsaved expense and security backup).
-var AUTO_UPD_EVERY = 60 * 60 * 1000;
+var AUTO_UPD_EVERY = 15 * 60 * 1000; // 15 minutes
 function lastUpdCheck(set) {
   try {
     if (set) localStorage.setItem('exp-last-upd-check', String(Date.now()));
@@ -2846,10 +2848,13 @@ function knownUpdate(r) {
     return null;
   }
 }
-async function autoUpdateCheck() {
+// timer = true for the 15-minute timer (it does not need to wait for the 15-minute gap again).
+async function autoUpdateCheck(timer) {
+  showAutoUpdInfo();
+  if (updSnoozed()) return; // "Later" was tapped: no automatic check for 24 hours
   const k = knownUpdate();
   if (k) showUpdateBar(k);
-  if (!navigator.onLine || Date.now() - lastUpdCheck() < AUTO_UPD_EVERY) return;
+  if (!navigator.onLine || (!timer && Date.now() - lastUpdCheck() < AUTO_UPD_EVERY)) return;
   const r = await remoteBuild();
   if (!r) return; // no connection: try again next time (not counted as a check)
   lastUpdCheck(true);
@@ -2887,13 +2892,38 @@ $('upd-bar').onclick = (e) => {
 $('upd-later').onclick = () => {
   updSnoozed(true);
   $('upd-bar').hidden = true;
+  showAutoUpdInfo();
   toast(
     tl(
-      'OK. You can update any time in Settings → App updates.',
-      'De acuerdo. Puedes actualizar cuando quieras en Ajustes → Actualizaciones de la app.',
+      'OK. The automatic update check is skipped for 24 hours. You can update any time in Settings → App updates.',
+      'De acuerdo. La búsqueda automática de actualizaciones se omite durante 24 horas. Puedes actualizar cuando quieras en Ajustes → Actualizaciones de la app.',
     ),
+    7000,
   );
 };
+// Line in Settings → App updates that explains the automatic check and whether it is paused.
+function showAutoUpdInfo() {
+  const e = $('upd-auto');
+  if (!e) return;
+  let until = 0;
+  try {
+    until = +localStorage.getItem('exp-upd-snooze') || 0;
+  } catch (x) {}
+  e.textContent =
+    until > Date.now()
+      ? tl(
+          `Automatic check paused until ${fmtWhen(new Date(until).toISOString())} ("Later" skips it for 24 hours). Check for updates still works.`,
+          `Búsqueda automática en pausa hasta ${fmtWhen(new Date(until).toISOString())} ("Más tarde" la omite durante 24 horas). Buscar actualizaciones sigue funcionando.`,
+        )
+      : tl(
+          'The app checks for updates by itself every 15 minutes while it is open. Tapping "Later" on the update bar skips the automatic check for 24 hours.',
+          'La app busca actualizaciones por sí sola cada 15 minutos mientras está abierta. Tocar "Más tarde" en la barra de actualización omite la búsqueda automática durante 24 horas.',
+        );
+}
+// Every 15 minutes while the app is open and on screen.
+setInterval(() => {
+  if (document.visibilityState === 'visible') autoUpdateCheck(true);
+}, AUTO_UPD_EVERY);
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') autoUpdateCheck();
 });
@@ -2907,6 +2937,10 @@ $('upd-btn').onclick = async () => {
     const r = await remoteBuild();
     if (!r) throw new Error('offline');
     lastUpdCheck(true);
+    try {
+      localStorage.removeItem('exp-upd-snooze'); // a manual check resumes the automatic checks
+    } catch (x) {}
+    showAutoUpdInfo();
     if (r.build !== BUILD) {
       m.textContent =
         'A new version is available (updated ' +

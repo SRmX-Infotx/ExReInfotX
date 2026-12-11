@@ -9,6 +9,17 @@
 
 const RELEASES = [
   {
+    v: '1.20.0',
+    en: [
+      'The app checks for updates automatically every 15 minutes while it is open (and when it opens or comes back to the screen).',
+      'Tapping "Later" on the update bar now skips the automatic check for 24 hours; Settings → App updates shows this and until when. Check for updates still works at any time.',
+    ],
+    es: [
+      'La app busca actualizaciones automáticamente cada 15 minutos mientras está abierta (y al abrirse o volver a la pantalla).',
+      'Tocar "Más tarde" en la barra de actualización ahora omite la búsqueda automática durante 24 horas; Ajustes → Actualizaciones de la app lo indica y hasta cuándo. Buscar actualizaciones sigue funcionando en cualquier momento.',
+    ],
+  },
+  {
     v: '1.19.2',
     en: [
       'The update bar now uses the app color chosen in Settings → Colors instead of a fixed blue.',
