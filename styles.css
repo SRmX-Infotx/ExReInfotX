@@ -625,3 +625,30 @@ label.mrg input {
   border-radius: 999px;
   vertical-align: middle;
 }
+
+/* Each expense is its own tile, so expenses are easy to tell apart.
+   Tinted with the app color; every second expense a little darker; accent bar on the left. */
+#list > .row,
+#arch-detail .row {
+  background: var(--bg); /* fallback for browsers without color-mix() */
+  background: color-mix(in srgb, var(--acc) 5%, var(--card));
+  border: 1px solid var(--line);
+  border-left: 5px solid var(--acc);
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin: 0 0 12px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+}
+#list > .row:nth-child(even),
+#arch-detail .row:nth-child(even) {
+  background: var(--line);
+  background: color-mix(in srgb, var(--acc) 12%, var(--card));
+}
+#list > .row:first-child,
+#arch-detail .row:first-child {
+  border-top: 1px solid var(--line);
+}
+#list > .row:last-child,
+#arch-detail .row:last-child {
+  margin-bottom: 0;
+}

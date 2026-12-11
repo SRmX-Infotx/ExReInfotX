@@ -9,6 +9,15 @@
 
 const RELEASES = [
   {
+    v: '1.20.1',
+    en: [
+      'Each expense is now shown as its own tinted tile with a colored left edge, alternating shades, so expenses are easy to tell apart (also in archived reports).',
+    ],
+    es: [
+      'Cada gasto ahora se muestra en su propio recuadro con fondo de color y borde izquierdo de color, con tonos alternados, para distinguir fácilmente los gastos (también en reportes archivados).',
+    ],
+  },
+  {
     v: '1.20.0',
     en: [
       'The app checks for updates automatically every 15 minutes while it is open (and when it opens or comes back to the screen).',
