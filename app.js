@@ -24,7 +24,7 @@
 */
 
 // Date and time of this version. It is shown in the footer and compared by Check for updates.
-const BUILD = '2026-12-11T18:51Z';
+const BUILD = '2026-12-12T17:31Z';
 
 // Release notes live in releases.js (loaded before this file). The first entry is the installed version.
 const VERSION = RELEASES[0].v;
@@ -1353,6 +1353,12 @@ const fxTotals = (its) => {
   });
   return o;
 };
+// Turns the totals from fxTotals() into one line per currency (HTML), for example 120.00 CHF<br>45.00 EUR.
+const fxLines = (o) =>
+  Object.keys(o)
+    .sort()
+    .map((k) => `<span>${o[k].toFixed(2)} ${esc(k)}</span>`)
+    .join('');
 // Turns the totals from fxTotals() into text, for example CHF 120.00 · EUR 45.00.
 const fxText = (o) =>
   Object.entries(o)
@@ -1419,7 +1425,7 @@ function archDetail(id) {
 <div class="sub" style="margin:0 0 6px">Period: ${esc(r.period)} · ${r.exp ? 'exported' : 'not exported'}</div>
 <div class="sub" style="margin:0 0 6px">${esc(L('Report ', 'Reporte ') + verText(r))}</div>
 <div style="margin-bottom:4px"><b>Reason:</b> ${esc(r.reason || '-')}</div>${r.adv ? `<div style="margin-bottom:4px"><b>Advance payment form:</b> ${esc(r.advForm || '-')}</div>` : ''}
-<div class="sum" style="margin-top:12px"><div><b>${it.length}</b>expenses</div><div><b>${rtot(id).toFixed(2)}</b>total (${esc(base())})</div><div><b>${tips.toFixed(2)}</b>tips included</div></div>${fxt ? `<div class="sub" style="margin:10px 0 0">Totals in other currencies (not included in the total): ${esc(fxt)}</div>` : ''}
+<div class="sum" style="margin-top:12px"><div><b>${it.length}</b>expenses</div><div><b>${rtot(id).toFixed(2)}</b>total (${esc(base())})</div><div><b>${tips.toFixed(2)}</b>tips included</div>${fxt ? `<div><b class="fxl">${fxLines(fxTotals(it))}</b>other currencies (not in total)</div>` : ''}</div>
 <div class="bar"><button class="pri" id="ad-pdf">Export PDF</button><button id="ad-zip">Download tickets &amp; invoices (ZIP)</button></div>
 <div class="bar" style="margin-top:8px"><button class="pri" id="ad-all">Export all (PDF + files) and share</button></div>
 <div class="bar" style="margin-top:8px"><button id="ad-res">Restore report</button><button id="ad-del">Delete report</button></div></section>
@@ -1937,11 +1943,10 @@ function render() {
   $('s-base').textContent = base();
   $('f-base2').textContent = $('f-base3').textContent = base();
   {
-    const ft = fxText(fxTotals(it));
-    $('fx-sum').hidden = !ft;
-    $('fx-sum').textContent = ft
-      ? 'Totals in other currencies (not included in the total): ' + ft
-      : '';
+    // Other currencies: one line per currency in the summary tile (never added to the total)
+    const fx = fxTotals(it);
+    $('s-fx-w').hidden = !Object.keys(fx).length;
+    $('s-fx').innerHTML = fxLines(fx);
   }
   $('list').innerHTML = it.length
     ? it

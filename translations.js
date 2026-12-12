@@ -51,6 +51,7 @@ const ES = {
   'ticket files': 'archivos de ticket',
   invoices: 'facturas',
   'tips included': 'propinas incluidas',
+  'other currencies (not in total)': 'otras monedas (fuera del total)',
   'Export PDF for approval': 'Exportar PDF para aprobación',
   'Download tickets & invoices (ZIP)': 'Descargar tickets y facturas (ZIP)',
   'Export all (PDF + files) and share': 'Exportar todo (PDF + archivos) y compartir',

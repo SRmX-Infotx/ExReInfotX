@@ -660,3 +660,12 @@ button.tag.dup {
   cursor: pointer;
   background: transparent;
 }
+
+/* Other-currency totals in the summary: one line per currency */
+.sum b.fxl span {
+  display: block;
+}
+.sum b.fxl {
+  font-size: 18px;
+  line-height: 1.3;
+}

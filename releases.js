@@ -9,6 +9,15 @@
 
 const RELEASES = [
   {
+    v: '1.21.1',
+    en: [
+      'Expenses vs. documents: expenses paid in other currencies are now added up in the summary, in a new "other currencies (not in total)" box. With more than one currency, each one is totaled separately on its own line. Also in archived reports.',
+    ],
+    es: [
+      'Gastos y documentos: los gastos pagados en otras monedas ahora se suman en el resumen, en un nuevo recuadro "otras monedas (fuera del total)". Si hay varias monedas, cada una se suma por separado en su propia línea. También en reportes archivados.',
+    ],
+  },
+  {
     v: '1.21.0',
     en: [
       'Duplicate warning: when adding or editing an expense, or attaching files, the app warns if it looks like another expense in any report (same date and amount, same invoice — same CFDI UUID or file — or same ticket file). Expenses that look duplicated show a "Possible duplicate" tag; tap it to see which ones. It is only a warning.',
