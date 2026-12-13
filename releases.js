@@ -9,6 +9,15 @@
 
 const RELEASES = [
   {
+    v: '1.21.2',
+    en: [
+      'iPhone: tapping a field after Edit no longer zooms the screen in. All fields now use text large enough for Safari not to zoom.',
+    ],
+    es: [
+      'iPhone: tocar un campo después de Editar ya no agranda la pantalla. Todos los campos usan ahora letra lo bastante grande para que Safari no haga zoom.',
+    ],
+  },
+  {
     v: '1.21.1',
     en: [
       'Expenses vs. documents: expenses paid in other currencies are now added up in the summary, in a new "other currencies (not in total)" box. With more than one currency, each one is totaled separately on its own line. Also in archived reports.',

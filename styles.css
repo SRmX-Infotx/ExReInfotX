@@ -669,3 +669,13 @@ button.tag.dup {
   font-size: 18px;
   line-height: 1.3;
 }
+
+/* iPhone/iPad Safari zooms the page when a field with text smaller than 16px is tapped,
+   and does not zoom back. Keep every text field at 16px or more on iOS. */
+@supports (-webkit-touch-callout: none) {
+  input:not([type='checkbox']):not([type='radio']),
+  select,
+  textarea {
+    font-size: max(16px, 1em) !important;
+  }
+}

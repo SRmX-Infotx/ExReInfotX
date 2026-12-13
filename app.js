@@ -24,7 +24,7 @@
 */
 
 // Date and time of this version. It is shown in the footer and compared by Check for updates.
-const BUILD = '2026-12-12T17:31Z';
+const BUILD = '2026-12-13T06:52Z';
 
 // Release notes live in releases.js (loaded before this file). The first entry is the installed version.
 const VERSION = RELEASES[0].v;
@@ -1774,7 +1774,7 @@ function editDirty() {
 function editBox(i) {
   const d = EDIT,
     lab = (t) => `<label style="margin:0 0 4px;font-size:13px">${t}</label>`,
-    inp = 'min-height:36px;padding:4px 8px;font-size:15px;width:100%',
+    inp = 'min-height:40px;padding:6px 8px;font-size:16px;width:100%',
     hf = isHF(d.meal),
     types = S.types.includes(d.meal) ? S.types : [d.meal, ...S.types];
   return `<div class="editbox">
