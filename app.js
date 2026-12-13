@@ -24,7 +24,7 @@
 */
 
 // Date and time of this version. It is shown in the footer and compared by Check for updates.
-const BUILD = '2026-12-13T06:52Z';
+const BUILD = '2026-12-13T17:42Z';
 
 // Release notes live in releases.js (loaded before this file). The first entry is the installed version.
 const VERSION = RELEASES[0].v;
@@ -3430,6 +3430,55 @@ applyColors();
 document.documentElement.lang = LANG;
 if (LANG === 'es') walk(document.body);
 startObs();
+// ---------------------------------------------------------------------------
+// 15b. JUMP BUTTON (bottom right): near the top it goes to the end, further down it goes back to the top.
+// Shown only when the page is long enough to need it, and hidden while typing in a field.
+// ---------------------------------------------------------------------------
+(() => {
+  const b = $('jump');
+  let typing = false,
+    queued = false;
+  const isField = (e) =>
+    e &&
+    e.matches &&
+    e.matches('input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea');
+  function upd() {
+    queued = false;
+    const max = document.documentElement.scrollHeight - innerHeight;
+    b.hidden = typing || max < innerHeight * 0.6;
+    if (b.hidden) return;
+    const down = scrollY < max / 2;
+    b.classList.toggle('up', !down);
+    const t = down ? L('Go to the end', 'Ir al final') : L('Go to the top', 'Ir al inicio');
+    b.setAttribute('aria-label', t);
+    b.title = t;
+  }
+  const later = () => {
+    if (!queued) {
+      queued = true;
+      requestAnimationFrame(upd);
+    }
+  };
+  b.onclick = () => {
+    const up = b.classList.contains('up');
+    scrollTo({ top: up ? 0 : document.documentElement.scrollHeight, behavior: 'smooth' });
+  };
+  addEventListener('scroll', later, { passive: true });
+  addEventListener('resize', later);
+  document.addEventListener('focusin', (e) => {
+    if (isField(e.target)) {
+      typing = true;
+      later();
+    }
+  });
+  document.addEventListener('focusout', () => {
+    typing = false;
+    setTimeout(later, 300);
+  });
+  if (window.ResizeObserver) new ResizeObserver(later).observe(document.body);
+  later();
+})();
+
 // ---------------------------------------------------------------------------
 // 16. STARTUP
 // Loads saved expenses from IndexedDB, then draws the screen for the first time.

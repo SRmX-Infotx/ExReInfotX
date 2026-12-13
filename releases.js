@@ -9,6 +9,24 @@
 
 const RELEASES = [
   {
+    v: '1.22.1',
+    en: [
+      'More space at the end of the page, so the round jump button no longer covers the version line at the bottom.',
+    ],
+    es: [
+      'Más espacio al final de la página, para que el botón redondo ya no tape la línea de la versión de abajo.',
+    ],
+  },
+  {
+    v: '1.22.0',
+    en: [
+      'New round button in the bottom-right corner to move through long pages: near the top it shows ↓ and takes you to the end; further down it shows ↑ and takes you back to the top. It appears only when the page is long, and hides while you type.',
+    ],
+    es: [
+      'Nuevo botón redondo en la esquina inferior derecha para moverte en páginas largas: cerca del inicio muestra ↓ y te lleva al final; más abajo muestra ↑ y te regresa al inicio. Aparece solo cuando la página es larga y se oculta mientras escribes.',
+    ],
+  },
+  {
     v: '1.21.2',
     en: [
       'iPhone: tapping a field after Edit no longer zooms the screen in. All fields now use text large enough for Safari not to zoom.',
