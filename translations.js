@@ -23,6 +23,7 @@ const ES = {
   'User ID (e.g. SR3)': 'ID de usuario (p. ej. SR3)',
   Approver: 'Aprobador',
   'Next report no.': 'Siguiente no. de reporte',
+  'Not filled in yet': 'Sin llenar todavía',
   'This report': 'Este reporte',
   Period: 'Periodo',
   'Reason for the expenses report': 'Motivo del reporte de gastos',

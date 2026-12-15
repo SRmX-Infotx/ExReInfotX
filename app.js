@@ -24,7 +24,7 @@
 */
 
 // Date and time of this version. It is shown in the footer and compared by Check for updates.
-const BUILD = '2026-12-13T17:42Z';
+const BUILD = '2026-12-14T23:15Z';
 
 // Release notes live in releases.js (loaded before this file). The first entry is the installed version.
 const VERSION = RELEASES[0].v;
@@ -331,12 +331,24 @@ $('view').onclick = () => {
 // 6. REPORT LIST AND REPORT FIELDS
 // The report selector, new/delete report, and the fields of the selected report.
 // ---------------------------------------------------------------------------
+// Short line shown on the collapsed Employee details card: name · user ID · approver.
+function empSum() {
+  const p = S.p,
+    e = $('emp-sum');
+  if (!e) return;
+  const parts = [p.name, p.id, p.approver ? L('Approver: ', 'Aprobador: ') + p.approver : '']
+    .map((x) => (x || '').trim())
+    .filter(Boolean);
+  e.textContent = parts.length ? parts.join(' · ') : L('Not filled in yet', 'Sin llenar todavía');
+  e.classList.toggle('miss', !(p.name || '').trim() || !(p.id || '').trim());
+}
 function refTitle() {
   const t = rname(R());
   $('title').textContent = t;
   document.title = t;
 }
 function renderSel() {
+  empSum();
   const cur = S.reports.find((r) => r.id === S.cur);
   if ($('rep-ver')) $('rep-ver').textContent = cur ? L('Report ', 'Reporte ') + verText(cur) : '';
   const o = S.reports.filter((r) => !r.arch).sort((a, b) => a.no - b.no);
@@ -421,6 +433,8 @@ function missingTickets(it) {
     gate();
   };
 });
+// Employee details start collapsed once name and user ID are filled in, to save space on screen.
+$('emp-card').open = !((S.p.name || '').trim() && (S.p.id || '').trim());
 $('h-seq').value = S.seq;
 $('h-seq').oninput = () => {
   S.seq = Math.max(1, parseInt($('h-seq').value) || 1);
@@ -1589,6 +1603,7 @@ function drawInv() {
   P.querySelectorAll('[data-ip]').forEach(
     (a) => (a.onclick = () => previewFile(invs[+a.dataset.ip])),
   );
+  invFormCheck();
 }
 $('f-inv').onchange = async (e) => {
   const fs = [...e.target.files];
@@ -1690,6 +1705,134 @@ function fileSig(f) {
   SIGS.set(f, sig);
   return sig;
 }
+
+// ---------------------------------------------------------------------------
+// 8d. INVOICE AMOUNT CHECK (XML total vs. amount entered) — only a warning, never blocks anything
+// ---------------------------------------------------------------------------
+var XINFO = new WeakMap();
+// Reads Total and Moneda from the CFDI <Comprobante> of an XML invoice. Returns { total, cur } or null.
+function xmlInfo(f) {
+  if (!f || !f.xml) return null;
+  if (XINFO.has(f)) return XINFO.get(f);
+  let r = null;
+  try {
+    const t = atob((f.b || '').split(',')[1] || ''),
+      tag = (t.match(/<(?:[\w-]+:)?Comprobante\b[^>]*>/) || [''])[0],
+      tot = tag.match(/\s[Tt]otal\s*=\s*["']\s*([\d.]+)\s*["']/),
+      cur = tag.match(/\sMoneda\s*=\s*["']\s*([A-Za-z]{3})\s*["']/);
+    if (tot) r = { total: parseFloat(tot[1]), cur: cur ? cur[1].toUpperCase() : '' };
+  } catch (e) {}
+  XINFO.set(f, r);
+  return r;
+}
+// Compares the XML invoice total(s) of an expense with its amount.
+// Returns null when there is no readable XML, otherwise { ok, inv, cur, exp, tip }.
+// Tips are never invoiced, so the invoice total is compared with the amount WITHOUT tip.
+// An invoice in the expense's other currency is compared with the other-currency amount.
+function invCheck(x, baseCur) {
+  const infos = (x.invs || []).map(xmlInfo).filter(Boolean);
+  if (!infos.length) return null;
+  const B = baseCur || S.base || 'MXN',
+    cur = infos[0].cur && infos[0].cur !== 'XXX' ? infos[0].cur : B,
+    inv = Math.round(infos.reduce((s, i) => s + (i.total || 0), 0) * 100) / 100;
+  const same = (a, b) => Math.abs(a - b) < 0.01;
+  if (cur === B) {
+    const a = +x.amt || 0,
+      tip = +x.tipAmt || 0;
+    return {
+      ok: same(inv, a),
+      inv,
+      cur,
+      exp: a,
+      tip,
+      expCur: B,
+    };
+  }
+  if (x.dc && x.fcur && cur === x.fcur.toUpperCase())
+    return { ok: same(inv, +x.famt || 0), inv, cur, exp: +x.famt || 0, tip: 0, expCur: cur };
+  return { ok: false, inv, cur, exp: +x.amt || 0, tip: +x.tipAmt || 0, expCur: B, otherCur: true };
+}
+// Text that explains an invoice amount difference.
+function invDiffText(c, n) {
+  const f = (v) => v.toFixed(2);
+  let t =
+    L(
+      `Expense #${n}: the invoice amount is different.`,
+      `Gasto #${n}: el importe de la factura es diferente.`,
+    ) + '\n\n';
+  t += L('Invoice total (XML): ', 'Total de la factura (XML): ') + f(c.inv) + ' ' + c.cur + '\n';
+  t +=
+    L('Amount entered (without tip): ', 'Importe capturado (sin propina): ') +
+    f(c.exp) +
+    ' ' +
+    c.expCur;
+  if (c.tip)
+    t += L(
+      `\n(The tip of ${f(c.tip)} is not compared: tips are not invoiced.)`,
+      `\n(La propina de ${f(c.tip)} no se compara: las propinas no se facturan.)`,
+    );
+  if (c.otherCur)
+    t +=
+      '\n\n' +
+      L(
+        `The invoice is in ${c.cur} and this expense has no amount in ${c.cur}, so they cannot be compared.`,
+        `La factura está en ${c.cur} y este gasto no tiene importe en ${c.cur}, así que no se pueden comparar.`,
+      );
+  else t += '\n' + L('Difference: ', 'Diferencia: ') + f(Math.abs(c.inv - c.exp)) + ' ' + c.cur;
+  t +=
+    '\n\n' +
+    L(
+      'Check the amount or the invoice. This is only a warning: you can still save and export.',
+      'Revisa el importe o la factura. Es solo un aviso: puedes guardar y exportar igual.',
+    );
+  return t;
+}
+// New expense form: shows the XML total and warns if the amount entered is different.
+function invFormCheck() {
+  const box = $('f-invchk');
+  if (!box) return;
+  const tipOn = $('f-tip').checked,
+    probe = {
+      invs,
+      amt: parseFloat($('f-amt').value),
+      tipAmt: tipOn ? parseFloat($('f-tipamt').value) || 0 : 0,
+      dc: $('f-dc').checked,
+      fcur: $('f-cur').value,
+      famt: parseFloat($('f-famt').value) || 0,
+    };
+  const c = invCheck(probe);
+  if (!c) {
+    box.hidden = true;
+    return;
+  }
+  box.hidden = false;
+  const tot =
+    L('Invoice total (XML): ', 'Total de la factura (XML): ') + c.inv.toFixed(2) + ' ' + c.cur;
+  if (!(probe.amt >= 0) || c.ok) {
+    box.textContent = tot + (c.ok ? ' ✓' : '');
+    box.style.color = '';
+    return;
+  }
+  box.textContent =
+    '⚠ ' +
+    tot +
+    ' · ' +
+    (c.otherCur
+      ? L(`no amount in ${c.cur} to compare`, `sin importe en ${c.cur} para comparar`)
+      : L('different from the amount entered (', 'distinto del importe capturado (') +
+        c.exp.toFixed(2) +
+        ' ' +
+        c.expCur +
+        ')') +
+    '. ' +
+    L('You can still add it.', 'Puedes agregarlo igual.');
+  box.style.color = 'var(--warn)';
+}
+['f-amt', 'f-tipamt', 'f-famt'].forEach((id) =>
+  $(id).addEventListener('input', () => invFormCheck()),
+);
+['f-tip', 'f-dc', 'f-cur'].forEach((id) => $(id).addEventListener('change', () => invFormCheck()));
+
 // Returns the possible duplicates of expense x (skips x itself in report `own`):
 // [{ r: report, n: number in its report, why: ['date-amount' | 'invoice' | 'ticket'] }]
 function findDups(x, own) {
@@ -1954,7 +2097,16 @@ function render() {
           (i, k) => `<div class="row"><span class="num">#${pad(k + 1, 2)}</span>
  ${i.tickets.some((t) => t.d) ? `<div class="thumbs">${i.tickets.map((t, j) => (t.d ? `<span style="position:relative"><img class="thumb" data-v="${i.id}:${j}" src="${t.d}" alt="Ticket ${k + 1}-${j + 1}"><button data-rt="${i.id}:${j}" aria-label="Remove file" class="x">✕</button></span>` : '')).join('')}</div>` : ''}
  <div class="grow"><div><b>${esc(descFull(i))}</b> · ${esc(i.meal)}</div><div class="sub" style="margin:0">${esc(i.date)}</div>
- ${i.tickets.some((t) => !t.d) ? `<div class="acts">${i.tickets.map((t, j) => (t.d ? '' : `<span class="chip" style="color:var(--ink)"><span class="cn"><a data-vp="${i.id}:${j}" class="pdfname" aria-label="Preview ${esc(t.name)}">${esc(t.name)}</a></span><a data-rt="${i.id}:${j}" aria-label="Remove file">✕</a></span>`)).join('')}</div>` : ''}${EDIT && EDIT.id === i.id ? editBox(i) : `<div class="acts">${findDups(i, R()).length ? `<button class="tag warn dup" data-dup="${i.id}" type="button">⚠ ${esc(tl('Possible duplicate', 'Posible duplicado'))}</button>` : ''}${i.tickets.length ? `<span class="tag ok">Tickets ✓ ${i.tickets.length}</span>` : '<span class="tag bad">No ticket</span>'}${i.invs.length ? `<span class="tag ${hasPdf(i) ? 'ok' : 'warn'}">Invoice PDF ${hasPdf(i) ? '✓' : 'missing'}</span><span class="tag ${hasXml(i) ? 'ok' : 'warn'}">XML ${hasXml(i) ? '✓' : 'missing'}</span>` : '<span class="tag warn">No invoice</span>'}</div>`}${i.invs.length ? `<div class="acts">${i.invs.map((f, j) => `<span class="chip"><span class="cn">${f.d ? `<a data-vi="${i.id}:${j}" style="text-decoration:underline;padding:0;margin:0;font-size:inherit">${esc(f.name)}</a>` : f.pdf ? `<a data-vip="${i.id}:${j}" class="pdfname" aria-label="Preview ${esc(f.name)}">${esc(f.name)}</a>` : esc(f.name)}</span><a data-ri="${i.id}:${j}" aria-label="Remove">✕</a></span>`).join('')}</div>` : ''}
+ ${i.tickets.some((t) => !t.d) ? `<div class="acts">${i.tickets.map((t, j) => (t.d ? '' : `<span class="chip" style="color:var(--ink)"><span class="cn"><a data-vp="${i.id}:${j}" class="pdfname" aria-label="Preview ${esc(t.name)}">${esc(t.name)}</a></span><a data-rt="${i.id}:${j}" aria-label="Remove file">✕</a></span>`)).join('')}</div>` : ''}${
+   EDIT && EDIT.id === i.id
+     ? editBox(i)
+     : `<div class="acts">${findDups(i, R()).length ? `<button class="tag warn dup" data-dup="${i.id}" type="button">⚠ ${esc(tl('Possible duplicate', 'Posible duplicado'))}</button>` : ''}${(() => {
+         const c = invCheck(i);
+         return c && !c.ok
+           ? `<button class="tag warn dup" data-invd="${i.id}" type="button">⚠ ${esc(tl('Invoice amount differs', 'Importe de factura distinto'))}</button>`
+           : '';
+       })()}${i.tickets.length ? `<span class="tag ok">Tickets ✓ ${i.tickets.length}</span>` : '<span class="tag bad">No ticket</span>'}${i.invs.length ? `<span class="tag ${hasPdf(i) ? 'ok' : 'warn'}">Invoice PDF ${hasPdf(i) ? '✓' : 'missing'}</span><span class="tag ${hasXml(i) ? 'ok' : 'warn'}">XML ${hasXml(i) ? '✓' : 'missing'}</span>` : '<span class="tag warn">No invoice</span>'}</div>`
+ }${i.invs.length ? `<div class="acts">${i.invs.map((f, j) => `<span class="chip"><span class="cn">${f.d ? `<a data-vi="${i.id}:${j}" style="text-decoration:underline;padding:0;margin:0;font-size:inherit">${esc(f.name)}</a>` : f.pdf ? `<a data-vip="${i.id}:${j}" class="pdfname" aria-label="Preview ${esc(f.name)}">${esc(f.name)}</a>` : esc(f.name)}</span><a data-ri="${i.id}:${j}" aria-label="Remove">✕</a></span>`).join('')}</div>` : ''}
  ${EDIT && EDIT.id === i.id ? '' : `<div class="acts"><label class="btn">+ Ticket files<input type="file" multiple hidden data-at="${i.id}"></label><label class="btn">+ Invoice files (PDF + XML)<input type="file" multiple hidden data-a="${i.id}"></label><button data-edit="${i.id}"${EDIT ? ' disabled' : ''}>Edit</button><button data-del="${i.id}"${EDIT ? ' disabled' : ''}>Delete</button></div>`}</div>
  <div class="amt" style="text-align:right">${tv(i).toFixed(2)} ${esc(base())}${i.tipAmt ? `<div class="sub" style="margin:0;font-weight:400;font-size:13px">incl. tip ${i.tipAmt.toFixed(2)}</div>` : ''}${i.dc && i.fcur ? `<div class="sub" style="margin:0;font-weight:400;font-size:13px">Different currency: ${esc(i.fcur)}${i.famt ? ' ' + i.famt.toFixed(2) : ''}</div>` : ''}</div></div>`,
         )
@@ -2054,6 +2206,13 @@ function render() {
   );
   if (EDIT) bindEditBox(it);
   // "Possible duplicate" tag: shows which expenses it looks like
+  L.querySelectorAll('[data-invd]').forEach(
+    (e) =>
+      (e.onclick = () => {
+        const x = it.find((y) => y.id == e.dataset.invd);
+        ask(invDiffText(invCheck(x), pad(it.indexOf(x) + 1, 2)), 'OK', () => {});
+      }),
+  );
   L.querySelectorAll('[data-dup]').forEach(
     (e) =>
       (e.onclick = () => {

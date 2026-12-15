@@ -504,23 +504,28 @@ footer {
 }
 
 /* The whole Version and release notes card collapses */
-#rel-card > summary {
+#rel-card > summary,
+.fold > summary {
   cursor: pointer;
   list-style: none;
 }
+.fold > summary::-webkit-details-marker,
 #rel-card > summary::-webkit-details-marker {
   display: none;
 }
-#rel-card > summary h2 {
+#rel-card > summary h2,
+.fold > summary h2 {
   display: inline;
   margin: 0;
 }
-#rel-card > summary::after {
+#rel-card > summary::after,
+.fold > summary::after {
   content: '▾';
   float: right;
   color: var(--mut);
 }
-#rel-card[open] > summary::after {
+#rel-card[open] > summary::after,
+.fold[open] > summary::after {
   content: '▴';
 }
 
@@ -711,4 +716,59 @@ button.tag.dup {
   #jump:hover {
     opacity: 1;
   }
+}
+
+/* Collapsible Employee details: title on the left, arrow on the right, short summary below */
+.fold > summary {
+  flex-wrap: wrap;
+  row-gap: 2px;
+}
+.fold > summary h2 {
+  flex: 1 1 auto;
+}
+.fold > summary::after {
+  order: 2;
+  float: none;
+  margin-left: 8px;
+}
+.fold > summary .sub {
+  order: 3;
+  flex: 1 0 100%;
+  font-weight: 400;
+  margin: 0;
+}
+.fold[open] > summary .sub {
+  display: none;
+}
+#emp-sum.miss {
+  color: var(--warn, #a46a00);
+}
+/* Next report number, in My reports */
+.seqrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+}
+.seqrow label {
+  margin: 0;
+}
+.seqrow input {
+  width: 110px;
+  flex: 0 0 110px;
+}
+/* On wide screens the collapsed Employee details card keeps its own height (no empty box) */
+.two {
+  align-items: start;
+}
+
+/* Ticket buttons (Scan ticket / Photos from gallery / PDF tickets): same width and height.
+   Wider minimum so a label never wraps to two lines next to the others; buttons in a row stretch to the same height. */
+.drop.tickrow {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  align-items: stretch;
+}
+.drop.tickrow > .btn {
+  text-align: center;
 }

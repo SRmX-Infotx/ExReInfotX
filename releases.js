@@ -9,6 +9,44 @@
 
 const RELEASES = [
   {
+    v: '1.24.1',
+    en: [
+      'Invoice amount check: the invoice total is now compared only with the amount without tip, because tips are not invoiced and are not in the XML.',
+    ],
+    es: [
+      'Revisión del importe de la factura: el total de la factura ahora se compara solo con el importe sin propina, porque las propinas no se facturan y no vienen en el XML.',
+    ],
+  },
+  {
+    v: '1.24.0',
+    en: [
+      'Invoice amount check: when an expense has an XML invoice, the app compares the invoice total with the amount entered. In the New expense form the invoice total is shown under the invoice files, with a warning if it is different. In the list, the expense shows "⚠ Invoice amount differs"; tap it to see both amounts and the difference. It is only a warning: nothing is blocked. The amount matches if it equals the invoice total with or without the tip; an invoice in another currency is compared with the amount in that currency.',
+    ],
+    es: [
+      'Revisión del importe de la factura: cuando un gasto tiene factura XML, la app compara el total de la factura con el importe capturado. En el formulario Nuevo gasto se muestra el total de la factura debajo de los archivos, con un aviso si es diferente. En la lista, el gasto muestra "⚠ Importe de factura distinto"; tócalo para ver ambos importes y la diferencia. Es solo un aviso: no se bloquea nada. El importe coincide si es igual al total de la factura con o sin propina; una factura en otra moneda se compara con el importe en esa moneda.',
+    ],
+  },
+  {
+    v: '1.23.1',
+    en: [
+      'Scan ticket, Photos from gallery and PDF tickets now always have the same size. On larger iPhones the gallery button wrapped to two lines and looked taller.',
+    ],
+    es: [
+      'Escanear ticket, Fotos de la galería y Tickets PDF ahora siempre tienen el mismo tamaño. En iPhones grandes el botón de la galería se partía en dos líneas y se veía más alto.',
+    ],
+  },
+  {
+    v: '1.23.0',
+    en: [
+      'Employee details can be collapsed to save space. It starts collapsed once your name and user ID are filled in, and shows them in one short line; tap it to open.',
+      'Next report no. moved to My reports, next to the report selection.',
+    ],
+    es: [
+      'Datos del empleado se puede contraer para ahorrar espacio. Inicia contraído cuando ya tienes nombre e ID de usuario, y los muestra en una línea corta; tócalo para abrirlo.',
+      'Siguiente no. de reporte se movió a Mis reportes, junto a la selección del reporte.',
+    ],
+  },
+  {
     v: '1.22.1',
     en: [
       'More space at the end of the page, so the round jump button no longer covers the version line at the bottom.',

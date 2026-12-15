@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-title" content="Expenses">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="icon" href="icon-192.png">
-<link rel="stylesheet" href="styles.css?v=2026-12-13T17:42Z"></head><body><div id="upd-bar" role="button" tabindex="0" hidden><span id="upd-bar-t"></span><button id="upd-later" type="button" title="Skips the automatic update check for 24 hours">Later</button></div><main>
+<link rel="stylesheet" href="styles.css?v=2026-12-14T23:15Z"></head><body><div id="upd-bar" role="button" tabindex="0" hidden><span id="upd-bar-t"></span><button id="upd-later" type="button" title="Skips the automatic update check for 24 hours">Later</button></div><main>
 <h1 id="title">Expenses Report</h1>
 <p class="sub">Several reports can be open at once. Pick the one you are working on.</p>
 <nav class="tabs"><button id="t-main" class="on">Reports</button><button id="t-arch">Archived (0)</button><button id="t-set">Settings</button></nav>
@@ -17,16 +17,15 @@
 
 <section class="card"><h2>My reports</h2>
 <select id="sel"></select><div id="rep-ver" class="sub" style="margin:6px 0 0"></div>
+<div class="seqrow"><label for="h-seq">Next report no.</label><input id="h-seq" type="number" min="1" step="1" inputmode="numeric"></div>
 <div class="acts" style="margin-top:10px"><button class="pri" id="newr">+ New report</button><button id="archr">Archive this report</button><button id="delr">Delete this report</button></div>
 <div class="acts" style="margin-top:8px"><button id="saver">Save report to file</button><label class="btn" style="margin:0">Open reports from file (.json / .zip)<input id="openr" type="file" accept=".json,.zip,application/json,application/zip" hidden></label></div>
 <div id="arch-msg" class="sub" style="margin:8px 0 0"></div></section>
 
-<div class="two"><section class="card"><h2>Employee details</h2><div class="grid">
+<div class="two"><section class="card"><details id="emp-card" class="fold"><summary><h2>Employee details</h2><span id="emp-sum" class="sub"></span></summary><div class="grid" style="margin-top:8px">
 <div><label>Employee name</label><input id="h-name"></div>
 <div><label>User ID (e.g. SR3)</label><input id="h-id"></div>
-<div><label>Approver</label><input id="h-approver"></div>
-
-<div><label>Next report no.</label><input id="h-seq" type="number" min="1" step="1" inputmode="numeric"></div></div></section>
+<div><label>Approver</label><input id="h-approver"></div></div></details></section>
 
 <section class="card"><h2>This report</h2><div class="grid">
 <div><label>Period</label><input id="h-period" type="month"></div>
@@ -36,7 +35,7 @@
 <div id="adv-wrap" hidden style="margin-top:10px"><label>Advance payment form</label><input id="h-advform" placeholder="Name of the form you submitted for the advance"></div></section></div>
 
 <section class="card"><h2>New expense</h2>
-<div class="drop"><label class="btn pri" style="margin:0;color:var(--accink)">📷 Scan ticket<input id="f-ticket" type="file" accept="image/*" capture="environment" hidden></label><label class="btn" style="margin:0">🖼 Photos from gallery<input id="f-ticket2" type="file" accept="image/*" multiple hidden></label><label class="btn" style="margin:0">📄 PDF tickets<input id="f-ticket3" type="file" multiple hidden></label>
+<div class="drop tickrow"><label class="btn pri" style="margin:0;color:var(--accink)">📷 Scan ticket<input id="f-ticket" type="file" accept="image/*" capture="environment" hidden></label><label class="btn" style="margin:0">🖼 Photos from gallery<input id="f-ticket2" type="file" accept="image/*" multiple hidden></label><label class="btn" style="margin:0">📄 PDF tickets<input id="f-ticket3" type="file" multiple hidden></label>
 </div><div id="f-prev" class="drop" style="margin-top:8px"></div><div id="f-hint" class="sub" style="margin:6px 0 0">Add one or more ticket files</div>
 <div class="grid" style="margin-top:12px">
 <div><label>Date</label><input id="f-date" type="date"></div>
@@ -51,7 +50,7 @@
 <div id="tip-wrap" hidden style="margin-top:10px;max-width:260px"><label>Tip amount (<span id="f-base3"></span>)</label><input id="f-tipamt" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0.00"></div>
 <label style="display:flex;align-items:center;gap:10px;margin-top:12px;font-size:16px;color:var(--ink)"><input type="checkbox" id="f-dc" style="width:24px;height:24px;min-height:0;padding:0;flex:0 0 24px">Different currency</label>
 <div id="dc-wrap" hidden class="grid" style="margin-top:10px;max-width:520px"><div><label>Currency</label><select id="f-cur"></select></div><div><label>Amount in that currency</label><input id="f-famt" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0.00"></div></div>
-<div class="drop" style="margin-top:12px"><label class="btn" style="margin:0">🧾 Attach invoice files (PDF + XML)<input id="f-inv" type="file" multiple hidden></label><div id="f-invname" class="chips"></div></div>
+<div class="drop" style="margin-top:12px"><label class="btn" style="margin:0">🧾 Attach invoice files (PDF + XML)<input id="f-inv" type="file" multiple hidden></label><div id="f-invname" class="chips"></div></div><div id="f-invchk" class="sub" style="margin:6px 0 0" hidden></div>
 <div style="margin-top:12px"><button class="pri" id="add">Add expense</button> <span id="f-err" class="bad"></span></div></section>
 
 <section class="card"><h2>Expenses vs. documents</h2>
@@ -82,13 +81,13 @@
 <div id="fr"><div class="card" style="max-width:380px;margin:0"><p id="fr-t" style="margin-top:0"></p><div style="display:flex;flex-direction:column;gap:8px"><button class="pri" id="fr-share">Share...</button><button class="pri" id="fr-dl">Download</button><button id="fr-close">Close</button></div></div></div>
 <div id="toast" hidden></div>
 <button id="jump" type="button" hidden aria-label="Go to the end" title="Go to the end"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-<script src="config.js?v=2026-12-13T17:42Z"></script>
+<script src="config.js?v=2026-12-14T23:15Z"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" crossorigin="anonymous"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" crossorigin="anonymous"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" crossorigin="anonymous"></script>
-<script src="releases.js?v=2026-12-13T17:42Z"></script>
-<script src="translations.js?v=2026-12-13T17:42Z"></script>
-<script src="app.js?v=2026-12-13T17:42Z"></script>
+<script src="releases.js?v=2026-12-14T23:15Z"></script>
+<script src="translations.js?v=2026-12-14T23:15Z"></script>
+<script src="app.js?v=2026-12-14T23:15Z"></script>
 </script>
-<!-- Version marker read by old installs: const BUILD='2026-12-13T17:42Z' (the real one is in app.js) -->
+<!-- Version marker read by old installs: const BUILD='2026-12-14T23:15Z' (the real one is in app.js) -->
 </body></html>
