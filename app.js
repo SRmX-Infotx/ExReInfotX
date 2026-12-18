@@ -24,7 +24,7 @@
 */
 
 // Date and time of this version. It is shown in the footer and compared by Check for updates.
-const BUILD = '2026-12-17T05:55Z';
+const BUILD = '2026-12-18T07:05Z';
 
 // Release notes live in releases.js (loaded before this file). The first entry is the installed version.
 const VERSION = RELEASES[0].v;
@@ -1793,6 +1793,16 @@ $('add').onclick = () => {
       save();
       resetForm();
       render();
+      const reps = mealRepeats(x, it);
+      if (reps.length)
+        toast(
+          '⚠ ' +
+            L(
+              `Added. There is already a ${MEALNAME[mealKind(x.meal)].en} on ${x.date}: check that it is not repeated.`,
+              `Agregado. Ya hay ${MEALNAME[mealKind(x.meal)].un} ${MEALNAME[mealKind(x.meal)].es} el ${x.date}: revisa que no se repita.`,
+            ),
+          7000,
+        );
     },
   );
 };
@@ -1957,6 +1967,94 @@ function invFormCheck() {
   $(id).addEventListener('input', () => invFormCheck()),
 );
 ['f-tip', 'f-dc', 'f-cur'].forEach((id) => $(id).addEventListener('change', () => invFormCheck()));
+
+// ---------------------------------------------------------------------------
+// 8e. REPEATED MEAL WARNING: more than one breakfast, lunch or dinner on the same day (same report).
+// Only a warning on the expense added later; nothing is blocked.
+// ---------------------------------------------------------------------------
+// Meal kind of an expense type: 'B' breakfast, 'L' lunch, 'D' dinner, or '' (other types).
+// Also recognizes Spanish type names that users add themselves (Desayuno, Comida, Almuerzo, Cena).
+function mealKind(t) {
+  const s = String(t || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim();
+  if (/^(breakfast|desayuno)\b/.test(s)) return 'B';
+  if (/^(lunch|comida|almuerzo)\b/.test(s)) return 'L';
+  if (/^(dinner|cena)\b/.test(s)) return 'D';
+  return '';
+}
+// Names for the messages. Spanish: desayuno is masculine, comida and cena feminine.
+const MEALNAME = {
+  B: {
+    en: 'breakfast',
+    ens: 'breakfasts',
+    es: 'desayuno',
+    un: 'un',
+    el: 'el',
+    o: '.º',
+    mismo: 'el mismo desayuno capturado',
+    dos: 'dos desayunos distintos',
+  },
+  L: {
+    en: 'lunch',
+    ens: 'lunches',
+    es: 'comida',
+    un: 'una',
+    el: 'la',
+    o: '.ª',
+    mismo: 'la misma comida capturada',
+    dos: 'dos comidas distintas',
+  },
+  D: {
+    en: 'dinner',
+    ens: 'dinners',
+    es: 'cena',
+    un: 'una',
+    el: 'la',
+    o: '.ª',
+    mismo: 'la misma cena capturada',
+    dos: 'dos cenas distintas',
+  },
+};
+// Expenses of the same report added BEFORE x with the same date and the same meal kind.
+function mealRepeats(x, list) {
+  const k = mealKind(x.meal);
+  if (!k || !x.date) return [];
+  return (list || []).filter(
+    (y) => y !== x && y.id !== x.id && y.date === x.date && mealKind(y.meal) === k && y.id < x.id,
+  );
+}
+// Short label for the tag, e.g. "2nd lunch this day" / "2.ª comida del día".
+function mealTag(x, reps) {
+  const n = reps.length + 1,
+    m = MEALNAME[mealKind(x.meal)],
+    ord = n === 2 ? '2nd' : n === 3 ? '3rd' : n + 'th';
+  return L(`${ord} ${m.en} this day`, `${n}${m.o} ${m.es} del día`);
+}
+// Text of the dialog that explains the warning.
+function mealText(x, reps, list) {
+  const n = reps.length + 1,
+    m = MEALNAME[mealKind(x.meal)],
+    ord = n === 2 ? '2nd' : n === 3 ? '3rd' : n + 'th',
+    num = (y) => '#' + pad(list.indexOf(y) + 1, 2);
+  return (
+    L(
+      `Expense ${num(x)} is the ${ord} ${m.en} on ${x.date}. Already on this day:`,
+      `El gasto ${num(x)} es ${m.el} ${n}${m.o} ${m.es} del ${x.date}. Ya hay en este día:`,
+    ) +
+    '\n' +
+    reps
+      .map((y) => `• ${num(y)}: ${descFull(y)} · ${y.meal} · ${tv(y).toFixed(2)} ${base()}`)
+      .join('\n') +
+    '\n\n' +
+    L(
+      `Check that it is not the same ${m.en} entered twice. If it is correct (for example, two different ${m.ens}), you can ignore this warning.`,
+      `Revisa que no sea ${m.mismo} dos veces. Si es correcto (por ejemplo, ${m.dos}), puedes ignorar este aviso.`,
+    )
+  );
+}
 
 // Returns the possible duplicates of expense x (skips x itself in report `own`):
 // [{ r: report, n: number in its report, why: ['date-amount' | 'invoice' | 'ticket'] }]
@@ -2230,6 +2328,11 @@ function render() {
          return c && !c.ok
            ? `<button class="tag warn dup" data-invd="${i.id}" type="button">⚠ ${esc(tl('Invoice amount differs', 'Importe de factura distinto'))}</button>`
            : '';
+       })()}${(() => {
+         const reps = mealRepeats(i, it);
+         return reps.length
+           ? `<button class="tag warn dup" data-meal="${i.id}" type="button">⚠ ${esc(mealTag(i, reps))}</button>`
+           : '';
        })()}${i.tickets.length ? `<span class="tag ok">Tickets ✓ ${i.tickets.length}</span>` : '<span class="tag bad">No ticket</span>'}${i.invs.length ? `<span class="tag ${hasPdf(i) ? 'ok' : 'warn'}">Invoice PDF ${hasPdf(i) ? '✓' : 'missing'}</span><span class="tag ${hasXml(i) ? 'ok' : 'warn'}">XML ${hasXml(i) ? '✓' : 'missing'}</span>` : '<span class="tag warn">No invoice</span>'}</div>`
  }${i.invs.length ? `<div class="acts">${i.invs.map((f, j) => `<span class="chip"><span class="cn">${f.d ? `<a data-vi="${i.id}:${j}" style="text-decoration:underline;padding:0;margin:0;font-size:inherit">${esc(f.name)}</a>` : f.pdf ? `<a data-vip="${i.id}:${j}" class="pdfname" aria-label="Preview ${esc(f.name)}">${esc(f.name)}</a>` : esc(f.name)}</span><a data-ri="${i.id}:${j}" aria-label="Remove">✕</a></span>`).join('')}</div>` : ''}
  ${EDIT && EDIT.id === i.id ? '' : `<div class="acts"><label class="btn">+ Ticket files<input type="file" multiple hidden data-at="${i.id}"></label><label class="btn">+ Invoice files (PDF + XML)<input type="file" multiple hidden data-a="${i.id}"></label><button data-edit="${i.id}"${EDIT ? ' disabled' : ''}>Edit</button><button data-del="${i.id}"${EDIT ? ' disabled' : ''}>Delete</button></div>`}</div>
@@ -2331,6 +2434,13 @@ function render() {
   );
   if (EDIT) bindEditBox(it);
   // "Possible duplicate" tag: shows which expenses it looks like
+  L.querySelectorAll('[data-meal]').forEach(
+    (e) =>
+      (e.onclick = () => {
+        const x = it.find((y) => y.id == e.dataset.meal);
+        ask(mealText(x, mealRepeats(x, it), it), 'OK', () => {});
+      }),
+  );
   L.querySelectorAll('[data-invd]').forEach(
     (e) =>
       (e.onclick = () => {

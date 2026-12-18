@@ -9,6 +9,15 @@
 
 const RELEASES = [
   {
+    v: '1.26.0',
+    en: [
+      'Repeated meal warning: if a day already has a breakfast, lunch or dinner and you add another one of the same kind, the new expense shows "⚠ 2nd lunch this day" (tap it to see the other one) and a short notice appears when you add it. It is only a warning: nothing is blocked. Spanish type names (Desayuno, Comida, Almuerzo, Cena) are recognized too.',
+    ],
+    es: [
+      'Aviso de comida repetida: si un día ya tiene un desayuno, una comida o una cena y agregas otro del mismo tipo, el gasto nuevo muestra "⚠ 2.ª comida del día" (tócalo para ver el otro) y aparece un aviso breve al agregarlo. Es solo un aviso: no se bloquea nada. También se reconocen los tipos en español (Desayuno, Comida, Almuerzo, Cena).',
+    ],
+  },
+  {
     v: '1.25.0',
     en: [
       'Security review. Report and backup files opened in the app are now checked: only real images and documents are accepted, and anything else is ignored, so a manipulated file cannot run code in the app.',
