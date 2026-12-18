@@ -9,6 +9,22 @@
 
 const RELEASES = [
   {
+    v: '1.28.2',
+    en: ['Removed the PDF logo notice from the Reports tab (the change is announced by email).'],
+    es: [
+      'Se quitó el aviso del logo del PDF de la pestaña Reportes (el cambio se avisa por correo).',
+    ],
+  },
+  {
+    v: '1.28.0',
+    en: [
+      'New in Settings → PDF logo: choose your own logo for the exported PDF. It replaces the company logo (logo.png) on this device; "Use company logo" goes back to it. The logo is resized automatically and is saved in the security backup.',
+    ],
+    es: [
+      'Nuevo en Ajustes → Logo del PDF: elige tu propio logo para el PDF exportado. Reemplaza el logo de la empresa (logo.png) en este dispositivo; "Usar logo de la empresa" regresa a él. El logo se ajusta de tamaño automáticamente y se guarda en el respaldo de seguridad.',
+    ],
+  },
+  {
     v: '1.27.3',
     en: ['The libraries folder is now called "lib" (before: "libs").'],
     es: ['La carpeta de librerías ahora se llama "lib" (antes: "libs").'],

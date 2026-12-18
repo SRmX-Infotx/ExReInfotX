@@ -17,14 +17,14 @@
     - ITEMS[reportId] holds the expenses of each report, with their ticket and invoice files
       (saved in IndexedDB, key 'items:' + reportId).
     - Every text shown to the user is written in English here; translations.js translates it.
-    - The PDF header comes from config.js and the logo from logo.png (owner-only files).
+    - The PDF header comes from config.js (owner-only); the logo is logo.png unless the user chose one in Settings → PDF logo.
     - Release notes are in releases.js (RELEASES).
     - Publishing a new version: add the notes to releases.js, change BUILD below, the ?v= date of the files in index.html and its marker comment,
       and V in sw.js.
 */
 
 // Date and time of this version. It is shown in the footer and compared by Check for updates.
-const BUILD = '2026-12-18T09:10Z';
+const BUILD = '2026-12-18T13:45Z';
 
 // Release notes live in releases.js (loaded before this file). The first entry is the installed version.
 const VERSION = RELEASES[0].v;
@@ -391,6 +391,9 @@ function cleanSettings(st) {
   if (st.accent === '' || st.accent == null || /^#[0-9a-f]{6}$/i.test(st.accent))
     o.accent = st.accent;
   if (['auto', 'light', 'dark'].includes(st.theme)) o.theme = st.theme;
+  const lg = st.logo;
+  if (lg && okData(lg.d, IMG_HEAD) && lg.w > 0 && lg.h > 0 && lg.w <= 4000 && lg.h <= 4000)
+    o.logo = { d: lg.d, w: +lg.w, h: +lg.h, t: 'PNG' };
   const p = st.p || {};
   o.p = {};
   ['name', 'id', 'approver'].forEach((k) => {
@@ -747,6 +750,7 @@ async function zipReports(list, withSettings) {
         base: S.base,
         accent: S.accent,
         theme: S.theme,
+        logo: S.logo || null,
       }),
     );
   return z.generateAsync({ type: 'blob', compression: 'DEFLATE' });
@@ -1012,6 +1016,8 @@ function applySettings(st) {
   ['types', 'currs', 'base', 'accent', 'theme'].forEach((k) => {
     if (st[k] !== undefined) S[k] = st[k];
   });
+  if (st.logo) S.logo = st.logo;
+  if (typeof renderLogo === 'function') renderLogo();
   const p = st.p || {};
   ['name', 'id', 'approver'].forEach((k) => {
     if (!(S.p[k] || '').trim() && p[k]) S.p[k] = p[k];
@@ -2937,7 +2943,7 @@ const makePdf = (after) => {
     d.text(HD.date || '', 106, Y0 + half * 1.5 + 1.2, { align: 'center' });
     d.text(HD.ver || '', 125.5, Y0 + half * 1.5 + 1.2, { align: 'center' });
     d.text(HD.code || '', 140.5, Y0 + half * 1.5 + 1.2, { align: 'center' });
-    const LG = REPO_LOGO;
+    const LG = (S.logo && S.logo.d && S.logo.w && S.logo) || REPO_LOGO;
     if (LG) {
       try {
         const l = LG,
@@ -3776,7 +3782,7 @@ function syncHF() {
 $('f-meal').onchange = syncHF;
 // ---------------------------------------------------------------------------
 // 14. PDF HEADER AND LOGO
-// Header values come from config.js and the logo from logo.png (both owner-only).
+// Header values come from config.js (owner-only). Logo: Settings → PDF logo (S.logo), otherwise logo.png.
 // They are used by the PDF export in section 9.
 // ---------------------------------------------------------------------------
 const HDDEF = {
@@ -3790,6 +3796,7 @@ const HDDEF = {
   },
   hdrOf = () => Object.assign({}, HDDEF, (window.APP_CONFIG && window.APP_CONFIG.pdfHeader) || {});
 delete S.hdrDoc;
+delete S.logoNoteSeen; // from v1.28.1 (notice removed)
 let REPO_LOGO = null;
 (async () => {
   try {
@@ -3809,7 +3816,75 @@ let REPO_LOGO = null;
       });
     REPO_LOGO = { d, w: im.width, h: im.height, t: 'PNG' };
   } catch (e) {}
+  renderLogo();
 })();
+// Own PDF logo (Settings → PDF logo), saved on this device and in backups. It replaces logo.png.
+// The picture is always redrawn as a PNG of at most 600 × 300 px: small to store, and a clean image for jsPDF.
+function renderLogo() {
+  const box = $('logo-box');
+  if (!box) return;
+  const own = S.logo && S.logo.d,
+    LG = own ? S.logo : REPO_LOGO;
+  box.innerHTML = LG
+    ? `<img src="${imgSrc(LG.d)}" alt=""><span class="sub">${esc(own ? L('Your logo', 'Tu logo') : L('Company logo (logo.png)', 'Logo de la empresa (logo.png)'))}</span>`
+    : `<span class="sub">${esc(L('No logo: the PDF has no logo.', 'Sin logo: el PDF no lleva logo.'))}</span>`;
+  $('logo-reset').hidden = !own;
+}
+function logoFromFile(file) {
+  return new Promise((res, rej) => {
+    const u = URL.createObjectURL(file),
+      im = new Image();
+    im.onload = () => {
+      const k = Math.min(1, 600 / im.width, 300 / im.height),
+        w = Math.max(1, Math.round(im.width * k)),
+        h = Math.max(1, Math.round(im.height * k)),
+        c = document.createElement('canvas');
+      c.width = w;
+      c.height = h;
+      c.getContext('2d').drawImage(im, 0, 0, w, h);
+      URL.revokeObjectURL(u);
+      res({ d: c.toDataURL('image/png'), w, h, t: 'PNG' });
+    };
+    im.onerror = () => {
+      URL.revokeObjectURL(u);
+      rej(new Error('image'));
+    };
+    im.src = u;
+  });
+}
+$('logo-file').onchange = async (e) => {
+  const f = e.target.files[0];
+  e.target.value = '';
+  if (!f) return;
+  try {
+    S.logo = await logoFromFile(f);
+    save();
+    renderLogo();
+    toast(
+      L(
+        'Logo saved. It will be used in the next PDF.',
+        'Logo guardado. Se usará en el siguiente PDF.',
+      ),
+    );
+  } catch (err) {
+    toast(
+      L('This file could not be read as an image.', 'Este archivo no se pudo leer como imagen.'),
+    );
+  }
+};
+$('logo-reset').onclick = () =>
+  ask(
+    L(
+      'Remove your logo and use the company logo again?',
+      '¿Quitar tu logo y volver a usar el logo de la empresa?',
+    ),
+    L('Use company logo', 'Usar logo de la empresa'),
+    () => {
+      delete S.logo;
+      save();
+      renderLogo();
+    },
+  );
 // ---------------------------------------------------------------------------
 // 15. COLORS
 // Accent color and light/dark appearance (saved on each device).
