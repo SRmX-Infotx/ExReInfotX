@@ -1,8 +1,8 @@
-const V='expenses-v84';
+const V='expenses-v86';
 const CORE=['./','index.html','styles.css','app.js','translations.js','releases.js','manifest.webmanifest','icon-192.png','icon-512.png'];
 const OPT=['config.js','logo.png'];
-const LIBS=['https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js','https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js','https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js','https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'];
-self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(async c=>{await Promise.all(CORE.map(u=>c.add(new Request(u,{cache:'reload'}))));await Promise.allSettled([...OPT.map(u=>c.add(new Request(u,{cache:'reload'}))),...LIBS.map(u=>c.add(new Request(u,{mode:'cors'})))])}).then(()=>self.skipWaiting()))});
+const LIBS=['libs/jszip.min.js','libs/pdf.min.mjs','libs/pdf.worker.min.mjs','libs/jspdf.umd.min.js'];
+self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(async c=>{await Promise.all(CORE.map(u=>c.add(new Request(u,{cache:'reload'}))));await Promise.allSettled([...OPT.map(u=>c.add(new Request(u,{cache:'reload'}))),...LIBS.map(u=>c.add(new Request(u,/^https?:/.test(u)?{mode:'cors'}:{cache:'reload'})))])}).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET')return;
  const put=res=>{if(res&&(res.ok||res.type==='opaque')){const cp=res.clone();caches.open(V).then(c=>c.put(r,cp))}return res};

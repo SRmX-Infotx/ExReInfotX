@@ -24,7 +24,7 @@
 */
 
 // Date and time of this version. It is shown in the footer and compared by Check for updates.
-const BUILD = '2026-12-18T07:05Z';
+const BUILD = '2026-12-18T07:30Z';
 
 // Release notes live in releases.js (loaded before this file). The first entry is the installed version.
 const VERSION = RELEASES[0].v;
@@ -2592,6 +2592,15 @@ $('pv-save').onclick = async () => {
   const ok = await shareOrSave(PV.blob, PV.fn);
   if (ok && PV.done) PV.done();
 };
+// PDF.js (libs/pdf.min.mjs, an ES module) is loaded the first time a PDF is previewed.
+async function getPdfjs() {
+  if (!window.pdfjsLib) {
+    const m = await import('./libs/pdf.min.mjs');
+    m.GlobalWorkerOptions.workerSrc = 'libs/pdf.worker.min.mjs';
+    window.pdfjsLib = m;
+  }
+  return window.pdfjsLib;
+}
 // Shows the PDF full screen (drawn with pdf.js) with a Save / Share button.
 async function preview(blob, fn, done) {
   PV = { blob, fn, done };
@@ -2601,9 +2610,7 @@ async function preview(blob, fn, done) {
   $('pv').hidden = false;
   document.body.style.overflow = 'hidden';
   try {
-    if (!window.pdfjsLib) throw new Error('no pdfjs');
-    pdfjsLib.GlobalWorkerOptions.workerSrc =
-      'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    const pdfjsLib = await getPdfjs();
     // isEvalSupported: false closes CVE-2024-4367 (a malicious PDF could run code with eval).
     const doc = await pdfjsLib.getDocument({
       data: new Uint8Array(await blob.arrayBuffer()),

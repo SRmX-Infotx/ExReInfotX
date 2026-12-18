@@ -9,6 +9,28 @@
 
 const RELEASES = [
   {
+    v: '1.27.1',
+    en: [
+      'The PDF library (jsPDF 2.5.1) is now also part of the app, so exporting the PDF, the ZIP and "Export all" work without internet, and the app no longer loads any code from other sites.',
+      "Stricter security policy: only the app's own files can run.",
+    ],
+    es: [
+      'La librería de PDF (jsPDF 2.5.1) ahora también es parte de la app, así que exportar el PDF, el ZIP y "Exportar todo" funcionan sin internet, y la app ya no carga código de otros sitios.',
+      'Política de seguridad más estricta: solo se pueden ejecutar los archivos propios de la app.',
+    ],
+  },
+  {
+    v: '1.27.0',
+    en: [
+      'Works offline from the first time it is opened: the ZIP and PDF preview libraries are now part of the app (libs folder) instead of being downloaded from another site.',
+      'PDF preview updated to PDF.js 6, which also removes the PDF viewer security flaw (CVE-2024-4367) for good.',
+    ],
+    es: [
+      'Funciona sin internet desde la primera vez que se abre: las librerías del ZIP y de la vista previa de PDF ahora son parte de la app (carpeta libs) en lugar de descargarse de otro sitio.',
+      'La vista previa de PDF se actualizó a PDF.js 6, que además elimina por completo la falla de seguridad del visor de PDF (CVE-2024-4367).',
+    ],
+  },
+  {
     v: '1.26.0',
     en: [
       'Repeated meal warning: if a day already has a breakfast, lunch or dinner and you add another one of the same kind, the new expense shows "⚠ 2nd lunch this day" (tap it to see the other one) and a short notice appears when you add it. It is only a warning: nothing is blocked. Spanish type names (Desayuno, Comida, Almuerzo, Cena) are recognized too.',
