@@ -24,7 +24,7 @@
 */
 
 // Date and time of this version. It is shown in the footer and compared by Check for updates.
-const BUILD = '2026-12-14T23:15Z';
+const BUILD = '2026-12-17T05:55Z';
 
 // Release notes live in releases.js (loaded before this file). The first entry is the installed version.
 const VERSION = RELEASES[0].v;
@@ -263,8 +263,8 @@ function previewFile(f) {
       bin = atob(data),
       u = new Uint8Array(bin.length);
     for (let k = 0; k < bin.length; k++) u[k] = bin.charCodeAt(k);
-    const type = (head.match(/^data:([^;]+)/) || [])[1] || 'application/pdf';
-    preview(new Blob([u], { type }), f.name);
+    // Always opened as a PDF: a file disguised as a web page must never run inside the app.
+    preview(new Blob([u], { type: 'application/pdf' }), f.name);
   } catch (e) {
     toast('Could not open the file.');
   }
@@ -274,6 +274,131 @@ const PDFTHUMB =
   encodeURIComponent(
     '<svg xmlns="http://www.w3.org/2000/svg" width="56" height="72"><rect width="56" height="72" fill="#ccc"/><text x="28" y="42" font-size="14" text-anchor="middle" fill="#444">PDF</text></svg>',
   );
+// ---------------------------------------------------------------------------
+// SECURITY: files from outside (opened reports, backups) are checked before they are used.
+// Only real image data goes into <img src>; anything else is dropped. Text is always escaped with esc().
+// ---------------------------------------------------------------------------
+const IMG_HEAD = /^data:image\/(png|jpe?g|gif|webp|heic|heif|bmp|avif);base64,/i,
+  B64_BODY = /^[A-Za-z0-9+/=\s]*$/,
+  FILE_HEAD = /^data:([\w.+-]+\/[\w.+-]+)?(;[\w.+=-]+)*;base64,/i;
+// Value for an <img src>: a base64 image data URL (or the built-in PDF icon), otherwise ''.
+function imgSrc(d) {
+  if (d === PDFTHUMB) return d;
+  return typeof d === 'string' && IMG_HEAD.test(d) && d.indexOf('"') < 0 && d.indexOf('<') < 0
+    ? d
+    : '';
+}
+const okData = (v, head) => {
+  if (typeof v !== 'string') return false;
+  const m = v.match(head);
+  return !!m && B64_BODY.test(v.slice(m[0].length));
+};
+// Keeps only well-formed attached files: { name, d: image } or { name, b: file, pdf, xml }.
+function cleanFiles(list) {
+  return (Array.isArray(list) ? list : [])
+    .filter((f) => f && typeof f === 'object')
+    .map((f) => {
+      const o = { name: String(f.name == null ? 'file' : f.name).slice(0, 200) };
+      if (okData(f.d, IMG_HEAD)) o.d = f.d;
+      if (o.d && f.w > 0 && f.h > 0) {
+        o.w = +f.w;
+        o.h = +f.h;
+      }
+      if (okData(f.b, FILE_HEAD)) {
+        o.b = f.b;
+        o.pdf = !!f.pdf;
+        o.xml = !!f.xml;
+      }
+      return o;
+    })
+    .filter((o) => o.d || o.b);
+}
+// Cleans a report read from a file: right types for every field the app uses, safe ids, safe files.
+function cleanReportData(d) {
+  const str = (v, n = 1000) => (v == null ? '' : String(v).slice(0, n)),
+    num = (v) => {
+      const x = parseFloat(v);
+      return isFinite(x) ? x : 0;
+    },
+    int = (v, min) => {
+      const x = parseInt(v, 10);
+      return isFinite(x) && x >= min ? x : min;
+    },
+    isDate = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
+  const r = {};
+  Object.keys(d.report || {}).forEach((k) => {
+    const v = d.report[k];
+    if (v == null || ['string', 'number', 'boolean'].includes(typeof v)) r[k] = v;
+  });
+  r.id = /^[\w-]{1,64}$/.test(String(r.id))
+    ? String(r.id)
+    : 'r' + Date.now() + Math.floor(Math.random() * 1000);
+  r.no = int(r.no, 1);
+  r.rev = int(r.rev, 1);
+  if (r.base != null) r.base = int(r.base, 0);
+  ['reason', 'period', 'advForm', 'updated'].forEach((k) => {
+    if (r[k] != null) r[k] = str(r[k]);
+  });
+  const seen = new Set();
+  const items = (Array.isArray(d.items) ? d.items : [])
+    .filter((i) => i && typeof i === 'object')
+    .map((i, k) => {
+      const x = Object.assign({}, i);
+      let id = Number(x.id);
+      if (!isFinite(id) || seen.has(id)) id = Date.now() + k;
+      seen.add(id);
+      x.id = id;
+      x.date = isDate(x.date) ? x.date : '';
+      ['sd', 'ed'].forEach((k2) => {
+        if (x[k2] != null) x[k2] = isDate(x[k2]) ? x[k2] : '';
+      });
+      x.description = str(x.description);
+      x.meal = str(x.meal, 80);
+      x.amt = num(x.amt);
+      if (x.tipAmt != null) x.tipAmt = num(x.tipAmt);
+      if (x.famt != null) x.famt = num(x.famt);
+      if (x.fcur != null)
+        x.fcur = str(x.fcur, 8)
+          .toUpperCase()
+          .replace(/[^A-Z]/g, '');
+      if (x.cur != null)
+        x.cur = str(x.cur, 8)
+          .toUpperCase()
+          .replace(/[^A-Z]/g, '');
+      if (x.tip != null) x.tip = !!x.tip;
+      if (x.dc != null) x.dc = !!x.dc;
+      x.tickets = cleanFiles(x.tickets || (x.ticket ? [x.ticket] : []));
+      x.invs = cleanFiles(x.invs || (x.inv ? [x.inv] : []));
+      delete x.ticket;
+      delete x.inv;
+      return x;
+    });
+  const p = d.profile || {};
+  return Object.assign({}, d, {
+    report: r,
+    items,
+    profile: { name: str(p.name, 200), id: str(p.id, 20), approver: str(p.approver, 200) },
+  });
+}
+// Cleans the settings part of a backup.
+function cleanSettings(st) {
+  const o = {};
+  const code = (c) => typeof c === 'string' && /^[A-Z]{3,4}$/.test(c);
+  if (Array.isArray(st.types))
+    o.types = st.types.filter((t) => typeof t === 'string' && t.trim()).map((t) => t.slice(0, 60));
+  if (Array.isArray(st.currs)) o.currs = st.currs.filter(code);
+  if (code(st.base)) o.base = st.base;
+  if (st.accent === '' || st.accent == null || /^#[0-9a-f]{6}$/i.test(st.accent))
+    o.accent = st.accent;
+  if (['auto', 'light', 'dark'].includes(st.theme)) o.theme = st.theme;
+  const p = st.p || {};
+  o.p = {};
+  ['name', 'id', 'approver'].forEach((k) => {
+    if (typeof p[k] === 'string') o.p[k] = p[k].slice(0, 200);
+  });
+  o.seq = parseInt(st.seq, 10) > 0 ? parseInt(st.seq, 10) : 1;
+  return o;
+}
 const hasPdf = (i) => i.invs.some((f) => f.pdf || f.d),
   hasXml = (i) => i.invs.some((f) => f.xml);
 // Reads an invoice file (PDF or XML) so it can be attached to an expense.
@@ -917,14 +1042,14 @@ async function readReportFiles(file) {
       if (z.files[n].dir || !/\.json$/i.test(n) || /(^|\/)\._/.test(n)) continue;
       try {
         const d = JSON.parse(await z.files[n].async('string'));
-        if (ok(d)) out.push(d);
-        else if (d && d.app === 'expenses-report-settings') out.settings = d;
+        if (ok(d)) out.push(cleanReportData(d));
+        else if (d && d.app === 'expenses-report-settings') out.settings = cleanSettings(d);
       } catch (e) {}
     }
   } else {
     try {
       const d = JSON.parse(await file.text());
-      if (ok(d)) out.push(d);
+      if (ok(d)) out.push(cleanReportData(d));
     } catch (e) {}
   }
   return out;
@@ -1451,7 +1576,7 @@ function archDetail(id) {
               i,
               k,
             ) => `<div class="row" style="align-items:flex-start"><span class="num">#${pad(k + 1, 2)}</span><div class="grow"><div><b>${esc(descFull(i))}</b> · ${esc(i.meal || '')}</div><div class="sub" style="margin:0">${esc(i.date)}${i.dc && i.fcur ? ' · ' + esc(i.fcur) + (i.famt ? ' ' + i.famt.toFixed(2) : '') : ''}${i.tipAmt ? ' · tip ' + i.tipAmt.toFixed(2) : ''}</div>
-<div class="acts">${i.tickets.map((t, j) => (t.d ? `<img class="thumb" data-avi="${k}:${j}" src="${t.d}" alt="Ticket ${k + 1}-${j + 1}">` : `<span class="chip" style="color:var(--ink)"><span class="cn"><a data-avp="${k}:${j}" class="pdfname" aria-label="Preview ${esc(t.name)}">${esc(t.name)}</a></span></span>`)).join('')}</div>
+<div class="acts">${i.tickets.map((t, j) => (t.d ? `<img class="thumb" data-avi="${k}:${j}" src="${imgSrc(t.d)}" alt="Ticket ${k + 1}-${j + 1}">` : `<span class="chip" style="color:var(--ink)"><span class="cn"><a data-avp="${k}:${j}" class="pdfname" aria-label="Preview ${esc(t.name)}">${esc(t.name)}</a></span></span>`)).join('')}</div>
 <div class="acts">${i.invs.length ? i.invs.map((f, j) => `<span class="chip"><span class="cn">${f.pdf ? `<a data-avip="${k}:${j}" class="pdfname" aria-label="Preview ${esc(f.name)}">${esc(f.name)}</a>` : esc(f.name)}</span></span>`).join('') : '<span class="tag warn">No invoice</span>'}</div></div><div class="amt">${(i.amt + i.tipAmt).toFixed(2)} ${esc(base())}</div></div>`,
           )
           .join('')
@@ -1541,7 +1666,7 @@ function drawPrev() {
   P.innerHTML = tks
     .map((t, k) =>
       t.d
-        ? `<span style="position:relative"><img class="thumb" src="${t.d}" alt="Ticket file ${k + 1}" data-pv="${k}"><button data-px="${k}" aria-label="Remove file" class="x">✕</button></span>`
+        ? `<span style="position:relative"><img class="thumb" src="${imgSrc(t.d)}" alt="Ticket file ${k + 1}" data-pv="${k}"><button data-px="${k}" aria-label="Remove file" class="x">✕</button></span>`
         : `<span class="chip" style="color:var(--ink)"><span class="cn"><a data-pp="${k}" class="pdfname" aria-label="Preview ${esc(t.name)}">${esc(t.name)}</a></span><a data-px="${k}" aria-label="Remove file">✕</a></span>`,
     )
     .join('');
@@ -2095,7 +2220,7 @@ function render() {
     ? it
         .map(
           (i, k) => `<div class="row"><span class="num">#${pad(k + 1, 2)}</span>
- ${i.tickets.some((t) => t.d) ? `<div class="thumbs">${i.tickets.map((t, j) => (t.d ? `<span style="position:relative"><img class="thumb" data-v="${i.id}:${j}" src="${t.d}" alt="Ticket ${k + 1}-${j + 1}"><button data-rt="${i.id}:${j}" aria-label="Remove file" class="x">✕</button></span>` : '')).join('')}</div>` : ''}
+ ${i.tickets.some((t) => t.d) ? `<div class="thumbs">${i.tickets.map((t, j) => (t.d ? `<span style="position:relative"><img class="thumb" data-v="${i.id}:${j}" src="${imgSrc(t.d)}" alt="Ticket ${k + 1}-${j + 1}"><button data-rt="${i.id}:${j}" aria-label="Remove file" class="x">✕</button></span>` : '')).join('')}</div>` : ''}
  <div class="grow"><div><b>${esc(descFull(i))}</b> · ${esc(i.meal)}</div><div class="sub" style="margin:0">${esc(i.date)}</div>
  ${i.tickets.some((t) => !t.d) ? `<div class="acts">${i.tickets.map((t, j) => (t.d ? '' : `<span class="chip" style="color:var(--ink)"><span class="cn"><a data-vp="${i.id}:${j}" class="pdfname" aria-label="Preview ${esc(t.name)}">${esc(t.name)}</a></span><a data-rt="${i.id}:${j}" aria-label="Remove file">✕</a></span>`)).join('')}</div>` : ''}${
    EDIT && EDIT.id === i.id
@@ -2369,8 +2494,11 @@ async function preview(blob, fn, done) {
     if (!window.pdfjsLib) throw new Error('no pdfjs');
     pdfjsLib.GlobalWorkerOptions.workerSrc =
       'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-    const doc = await pdfjsLib.getDocument({ data: new Uint8Array(await blob.arrayBuffer()) })
-      .promise;
+    // isEvalSupported: false closes CVE-2024-4367 (a malicious PDF could run code with eval).
+    const doc = await pdfjsLib.getDocument({
+      data: new Uint8Array(await blob.arrayBuffer()),
+      isEvalSupported: false,
+    }).promise;
     B.innerHTML = '';
     const w = Math.max(200, Math.min(B.clientWidth - 24, 820)),
       dpr = Math.min(window.devicePixelRatio || 1, 2.5);
@@ -2388,7 +2516,7 @@ async function preview(blob, fn, done) {
     if (!PV) return;
     B.innerHTML = '';
     const f = document.createElement('iframe');
-    f.src = PV.url = URL.createObjectURL(blob);
+    f.src = PV.url = URL.createObjectURL(new Blob([blob], { type: 'application/pdf' }));
     f.style.cssText = 'width:100%;height:100%;border:0;background:#fff';
     B.appendChild(f);
   }

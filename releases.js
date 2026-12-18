@@ -9,6 +9,19 @@
 
 const RELEASES = [
   {
+    v: '1.25.0',
+    en: [
+      'Security review. Report and backup files opened in the app are now checked: only real images and documents are accepted, and anything else is ignored, so a manipulated file cannot run code in the app.',
+      'PDF preview hardened against a known flaw in the PDF viewer (CVE-2024-4367), and files are always opened as PDF, never as a web page.',
+      'Added a security policy to the page: the app only runs its own code and the PDF/ZIP libraries, and does not send the page address to other sites.',
+    ],
+    es: [
+      'Revisión de seguridad. Los archivos de reportes y respaldos que se abren en la app ahora se revisan: solo se aceptan imágenes y documentos reales y lo demás se ignora, así un archivo manipulado no puede ejecutar código en la app.',
+      'La vista previa de PDF se protegió contra una falla conocida del visor de PDF (CVE-2024-4367), y los archivos siempre se abren como PDF, nunca como página web.',
+      'Se agregó una política de seguridad a la página: la app solo ejecuta su propio código y las librerías de PDF/ZIP, y no envía la dirección de la página a otros sitios.',
+    ],
+  },
+  {
     v: '1.24.1',
     en: [
       'Invoice amount check: the invoice total is now compared only with the amount without tip, because tips are not invoiced and are not in the XML.',
