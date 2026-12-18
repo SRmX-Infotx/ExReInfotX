@@ -9,6 +9,11 @@
 
 const RELEASES = [
   {
+    v: '1.27.3',
+    en: ['The libraries folder is now called "lib" (before: "libs").'],
+    es: ['La carpeta de librerías ahora se llama "lib" (antes: "libs").'],
+  },
+  {
     v: '1.27.2',
     en: [
       'If the ZIP or PDF tool is not loaded, the app now tries to load it again before giving up, and the message says exactly why: no internet yet on this device, or the file is missing on the server (libs folder not uploaded).',

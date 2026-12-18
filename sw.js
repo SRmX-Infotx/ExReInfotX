@@ -1,7 +1,7 @@
-const V='expenses-v87';
+const V='expenses-v88';
 const CORE=['./','index.html','styles.css','app.js','translations.js','releases.js','manifest.webmanifest','icon-192.png','icon-512.png'];
 const OPT=['config.js','logo.png'];
-const LIBS=['libs/jszip.min.js','libs/pdf.min.mjs','libs/pdf.worker.min.mjs','libs/jspdf.umd.min.js'];
+const LIBS=['lib/jszip.min.js','lib/pdf.min.mjs','lib/pdf.worker.min.mjs','lib/jspdf.umd.min.js'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(async c=>{await Promise.all(CORE.map(u=>c.add(new Request(u,{cache:'reload'}))));await Promise.allSettled([...OPT.map(u=>c.add(new Request(u,{cache:'reload'}))),...LIBS.map(u=>c.add(new Request(u,/^https?:/.test(u)?{mode:'cors'}:{cache:'reload'})))])}).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET')return;

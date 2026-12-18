@@ -24,7 +24,7 @@
 */
 
 // Date and time of this version. It is shown in the footer and compared by Check for updates.
-const BUILD = '2026-12-18T09:05Z';
+const BUILD = '2026-12-18T09:10Z';
 
 // Release notes live in releases.js (loaded before this file). The first entry is the installed version.
 const VERSION = RELEASES[0].v;
@@ -1027,9 +1027,9 @@ function applySettings(st) {
   if (typeof renderCurs === 'function') renderCurs();
 }
 // Reads a .json report file or a .zip with several of them. Returns the valid reports found.
-// Makes sure a library from libs/ is loaded ('zip' = JSZip, 'pdf' = jsPDF). If it is missing it tries
+// Makes sure a library from lib/ is loaded ('zip' = JSZip, 'pdf' = jsPDF). If it is missing it tries
 // to load it again; if that fails it says why: no internet, or the file is not on the server.
-const LIBFILE = { zip: ['JSZip', 'libs/jszip.min.js'], pdf: ['jspdf', 'libs/jspdf.umd.min.js'] };
+const LIBFILE = { zip: ['JSZip', 'lib/jszip.min.js'], pdf: ['jspdf', 'lib/jspdf.umd.min.js'] };
 async function needLib(kind) {
   const [g, src] = LIBFILE[kind];
   if (window[g]) return true;
@@ -1049,8 +1049,8 @@ async function needLib(kind) {
           `El archivo ${src} no se pudo iniciar. Recarga la página.`,
         )
       : L(
-          `The file ${src} is not on the server (error ${r.status}). The libs folder must be uploaded to the repository.`,
-          `El archivo ${src} no está en el servidor (error ${r.status}). Hay que subir la carpeta libs al repositorio.`,
+          `The file ${src} is not on the server (error ${r.status}). The lib folder must be uploaded to the repository.`,
+          `El archivo ${src} no está en el servidor (error ${r.status}). Hay que subir la carpeta lib al repositorio.`,
         );
   } catch (e) {
     why = L(
@@ -2631,11 +2631,11 @@ $('pv-save').onclick = async () => {
   const ok = await shareOrSave(PV.blob, PV.fn);
   if (ok && PV.done) PV.done();
 };
-// PDF.js (libs/pdf.min.mjs, an ES module) is loaded the first time a PDF is previewed.
+// PDF.js (lib/pdf.min.mjs, an ES module) is loaded the first time a PDF is previewed.
 async function getPdfjs() {
   if (!window.pdfjsLib) {
-    const m = await import('./libs/pdf.min.mjs');
-    m.GlobalWorkerOptions.workerSrc = 'libs/pdf.worker.min.mjs';
+    const m = await import('./lib/pdf.min.mjs');
+    m.GlobalWorkerOptions.workerSrc = 'lib/pdf.worker.min.mjs';
     window.pdfjsLib = m;
   }
   return window.pdfjsLib;
