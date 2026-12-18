@@ -9,6 +9,15 @@
 
 const RELEASES = [
   {
+    v: '1.29.0',
+    en: [
+      'The company logo is no longer part of the app, to improve the security of the company\'s information. Each user chooses the PDF logo in Settings → PDF logo; without it, the PDF has no logo. "Remove logo" deletes your logo.',
+    ],
+    es: [
+      'El logo de la empresa ya no forma parte de la app, para mejorar la seguridad de la información de la empresa. Cada usuario elige el logo del PDF en Ajustes → Logo del PDF; sin él, el PDF no lleva logo. "Quitar logo" borra tu logo.',
+    ],
+  },
+  {
     v: '1.28.2',
     en: ['Removed the PDF logo notice from the Reports tab (the change is announced by email).'],
     es: [

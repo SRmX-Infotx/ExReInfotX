@@ -1,7 +1,7 @@
 # Expenses Report app: GitHub Pages deployment
 
 Files: index.html, styles.css, app.js, translations.js, releases.js, config.js, manifest.webmanifest, sw.js, icon-192.png, icon-512.png (keep all in the same folder).
-Also included: logo.png (the PDF logo, see below).
+The `lib` folder (PDF and ZIP libraries) goes next to these files. There is no `logo.png`: each user chooses the PDF logo in Settings → PDF logo.
 
 ## Publish
 1. Create a public GitHub repository (e.g. `expenses`).
@@ -13,16 +13,15 @@ Also included: logo.png (the PDF logo, see below).
 ## Owner settings (employees cannot change these)
 - `config.js`: the PDF header box (document title, area, department, document date, version, initials, accent color).
   Edit the file on GitHub and commit. Devices pick up the change the next time they open the app with internet.
-- `logo.png`: the official logo shown in the right cell of the PDF header. Employees cannot change it.
-  To change it, replace `logo.png` in the repository with a new PNG (transparent background looks best, about 600 px wide).
+- The PDF logo is **not** in the repository (removed for information security). Each user adds it in Settings → PDF logo; send them the logo file by email. Do not upload `logo.png` again.
 
 ## Updating the app
 Replace the files in the repository. Employees can use Settings > Check for updates.
-If devices do not refresh, change `const V='expenses-v91'` in sw.js to a new number.
+If devices do not refresh, change `const V='expenses-v92'` in sw.js to a new number.
 
 ## Notes
 - Reports and files are stored on each device only. Employees should export the PDF and ZIP when a report is finished.
-- The first visit needs internet (PDF and ZIP tools load from cdnjs); after that the app works offline.
+- The first visit needs internet (to install the app and its `lib` folder); after that the app works offline.
 - Free GitHub Pages sites are public. The app holds no company data, but anyone with the link can open it.
 
 
@@ -32,7 +31,8 @@ If devices do not refresh, change `const V='expenses-v91'` in sw.js to a new num
 - `app.js` - all the logic. It starts with a table of contents; each section has a banner and the main functions have a one-line comment. `BUILD` (version date) is at the top.
 - `releases.js` - the release notes shown in Settings (newest first).
 - `translations.js` - the Spanish texts (`ES`) and patterns (`RULES`). Fix a translation here.
-- `config.js` / `logo.png` - owner-only PDF header and logo.
+- `config.js` - owner-only PDF header.
+- `lib/` - PDF and ZIP libraries (served from the repository, see `lib/README.md`).
 - `sw.js` - offline support. Change `V` whenever you publish a new version.
 To publish a new version: add an entry at the top of `RELEASES` in `releases.js` (version number + notes in English and Spanish; the Settings tab shows them), change `BUILD`, the `?v=...` of the four files in `index.html` and the marker comment at the bottom of `index.html`, and `V` in `sw.js`, then upload all the files.
 

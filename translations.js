@@ -211,10 +211,10 @@ const ES = {
   Dark: 'Oscuro',
   'Reset colors': 'Restablecer colores',
   'PDF logo': 'Logo del PDF',
-  'Logo in the top-right corner of the exported PDF. If you do not choose one, the company logo is used.':
-    'Logo en la esquina superior derecha del PDF exportado. Si no eliges uno, se usa el logo de la empresa.',
+  'Logo in the top-right corner of the exported PDF. It is saved on this device and in your security backup. Without a logo, the PDF has none.':
+    'Logo en la esquina superior derecha del PDF exportado. Se guarda en este dispositivo y en tu respaldo de seguridad. Sin logo, el PDF no lleva ninguno.',
   '🖼 Choose logo': '🖼 Elegir logo',
-  'Use company logo': 'Usar logo de la empresa',
+  'Remove logo': 'Quitar logo',
   'Move down': 'Bajar',
   /* PDF and file names */
   'Report no.': 'No. de reporte',

@@ -17,14 +17,14 @@
     - ITEMS[reportId] holds the expenses of each report, with their ticket and invoice files
       (saved in IndexedDB, key 'items:' + reportId).
     - Every text shown to the user is written in English here; translations.js translates it.
-    - The PDF header comes from config.js (owner-only); the logo is logo.png unless the user chose one in Settings → PDF logo.
+    - The PDF header comes from config.js (owner-only); the logo is the one the user chose in Settings → PDF logo.
     - Release notes are in releases.js (RELEASES).
     - Publishing a new version: add the notes to releases.js, change BUILD below, the ?v= date of the files in index.html and its marker comment,
       and V in sw.js.
 */
 
 // Date and time of this version. It is shown in the footer and compared by Check for updates.
-const BUILD = '2026-12-18T13:45Z';
+const BUILD = '2026-12-18T13:50Z';
 
 // Release notes live in releases.js (loaded before this file). The first entry is the installed version.
 const VERSION = RELEASES[0].v;
@@ -2943,7 +2943,7 @@ const makePdf = (after) => {
     d.text(HD.date || '', 106, Y0 + half * 1.5 + 1.2, { align: 'center' });
     d.text(HD.ver || '', 125.5, Y0 + half * 1.5 + 1.2, { align: 'center' });
     d.text(HD.code || '', 140.5, Y0 + half * 1.5 + 1.2, { align: 'center' });
-    const LG = (S.logo && S.logo.d && S.logo.w && S.logo) || REPO_LOGO;
+    const LG = S.logo && S.logo.d && S.logo.w ? S.logo : null;
     if (LG) {
       try {
         const l = LG,
@@ -3676,7 +3676,6 @@ async function doUpdate() {
     'releases.js',
     'translations.js',
     'config.js',
-    'logo.png',
     'manifest.webmanifest',
     'sw.js',
   ];
@@ -3782,7 +3781,7 @@ function syncHF() {
 $('f-meal').onchange = syncHF;
 // ---------------------------------------------------------------------------
 // 14. PDF HEADER AND LOGO
-// Header values come from config.js (owner-only). Logo: Settings → PDF logo (S.logo), otherwise logo.png.
+// Header values come from config.js (owner-only). Logo: Settings → PDF logo (S.logo); without it the PDF has no logo.
 // They are used by the PDF export in section 9.
 // ---------------------------------------------------------------------------
 const HDDEF = {
@@ -3797,37 +3796,18 @@ const HDDEF = {
   hdrOf = () => Object.assign({}, HDDEF, (window.APP_CONFIG && window.APP_CONFIG.pdfHeader) || {});
 delete S.hdrDoc;
 delete S.logoNoteSeen; // from v1.28.1 (notice removed)
-let REPO_LOGO = null;
-(async () => {
-  try {
-    const r = await fetch('logo.png', { cache: 'no-cache' });
-    if (!r.ok || !/image/.test(r.headers.get('content-type') || '')) throw new Error('no logo');
-    const b = await r.blob(),
-      d = await new Promise((res) => {
-        const fr = new FileReader();
-        fr.onload = () => res(fr.result);
-        fr.readAsDataURL(b);
-      }),
-      im = await new Promise((res, rej) => {
-        const i = new Image();
-        i.onload = () => res(i);
-        i.onerror = rej;
-        i.src = d;
-      });
-    REPO_LOGO = { d, w: im.width, h: im.height, t: 'PNG' };
-  } catch (e) {}
-  renderLogo();
-})();
-// Own PDF logo (Settings → PDF logo), saved on this device and in backups. It replaces logo.png.
+// The repository has no logo file (removed for information security): the logo is chosen in Settings.
+renderLogo();
+// Own PDF logo (Settings → PDF logo), saved on this device and in backups.
 // The picture is always redrawn as a PNG of at most 600 × 300 px: small to store, and a clean image for jsPDF.
 function renderLogo() {
   const box = $('logo-box');
   if (!box) return;
   const own = S.logo && S.logo.d,
-    LG = own ? S.logo : REPO_LOGO;
+    LG = own ? S.logo : null;
   box.innerHTML = LG
-    ? `<img src="${imgSrc(LG.d)}" alt=""><span class="sub">${esc(own ? L('Your logo', 'Tu logo') : L('Company logo (logo.png)', 'Logo de la empresa (logo.png)'))}</span>`
-    : `<span class="sub">${esc(L('No logo: the PDF has no logo.', 'Sin logo: el PDF no lleva logo.'))}</span>`;
+    ? `<img src="${imgSrc(LG.d)}" alt=""><span class="sub">${esc(L('Your logo', 'Tu logo'))}</span>`
+    : `<span class="sub">${esc(L('No logo yet: the PDF has no logo. Tap "Choose logo".', 'Sin logo todavía: el PDF no lleva logo. Toca "Elegir logo".'))}</span>`;
   $('logo-reset').hidden = !own;
 }
 function logoFromFile(file) {
@@ -3875,10 +3855,10 @@ $('logo-file').onchange = async (e) => {
 $('logo-reset').onclick = () =>
   ask(
     L(
-      'Remove your logo and use the company logo again?',
-      '¿Quitar tu logo y volver a usar el logo de la empresa?',
+      'Remove your logo? The PDF will have no logo until you choose one again.',
+      '¿Quitar tu logo? El PDF no llevará logo hasta que elijas uno otra vez.',
     ),
-    L('Use company logo', 'Usar logo de la empresa'),
+    L('Remove logo', 'Quitar logo'),
     () => {
       delete S.logo;
       save();
