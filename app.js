@@ -24,7 +24,7 @@
 */
 
 // Date and time of this version. It is shown in the footer and compared by Check for updates.
-const BUILD = '2026-12-18T13:50Z';
+const BUILD = '2026-12-18T14:00Z';
 
 // Release notes live in releases.js (loaded before this file). The first entry is the installed version.
 const VERSION = RELEASES[0].v;
@@ -3427,7 +3427,10 @@ async function remoteBuild() {
     let v = '';
     try {
       const rr = await fetch('releases.js?chk=' + Date.now(), { cache: 'no-store' });
-      v = ((await rr.text()).match(/v:\s*'([\d.]+)'/) || [])[1] || '';
+      // Search only after "const RELEASES": the comment at the top of releases.js has an example
+      // entry (v: '1.8.0') that must not be taken as the version.
+      const t = (await rr.text()).split('const RELEASES')[1] || '';
+      v = (t.match(/v:\s*['"]([\d.]+)['"]/) || [])[1] || '';
     } catch (e) {}
     return { build: x[1], version: v };
   } catch (e) {
@@ -3552,10 +3555,11 @@ $('upd-btn').onclick = async () => {
     } catch (x) {}
     showAutoUpdInfo();
     if (r.build !== BUILD) {
-      m.textContent =
-        'A new version is available (updated ' +
-        fmtB(r.build) +
-        '). Your reports and files are kept.';
+      const vv = r.version ? ' v' + r.version : '';
+      m.textContent = L(
+        `A new version${vv} is available (updated ${fmtB(r.build)}). Your reports and files are kept.`,
+        `Hay una nueva versión${vv} disponible (actualizada ${fmtB(r.build)}). Tus reportes y archivos se conservan.`,
+      );
       $('upd-go').hidden = false;
       knownUpdate(r);
       showUpdateBar(r, true);

@@ -9,6 +9,15 @@
 
 const RELEASES = [
   {
+    v: '1.29.1',
+    en: [
+      'The update notice now shows the correct number of the new version (it always showed v1.8.0). Settings → App updates also shows the new version number.',
+    ],
+    es: [
+      'El aviso de actualización ahora muestra el número correcto de la versión nueva (siempre mostraba v1.8.0). Ajustes → Actualizaciones de la app también muestra el número de la versión nueva.',
+    ],
+  },
+  {
     v: '1.29.0',
     en: [
       'The company logo is no longer part of the app, to improve the security of the company\'s information. Each user chooses the PDF logo in Settings → PDF logo; without it, the PDF has no logo. "Remove logo" deletes your logo.',
