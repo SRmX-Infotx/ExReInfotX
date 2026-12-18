@@ -24,7 +24,7 @@
 */
 
 // Date and time of this version. It is shown in the footer and compared by Check for updates.
-const BUILD = '2026-12-18T07:30Z';
+const BUILD = '2026-12-18T09:05Z';
 
 // Release notes live in releases.js (loaded before this file). The first entry is the installed version.
 const VERSION = RELEASES[0].v;
@@ -712,8 +712,7 @@ $('saver').onclick = () => {
 $('arch-all').onclick = async () => {
   const a = S.reports.filter((r) => r.arch).sort((x, y) => x.no - y.no);
   if (!a.length) return toast(L('There are no archived reports.', 'No hay reportes archivados.'));
-  if (!window.JSZip)
-    return toast('The ZIP tool did not load. Check your connection and reload the page.');
+  if (!(await needLib('zip'))) return;
   const btn = $('arch-all'),
     lbl = btn.textContent;
   btn.disabled = true;
@@ -756,10 +755,7 @@ async function zipReports(list, withSettings) {
 // settings, in one ZIP. It is restored with "Restore from backup" / "Open reports from file".
 // onClose (optional) runs when the user closes the Share / Download box.
 async function createBackup(onClose) {
-  if (!window.JSZip) {
-    toast('The ZIP tool did not load. Check your connection and reload the page.');
-    return false;
-  }
+  if (!(await needLib('zip'))) return false;
   const btn = $('bk-make'),
     lbl = btn.textContent;
   btn.disabled = true;
@@ -1031,12 +1027,50 @@ function applySettings(st) {
   if (typeof renderCurs === 'function') renderCurs();
 }
 // Reads a .json report file or a .zip with several of them. Returns the valid reports found.
+// Makes sure a library from libs/ is loaded ('zip' = JSZip, 'pdf' = jsPDF). If it is missing it tries
+// to load it again; if that fails it says why: no internet, or the file is not on the server.
+const LIBFILE = { zip: ['JSZip', 'libs/jszip.min.js'], pdf: ['jspdf', 'libs/jspdf.umd.min.js'] };
+async function needLib(kind) {
+  const [g, src] = LIBFILE[kind];
+  if (window[g]) return true;
+  await new Promise((res) => {
+    const sc = document.createElement('script');
+    sc.src = src;
+    sc.onload = sc.onerror = res;
+    document.head.appendChild(sc);
+  });
+  if (window[g]) return true;
+  let why;
+  try {
+    const r = await fetch(src, { cache: 'no-store' });
+    why = r.ok
+      ? L(
+          `The file ${src} could not be started. Reload the page.`,
+          `El archivo ${src} no se pudo iniciar. Recarga la página.`,
+        )
+      : L(
+          `The file ${src} is not on the server (error ${r.status}). The libs folder must be uploaded to the repository.`,
+          `El archivo ${src} no está en el servidor (error ${r.status}). Hay que subir la carpeta libs al repositorio.`,
+        );
+  } catch (e) {
+    why = L(
+      `No internet and ${src} is not saved on this device yet. Open the app once with internet.`,
+      `No hay internet y ${src} aún no está guardado en este dispositivo. Abre la app una vez con internet.`,
+    );
+  }
+  const name =
+    kind === 'zip'
+      ? L('The ZIP tool', 'La herramienta de ZIP')
+      : L('The PDF tool', 'La herramienta de PDF');
+  toast('⚠ ' + name + L(' did not load. ', ' no se cargó. ') + why, 12000);
+  return false;
+}
 async function readReportFiles(file) {
   const ok = (d) =>
     d && d.app === 'expenses-report' && d.report && d.report.id && Array.isArray(d.items);
   const out = [];
   if (/\.zip$/i.test(file.name) || /zip/.test(file.type)) {
-    if (!window.JSZip) throw new Error('zip');
+    if (!(await needLib('zip'))) throw new Error('lib');
     const z = await JSZip.loadAsync(file);
     for (const n of Object.keys(z.files)) {
       if (z.files[n].dir || !/\.json$/i.test(n) || /(^|\/)\._/.test(n)) continue;
@@ -1163,7 +1197,12 @@ async function openReports(e) {
   try {
     list = await readReportFiles(file);
   } catch (err) {
-    return toast('The ZIP tool did not load. Check your connection and reload the page.');
+    if (err && err.message === 'lib') return; // needLib() already explained it
+    return toast(
+      L('Could not read this file: ', 'No se pudo leer este archivo: ') +
+        ((err && err.message) || err),
+      9000,
+    );
   }
   if (!list.length && !list.settings)
     return toast('This file is not a saved report from this app.');
@@ -2718,8 +2757,7 @@ async function buildZip(pdf) {
   return { blob, fn: rname(r) + (pdf ? ' - PDF + files' : '') + '.zip' };
 }
 $('zip').onclick = async () => {
-  if (!window.JSZip)
-    return toast('The ZIP tool did not load. Check your connection and reload the page.');
+  if (!(await needLib('zip'))) return;
   const btn = $('zip'),
     lbl = btn.textContent;
   btn.disabled = true;
@@ -2736,11 +2774,11 @@ $('zip').onclick = async () => {
 };
 // Export all: one ZIP with the report PDF + tickets and invoices, ready to share.
 $('all').onclick = async () => {
-  if (!window.JSZip)
-    return toast('The ZIP tool did not load. Check your connection and reload the page.');
+  if (!(await needLib('zip'))) return;
   const btn = $('all'),
     lbl = btn.textContent;
   let pdf = null;
+  if (!(await needLib('pdf'))) return;
   if (!makePdf((blob, fn, r) => (pdf = { blob, fn, r }))) return;
   btn.disabled = true;
   btn.textContent = 'Preparing ZIP...';
@@ -3071,7 +3109,8 @@ const makePdf = (after) => {
   after(blob, rname(r) + '.pdf', r);
   return true;
 };
-$('export').onclick = () =>
+$('export').onclick = async () =>
+  (await needLib('pdf')) &&
   makePdf((blob, fn, r) =>
     preview(blob, fn, () => {
       r.exp = true;

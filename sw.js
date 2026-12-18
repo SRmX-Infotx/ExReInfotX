@@ -1,4 +1,4 @@
-const V='expenses-v86';
+const V='expenses-v87';
 const CORE=['./','index.html','styles.css','app.js','translations.js','releases.js','manifest.webmanifest','icon-192.png','icon-512.png'];
 const OPT=['config.js','logo.png'];
 const LIBS=['libs/jszip.min.js','libs/pdf.min.mjs','libs/pdf.worker.min.mjs','libs/jspdf.umd.min.js'];

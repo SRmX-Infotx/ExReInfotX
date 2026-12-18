@@ -9,6 +9,17 @@
 
 const RELEASES = [
   {
+    v: '1.27.2',
+    en: [
+      'If the ZIP or PDF tool is not loaded, the app now tries to load it again before giving up, and the message says exactly why: no internet yet on this device, or the file is missing on the server (libs folder not uploaded).',
+      'Opening a report file that cannot be read now shows the real reason instead of a ZIP tool message.',
+    ],
+    es: [
+      'Si la herramienta de ZIP o de PDF no está cargada, la app ahora intenta cargarla otra vez antes de rendirse, y el mensaje dice exactamente por qué: todavía no hay internet en este dispositivo, o falta el archivo en el servidor (no se subió la carpeta libs).',
+      'Al abrir un archivo de reporte que no se puede leer ahora se muestra la razón real en lugar del mensaje de la herramienta de ZIP.',
+    ],
+  },
+  {
     v: '1.27.1',
     en: [
       'The PDF library (jsPDF 2.5.1) is now also part of the app, so exporting the PDF, the ZIP and "Export all" work without internet, and the app no longer loads any code from other sites.',
