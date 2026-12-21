@@ -793,3 +793,56 @@ button.tag.dup {
   margin: 0;
   color: #555;
 }
+
+/* Expenses vs. documents → By category: one row per category with a proportional bar */
+.cats {
+  margin: 12px 0 4px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 12px 4px;
+  background: var(--card);
+}
+.cats-h {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--mut);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 6px;
+}
+.cat {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 7px 0 9px;
+  border-top: 1px solid var(--line);
+}
+.cats-h + .cat {
+  border-top: 0;
+}
+.cat-l,
+.cat-v {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.cat-v {
+  align-items: flex-end;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.cat small {
+  color: var(--mut);
+  font-size: 12px;
+}
+.cat i {
+  position: absolute;
+  left: 0;
+  bottom: 3px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--acc);
+  opacity: 0.55;
+}

@@ -9,6 +9,15 @@
 
 const RELEASES = [
   {
+    v: '1.30.0',
+    en: [
+      'Expenses vs. documents: new "By category" block with the total of each category (amount + tip), its share of the report and a bar, largest first. Breakfast, lunch and dinner are added together as "Meals", with how many of each. Also in archived reports.',
+    ],
+    es: [
+      'Gastos y documentos: nuevo bloque "Por categoría" con el total de cada categoría (importe + propina), su porcentaje del reporte y una barra, de mayor a menor. Desayunos, comidas y cenas se suman juntos como "Comidas", indicando cuántos hay de cada uno. También en reportes archivados.',
+    ],
+  },
+  {
     v: '1.29.1',
     en: [
       'The update notice now shows the correct number of the new version (it always showed v1.8.0). Settings → App updates also shows the new version number.',

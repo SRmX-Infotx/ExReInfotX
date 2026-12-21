@@ -24,7 +24,7 @@
 */
 
 // Date and time of this version. It is shown in the footer and compared by Check for updates.
-const BUILD = '2026-12-18T14:00Z';
+const BUILD = '2026-12-21T22:35Z';
 
 // Release notes live in releases.js (loaded before this file). The first entry is the installed version.
 const VERSION = RELEASES[0].v;
@@ -1537,6 +1537,71 @@ const fxTotals = (its) => {
   });
   return o;
 };
+// Totals by category (amount + tip, report currency), largest first. Breakfast, lunch and dinner
+// (also Desayuno / Comida / Almuerzo / Cena) are added together as "Meals", with their split below.
+// Default types written in English or Spanish (Transport / Transporte, …) count as one category.
+const CAT_SAME = {
+  transport: ['Transport', 'Transporte'],
+  transporte: ['Transport', 'Transporte'],
+  flight: ['Flight', 'Vuelo'],
+  vuelo: ['Flight', 'Vuelo'],
+  gasoline: ['Gasoline', 'Gasolina'],
+  gasolina: ['Gasoline', 'Gasolina'],
+  others: ['Others', 'Otros'],
+  otros: ['Others', 'Otros'],
+  hotel: ['Hotel', 'Hotel'],
+};
+function catTotals(items) {
+  const g = new Map(),
+    plain = (t) =>
+      String(t || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .trim();
+  items.forEach((i) => {
+    const meal = mealKind(i.meal),
+      p = plain(i.meal) || 'others',
+      same = CAT_SAME[p],
+      key = meal ? '\u0000meals' : same ? same[0].toLowerCase() : p;
+    if (!g.has(key))
+      g.set(key, {
+        name: meal ? '\u0000meals' : same ? tl(same[0], same[1]) : String(i.meal).trim(),
+        n: 0,
+        total: 0,
+        sub: { B: 0, L: 0, D: 0 },
+      });
+    const c = g.get(key);
+    c.n++;
+    c.total += tv(i);
+    if (meal) c.sub[meal]++;
+  });
+  return [...g.values()].sort((a, b) => b.total - a.total);
+}
+// HTML of the "By category" block (title, one row per category with a bar).
+function catBlock(items) {
+  const cs = catTotals(items),
+    all = cs.reduce((s, c) => s + c.total, 0) || 1;
+  if (!cs.length) return '';
+  const MN = { B: tl('Breakfast', 'Desayuno'), L: tl('Lunch', 'Comida'), D: tl('Dinner', 'Cena') };
+  return (
+    `<div class="cats-h">${esc(tl('By category', 'Por categoría'))}</div>` +
+    cs
+      .map((c) => {
+        const isMeal = c.name === '\u0000meals',
+          nm = isMeal ? tl('Meals', 'Comidas') : c.name,
+          sub = isMeal
+            ? `<small>${['B', 'L', 'D']
+                .filter((k) => c.sub[k])
+                .map((k) => `${esc(MN[k])} ${c.sub[k]}`)
+                .join(' · ')}</small>`
+            : `<small>${c.n} ${esc(c.n === 1 ? tl('expense', 'gasto') : tl('expenses', 'gastos'))}</small>`,
+          pc = Math.round((c.total / all) * 100);
+        return `<div class="cat"><div class="cat-l"><b>${esc(nm)}</b>${sub}</div><div class="cat-v"><b>${c.total.toFixed(2)}</b><small>${pc}%</small></div><i style="width:${Math.max(pc, 1)}%"></i></div>`;
+      })
+      .join('')
+  );
+}
 // Turns the totals from fxTotals() into one line per currency (HTML), for example 120.00 CHF<br>45.00 EUR.
 const fxLines = (o) =>
   Object.keys(o)
@@ -1610,6 +1675,7 @@ function archDetail(id) {
 <div class="sub" style="margin:0 0 6px">${esc(L('Report ', 'Reporte ') + verText(r))}</div>
 <div style="margin-bottom:4px"><b>Reason:</b> ${esc(r.reason || '-')}</div>${r.adv ? `<div style="margin-bottom:4px"><b>Advance payment form:</b> ${esc(r.advForm || '-')}</div>` : ''}
 <div class="sum" style="margin-top:12px"><div><b>${it.length}</b>expenses</div><div><b>${rtot(id).toFixed(2)}</b>total (${esc(base())})</div><div><b>${tips.toFixed(2)}</b>tips included</div>${fxt ? `<div><b class="fxl">${fxLines(fxTotals(it))}</b>other currencies (not in total)</div>` : ''}</div>
+${it.length ? `<div class="cats">${catBlock(it)}</div>` : ''}
 <div class="bar"><button class="pri" id="ad-pdf">Export PDF</button><button id="ad-zip">Download tickets &amp; invoices (ZIP)</button></div>
 <div class="bar" style="margin-top:8px"><button class="pri" id="ad-all">Export all (PDF + files) and share</button></div>
 <div class="bar" style="margin-top:8px"><button id="ad-res">Restore report</button><button id="ad-del">Delete report</button></div></section>
@@ -2358,6 +2424,8 @@ function render() {
     const fx = fxTotals(it);
     $('s-fx-w').hidden = !Object.keys(fx).length;
     $('s-fx').innerHTML = fxLines(fx);
+    $('cats').innerHTML = catBlock(it);
+    $('cats').hidden = !it.length;
   }
   $('list').innerHTML = it.length
     ? it
