@@ -846,3 +846,450 @@ button.tag.dup {
   background: var(--acc);
   opacity: 0.55;
 }
+
+/* ===================== NEW DESIGN (Settings → Design → New design): body.nd ===================== */
+body:not(.nd) .nd-only {
+  display: none !important;
+}
+.vh {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+body.nd .o-only,
+body.nd #title,
+body.nd #intro,
+body.nd nav.tabs,
+body.nd .c-exp > .sum {
+  display: none !important;
+}
+/* Report tab vs Expenses tab (both live in the Reports view) */
+body.nd[data-nt='rep'] .nd-gastos-only,
+body.nd[data-nt='rep'] .c-exp,
+body.nd[data-nt='gastos'] .nd-rep-only,
+body.nd[data-nt='gastos'] .c-reps,
+body.nd[data-nt='gastos'] .c-two {
+  display: none !important;
+}
+body.nd .c-reps {
+  display: none;
+}
+body.nd.nd-more[data-nt='rep'] .c-reps {
+  display: block;
+}
+body.nd .c-two {
+  display: block;
+}
+body.nd main {
+  padding-bottom: calc(110px + env(safe-area-inset-bottom, 0px));
+}
+/* header: report chip + ⋯ */
+body.nd #nd-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 4px 0 14px;
+}
+.nd-chip {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+.nd-chip select {
+  width: 100%;
+  min-height: 44px;
+  border-radius: 999px;
+  font-weight: 600;
+  background-color: var(--card);
+}
+.nd-round {
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+body.nd.nd-more .nd-round {
+  background: var(--acc);
+  color: var(--accink, #fff);
+  border-color: var(--acc);
+}
+/* summary card */
+.nd-hero {
+  background: var(--acc);
+  color: var(--accink, #fff);
+  border-radius: 20px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+.nd-hero-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+.nd-hero-t {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.nd-hero-r,
+.nd-hero-s {
+  font-size: 13px;
+  opacity: 0.9;
+}
+.nd-hero-tot {
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.nd-pill {
+  font-size: 12px;
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 999px;
+  padding: 4px 10px;
+  white-space: nowrap;
+}
+.nd-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+  gap: 8px;
+}
+.nd-stats > div {
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: 12px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.nd-stats b {
+  font-size: 17px;
+  overflow-wrap: anywhere;
+}
+.nd-stats span {
+  font-size: 12px;
+  opacity: 0.9;
+}
+body.nd #nd-rep > #alert:empty {
+  display: none;
+}
+body.nd #nd-rep > #c-xp {
+  margin: 14px 0;
+}
+/* Expenses tab: header, filters, day headers */
+body.nd #nd-gh {
+  margin: 4px 0 12px;
+}
+.nd-gh-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+.nd-gh-top h2 {
+  margin: 0;
+  font-size: 26px;
+}
+.nd-gh-top .sub {
+  margin: 0;
+}
+.nd-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.nd-filters button {
+  min-height: 38px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 14px;
+}
+.nd-filters button.on {
+  background: var(--ink);
+  color: var(--card);
+  border-color: var(--ink);
+}
+#list > .nd-day {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--mut);
+  padding: 12px 4px 4px;
+}
+#list > .row.nd-hide {
+  display: none;
+}
+/* + button and New expense sheet */
+body.nd #nd-fab {
+  display: flex;
+  position: fixed;
+  right: calc(18px + env(safe-area-inset-right, 0px));
+  bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+  z-index: 4;
+  width: 60px;
+  height: 60px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 20px;
+  background: var(--acc);
+  color: var(--accink, #fff);
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+}
+body.nd.nd-offmain #nd-fab {
+  display: none;
+}
+body.nd .c-new {
+  display: none;
+}
+body.nd.nd-sheet .c-new {
+  display: block !important;
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 6;
+  max-height: 92vh;
+  overflow-y: auto;
+  margin: 0 auto;
+  max-width: 720px;
+  border-radius: 22px 22px 0 0;
+  padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.2);
+}
+body.nd.nd-sheet #nd-back {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  background: rgba(0, 0, 0, 0.35);
+}
+body.nd.nd-sheet {
+  overflow: hidden;
+}
+.nd-sheethead {
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+body.nd .nd-sheethead {
+  display: flex;
+}
+.nd-sheethead h2 {
+  margin: 0;
+}
+/* bottom tab bar */
+body.nd #nd-nav {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 4;
+  background: var(--card);
+  border-top: 1px solid var(--line);
+  padding: 6px 6px calc(8px + env(safe-area-inset-bottom, 0px));
+}
+#nd-nav button {
+  border: 0;
+  background: transparent;
+  min-height: 52px;
+  padding: 4px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  font-size: 11px;
+  color: var(--mut);
+}
+#nd-nav button.on {
+  color: var(--acc);
+  font-weight: 600;
+}
+/* jump button sits above the + button; toasts above the bar */
+body.nd #jump {
+  right: calc(24px + env(safe-area-inset-right, 0px));
+  bottom: calc(166px + env(safe-area-inset-bottom, 0px));
+}
+body.nd.nd-offmain #jump {
+  bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+}
+body.nd.nd-sheet #jump {
+  display: none;
+}
+body.nd #toast {
+  bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+}
+/* calmer expense rows: only the tags that need attention */
+body.nd #list .row .tag.ok {
+  display: none;
+}
+/* Settings → Design choice */
+.seg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.seg label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font-size: 15px;
+  color: var(--ink);
+  margin: 0;
+}
+.seg input {
+  width: 20px;
+  height: 20px;
+  min-height: 0;
+  padding: 0;
+  accent-color: var(--acc);
+}
+
+/* New design → Settings as a grouped list; one card at a time */
+body.nd #v-set [data-sc] {
+  display: none;
+}
+body.nd[data-ns='design'] #v-set [data-sc='design'],
+body.nd[data-ns='lang'] #v-set [data-sc='lang'],
+body.nd[data-ns='colors'] #v-set [data-sc='colors'],
+body.nd[data-ns='logo'] #v-set [data-sc='logo'],
+body.nd[data-ns='base'] #v-set [data-sc='base'],
+body.nd[data-ns='currs'] #v-set [data-sc='currs'],
+body.nd[data-ns='types'] #v-set [data-sc='types'],
+body.nd[data-ns='backup'] #v-set [data-sc='backup'],
+body.nd[data-ns='upd'] #v-set [data-sc='upd'],
+body.nd[data-ns='rel'] #v-set [data-sc='rel'],
+body.nd[data-ns='emp'] #v-set [data-sc='emp'] {
+  display: block;
+}
+body.nd:not([data-ns='']) #nd-setlist,
+body.nd[data-ns=''] #nd-setback {
+  display: none;
+}
+body.nd #nd-setback {
+  min-height: 44px;
+  margin: 0 0 12px;
+  font-weight: 600;
+}
+.nd-stitle {
+  font-size: 26px;
+  margin: 4px 0 14px;
+}
+.nd-sprof {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  text-align: left;
+  padding: 14px 16px;
+  border-radius: 16px;
+  margin-bottom: 18px;
+  background: var(--card);
+}
+.nd-av {
+  flex: 0 0 48px;
+  width: 48px;
+  height: 48px;
+  border-radius: 999px;
+  background: var(--acc);
+  color: var(--accink, #fff);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+}
+.nd-sprof-t {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.nd-sprof-t span {
+  font-size: 13px;
+  color: var(--mut);
+}
+.nd-sgroup {
+  margin-bottom: 18px;
+}
+.nd-sgh {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--mut);
+  padding: 0 4px 6px;
+}
+.nd-sbox {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  overflow: hidden;
+}
+.nd-srow {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 52px;
+  padding: 0 14px 0 16px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font-size: 15px;
+  color: var(--ink);
+  text-align: left;
+}
+.nd-srow + .nd-srow {
+  border-top: 1px solid var(--line);
+}
+.nd-sval {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--mut);
+  font-size: 14px;
+  min-width: 0;
+  text-align: right;
+}
+.nd-sval.ok {
+  color: var(--ok, #1b7a4b);
+  font-weight: 600;
+}
+.nd-sval.warn {
+  color: var(--warn, #a46a00);
+  font-weight: 600;
+}
+.nd-dot {
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: var(--acc);
+}

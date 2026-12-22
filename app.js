@@ -24,7 +24,7 @@
 */
 
 // Date and time of this version. It is shown in the footer and compared by Check for updates.
-const BUILD = '2026-12-21T22:35Z';
+const BUILD = '2026-12-22T15:45Z';
 
 // Release notes live in releases.js (loaded before this file). The first entry is the installed version.
 const VERSION = RELEASES[0].v;
@@ -1904,6 +1904,7 @@ $('add').onclick = () => {
       save();
       resetForm();
       render();
+      ndSheet(false);
       const reps = mealRepeats(x, it);
       if (reps.length)
         toast(
@@ -2430,7 +2431,10 @@ function render() {
   $('list').innerHTML = it.length
     ? it
         .map(
-          (i, k) => `<div class="row"><span class="num">#${pad(k + 1, 2)}</span>
+          (
+            i,
+            k,
+          ) => `<div class="row" data-date="${esc(i.date)}" data-tv="${tv(i)}" data-noinv="${i.invs.length ? 0 : 1}"><span class="num">#${pad(k + 1, 2)}</span>
  ${i.tickets.some((t) => t.d) ? `<div class="thumbs">${i.tickets.map((t, j) => (t.d ? `<span style="position:relative"><img class="thumb" data-v="${i.id}:${j}" src="${imgSrc(t.d)}" alt="Ticket ${k + 1}-${j + 1}"><button data-rt="${i.id}:${j}" aria-label="Remove file" class="x">✕</button></span>` : '')).join('')}</div>` : ''}
  <div class="grow"><div><b>${esc(descFull(i))}</b> · ${esc(i.meal)}</div><div class="sub" style="margin:0">${esc(i.date)}</div>
  ${i.tickets.some((t) => !t.d) ? `<div class="acts">${i.tickets.map((t, j) => (t.d ? '' : `<span class="chip" style="color:var(--ink)"><span class="cn"><a data-vp="${i.id}:${j}" class="pdfname" aria-label="Preview ${esc(t.name)}">${esc(t.name)}</a></span><a data-rt="${i.id}:${j}" aria-label="Remove file">✕</a></span>`)).join('')}</div>` : ''}${
@@ -3311,6 +3315,8 @@ function setLang(l) {
   drawInv();
   render();
   if (ARCHV && !$('arch-detail').hidden) archDetail(ARCHV);
+  renderLogo();
+  renderNdSet();
   if (l === 'es') walk(document.body);
 }
 $('set-lang').value = LANG;
@@ -4050,6 +4056,277 @@ startObs();
 })();
 
 // ---------------------------------------------------------------------------
+// 15c. NEW DESIGN (optional, Settings → Design). The same screens and buttons as the original design,
+// rearranged: a bottom tab bar (Report / Expenses / Archived / Settings), a summary card, the expense
+// list grouped by day with filters, the New expense form as a sheet opened with the + button, and the
+// report actions behind the ⋯ button. Elements are MOVED (never copied), so every handler keeps working;
+// switching back to Original puts each one back where it was.
+// ---------------------------------------------------------------------------
+var ND = { tab: 'rep', filter: 'all' };
+const ndOn = () => S.ui === 'new';
+// [element, where it goes in the new design]
+function ndMoves() {
+  return [
+    [$('alert'), $('nd-rep')],
+    [$('cats'), $('nd-rep')],
+    [$('c-xp'), $('nd-rep')],
+    [document.querySelector('.c-rep'), $('nd-rep')],
+    [document.querySelector('.c-emp'), $('nd-set-slot')],
+  ];
+}
+var ND_MARK = new Map();
+function ndPlace(on) {
+  ndMoves().forEach(([el, to]) => {
+    if (!el || !to) return;
+    if (!ND_MARK.has(el)) {
+      const m = document.createComment('nd');
+      el.parentNode.insertBefore(m, el);
+      ND_MARK.set(el, m);
+    }
+    const m = ND_MARK.get(el);
+    if (on) to.appendChild(el);
+    else m.parentNode.insertBefore(el, m.nextSibling);
+  });
+}
+function ndApply() {
+  const on = ndOn();
+  document.body.classList.toggle('nd', on);
+  ndPlace(on);
+  if (!on) ndSheet(false);
+  $('ui-orig').checked = !on;
+  $('ui-new').checked = on;
+  ndNav();
+  renderNd();
+  ndSetOpen(on && ND.set ? ND.set : '');
+}
+// Which part of the app is shown: the bottom bar's buttons and the Report / Expenses split.
+function ndNav() {
+  document.body.dataset.nt = ND.tab;
+  const view = !$('v-arch').hidden ? 'arch' : !$('v-set').hidden ? 'set' : ND.tab;
+  document.body.classList.toggle('nd-offmain', view === 'arch' || view === 'set');
+  document.querySelectorAll('#nd-nav [data-nd]').forEach((b) => {
+    const on = b.dataset.nd === view;
+    b.classList.toggle('on', on);
+    if (on) b.setAttribute('aria-current', 'page');
+    else b.removeAttribute('aria-current');
+  });
+}
+function ndGo(t) {
+  if (t === 'rep' || t === 'gastos') {
+    ND.tab = t;
+    tab('main');
+  } else tab(t);
+  ndNav();
+}
+document
+  .querySelectorAll('#nd-nav [data-nd]')
+  .forEach((b) => (b.onclick = () => ndGo(b.dataset.nd)));
+// New expense as a sheet
+function ndSheet(open) {
+  document.body.classList.toggle('nd-sheet', !!open);
+  $('nd-back').hidden = !open;
+  if (open) {
+    $('c-new').scrollTop = 0;
+    setTimeout(() => $('f-desc') && $('f-desc').blur(), 0);
+  }
+}
+$('nd-fab').onclick = () => ndSheet(true);
+$('nd-close').onclick = $('nd-back').onclick = () => ndSheet(false);
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && document.body.classList.contains('nd-sheet')) ndSheet(false);
+});
+// ⋯ shows or hides the My reports card (new report, archive, delete, save/open file, next number)
+$('nd-more').onclick = () => {
+  const open = !document.body.classList.contains('nd-more');
+  document.body.classList.toggle('nd-more', open);
+  $('nd-more').setAttribute('aria-expanded', open ? 'true' : 'false');
+};
+$('nd-sel').onchange = () => {
+  $('sel').value = $('nd-sel').value;
+  $('sel').dispatchEvent(new Event('change'));
+};
+document.querySelectorAll('[data-ndf]').forEach(
+  (b) =>
+    (b.onclick = () => {
+      ND.filter = b.dataset.ndf;
+      renderNd();
+    }),
+);
+// Draws the parts that only the new design has.
+function renderNd() {
+  if (!ndOn() || !$('nd-hero')) return;
+  const r = R(),
+    it = IT(),
+    n = it.length,
+    tot = it.reduce((s, i) => s + tv(i), 0),
+    tips = it.reduce((s, i) => s + (i.tipAmt || 0), 0),
+    withTk = it.filter((i) => i.tickets.length).length,
+    withInv = it.filter((i) => i.invs.length).length,
+    fx = fxTotals(it),
+    fxs = Object.keys(fx)
+      .sort()
+      .map((k) => `${fx[k].toFixed(2)} ${esc(k)}`)
+      .join(' · ');
+  // report chip: same options as the original list
+  $('nd-sel').innerHTML = S.reports
+    .filter((x) => !x.arch)
+    .sort((a, b) => a.no - b.no)
+    .map((x) => `<option value="${esc(x.id)}">${esc(rno(x))} · ${esc(x.period || '')}</option>`)
+    .join('');
+  $('nd-sel').value = $('sel').value;
+  $('nd-hero').innerHTML = `<div class="nd-hero">
+<div class="nd-hero-top"><div class="nd-hero-t"><span class="nd-hero-r">${esc(r.reason || L('No reason yet', 'Sin motivo todavía'))}</span><span class="nd-hero-tot">${tot.toFixed(2)}</span><span class="nd-hero-s">${esc(base())} · ${n} ${esc(n === 1 ? L('expense', 'gasto') : L('expenses', 'gastos'))} · ${esc(L('tips', 'propinas'))} ${tips.toFixed(2)}</span></div><span class="nd-pill">${esc(L('Version ', 'Versión ') + revOf(r))}</span></div>
+<div class="nd-stats"><div><b>${withTk}/${n}</b><span>${esc(L('With ticket', 'Con ticket'))}</span></div><div><b>${withInv}/${n}</b><span>${esc(L('With invoice', 'Con factura'))}</span></div></div>${fxs ? `<div class="nd-hero-s">${esc(L('Other currencies (not in total): ', 'Otras monedas (fuera del total): '))}${fxs}</div>` : ''}</div>`;
+  // Expenses tab: header, filters, day headers with subtotals
+  $('nd-gh-sum').textContent = `${n} · ${tot.toFixed(2)} ${base()}`;
+  const rows = [...document.querySelectorAll('#list > .row')];
+  document.querySelectorAll('#list > .nd-day').forEach((d) => d.remove());
+  let noinv = 0,
+    warn = 0,
+    last = null;
+  const dayTot = {};
+  rows.forEach((rw) => (dayTot[rw.dataset.date] = (dayTot[rw.dataset.date] || 0) + +rw.dataset.tv));
+  rows.forEach((rw) => {
+    const isNo = rw.dataset.noinv === '1',
+      isWarn = !!rw.querySelector('[data-dup],[data-meal],[data-invd],.tag.bad');
+    if (isNo) noinv++;
+    if (isWarn) warn++;
+    const show =
+      ND.filter === 'all' || (ND.filter === 'noinv' && isNo) || (ND.filter === 'warn' && isWarn);
+    rw.classList.toggle('nd-hide', !show);
+    if (show && rw.dataset.date !== last) {
+      last = rw.dataset.date;
+      const d = document.createElement('div');
+      d.className = 'nd-day';
+      const dt = new Date(last + 'T12:00:00');
+      const loc = LANG === 'es' ? 'es-MX' : 'en-GB',
+        cap = (t) => t.charAt(0).toUpperCase() + t.slice(1).replace('.', ''),
+        lbl = isNaN(dt)
+          ? last
+          : `${cap(dt.toLocaleDateString(loc, { weekday: 'short' }))} ${dt.toLocaleDateString(loc, { day: '2-digit' })} ${dt.toLocaleDateString(loc, { month: 'short' }).replace('.', '')}`;
+      d.innerHTML = `<span>${esc(lbl)}</span><span>${dayTot[last].toFixed(2)}</span>`;
+      rw.parentNode.insertBefore(d, rw);
+    }
+  });
+  $('nd-f-noinv').textContent = L('Without invoice', 'Sin factura') + ' · ' + noinv;
+  $('nd-f-warn').textContent = L('Warnings', 'Avisos') + ' · ' + warn;
+  document
+    .querySelectorAll('[data-ndf]')
+    .forEach((b) => b.classList.toggle('on', b.dataset.ndf === ND.filter));
+  document.querySelector('[data-ndf="all"]').textContent = L('All', 'Todos');
+}
+// Settings in the new design: a grouped list; a row opens just that settings card, "← Settings" goes back.
+ND.set = '';
+function ndSetOpen(sc) {
+  ND.set = sc || '';
+  document.body.dataset.ns = ND.set;
+  if (!ND.set) renderNdSet();
+  else {
+    const c = document.querySelector(`#v-set [data-sc="${ND.set}"]`);
+    if (c && c.querySelector('details')) c.querySelector('details').open = true;
+  }
+  scrollTo(0, 0);
+}
+$('nd-setback').onclick = () => ndSetOpen('');
+function renderNdSet() {
+  if (!ndOn() || !$('nd-setlist')) return;
+  const p = S.p || {},
+    chev =
+      '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>',
+    row = (sc, label, val, cls) =>
+      `<button type="button" class="nd-srow" data-go="${sc}"><span>${esc(label)}</span><span class="nd-sval${cls ? ' ' + cls : ''}">${val}${chev}</span></button>`,
+    group = (title, rows) =>
+      `<div class="nd-sgroup"><div class="nd-sgh">${esc(title)}</div><div class="nd-sbox">${rows.join('')}</div></div>`,
+    due = typeof backupDue === 'function' && backupDue(),
+    ini = (p.name || '?')
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((w) => w[0].toUpperCase())
+      .join('');
+  $('nd-setlist').innerHTML =
+    `<h2 class="nd-stitle">${esc(L('Settings', 'Ajustes'))}</h2>` +
+    `<button type="button" class="nd-sprof" data-go="emp"><span class="nd-av">${esc(ini || '?')}</span><span class="nd-sprof-t"><b>${esc(p.name || L('Employee details', 'Datos del empleado'))}</b><span>${esc(
+      [p.id, p.approver ? L('Approver: ', 'Aprobador: ') + p.approver : '']
+        .filter(Boolean)
+        .join(' · ') || L('Not filled in yet', 'Sin llenar todavía'),
+    )}</span></span>${chev}</button>` +
+    group(L('Report and PDF', 'Reporte y PDF'), [
+      row(
+        'logo',
+        L('PDF logo', 'Logo del PDF'),
+        esc(S.logo && S.logo.d ? L('Chosen', 'Elegido') : L('None', 'Ninguno')),
+        S.logo && S.logo.d ? '' : 'warn',
+      ),
+      row('base', L('Report currency', 'Moneda del reporte'), esc(base())),
+      row(
+        'currs',
+        L('Currencies', 'Monedas'),
+        esc([...DEFCURS, ...(S.currs || [])].filter((c, i, a) => a.indexOf(c) === i).join(', ')),
+      ),
+      row('types', L('Expense types', 'Tipos de gasto'), String((S.types || []).length)),
+    ]) +
+    group(L('Data and security', 'Datos y seguridad'), [
+      row(
+        'backup',
+        L('Security backup', 'Respaldo de seguridad'),
+        esc(S.lastBackup ? fmtWhen(S.lastBackup) : L('Never', 'Nunca')),
+        due || !S.lastBackup ? 'warn' : 'ok',
+      ),
+      row('upd', L('App updates', 'Actualizaciones de la app'), 'v' + esc(VERSION)),
+      row('rel', L('Version and release notes', 'Versión y notas de la versión'), ''),
+    ]) +
+    group(L('Appearance', 'Apariencia'), [
+      row('design', L('Design', 'Diseño'), esc(L('New design', 'Nuevo diseño'))),
+      row('lang', L('Language', 'Idioma'), esc(LANG === 'es' ? 'Español' : 'English')),
+      row('colors', L('Colors', 'Colores'), '<span class="nd-dot"></span>'),
+    ]);
+  $('nd-setlist')
+    .querySelectorAll('[data-go]')
+    .forEach((b) => (b.onclick = () => ndSetOpen(b.dataset.go)));
+}
+
+// Hooks: redraw the new-design parts after the app redraws, keep the bottom bar in step with tab().
+{
+  const r0 = render,
+    s0 = renderSel,
+    t0 = tab;
+  render = function () {
+    r0.apply(this, arguments);
+    renderNd();
+  };
+  renderSel = function () {
+    s0.apply(this, arguments);
+    renderNd();
+  };
+  tab = function (n) {
+    t0(n);
+    if (ndOn()) {
+      ndNav();
+      if (n === 'set') ndSetOpen('');
+    }
+  };
+}
+document.querySelectorAll('input[name="ui"]').forEach(
+  (x) =>
+    (x.onchange = () => {
+      S.ui = x.value;
+      save();
+      ND.tab = 'rep';
+      ndApply();
+      if (ndOn()) tab('set');
+      toast(
+        ndOn()
+          ? L(
+              'New design on. You can go back to the original here.',
+              'Nuevo diseño activado. Puedes volver al original aquí.',
+            )
+          : L('Original design on.', 'Diseño original activado.'),
+      );
+    }),
+);
+
+// ---------------------------------------------------------------------------
 // 16. STARTUP
 // Loads saved expenses from IndexedDB, then draws the screen for the first time.
 // ---------------------------------------------------------------------------
@@ -4068,6 +4345,7 @@ startObs();
     S.reports.forEach((r) => putI('items:' + r.id, ITEMS[r.id]));
   }
   render();
+  ndApply();
   showBackupReminder();
   askPersist();
   autoStart();

@@ -9,6 +9,24 @@
 
 const RELEASES = [
   {
+    v: '1.31.1',
+    en: [
+      'New design: Settings is now a grouped list (your profile, Report and PDF, Data and security, Appearance) showing the current value of each setting; tap a row to open it and "← Settings" to go back.',
+    ],
+    es: [
+      'Nuevo diseño: Ajustes ahora es una lista agrupada (tu perfil, Reporte y PDF, Datos y seguridad, Apariencia) que muestra el valor actual de cada ajuste; toca una fila para abrirla y "← Ajustes" para regresar.',
+    ],
+  },
+  {
+    v: '1.31.0',
+    en: [
+      'New design (optional): choose it in Settings → Design. It has a bottom tab bar (Report, Expenses, Archived, Settings), a summary card with the total, tickets and invoices, the expenses grouped by day with filters (Without invoice, Warnings), the New expense form as a sheet opened with the + button, and the report actions behind the ⋯ button. Employee details move to Settings. Everything works the same; you can go back to the original design at any time.',
+    ],
+    es: [
+      'Nuevo diseño (opcional): elígelo en Ajustes → Diseño. Tiene una barra de pestañas abajo (Reporte, Gastos, Archivados, Ajustes), una tarjeta de resumen con el total, los tickets y las facturas, los gastos agrupados por día con filtros (Sin factura, Avisos), el formulario de Nuevo gasto como una hoja que se abre con el botón +, y las acciones del reporte en el botón ⋯. Los datos del empleado pasan a Ajustes. Todo funciona igual; puedes volver al diseño original en cualquier momento.',
+    ],
+  },
+  {
     v: '1.30.0',
     en: [
       'Expenses vs. documents: new "By category" block with the total of each category (amount + tip), its share of the report and a bar, largest first. Breakfast, lunch and dinner are added together as "Meals", with how many of each. Also in archived reports.',
