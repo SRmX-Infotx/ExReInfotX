@@ -24,7 +24,7 @@
 */
 
 // Date and time of this version. It is shown in the footer and compared by Check for updates.
-const BUILD = '2026-12-22T16:10Z';
+const BUILD = '2026-12-22T16:50Z';
 
 // Release notes live in releases.js (loaded before this file). The first entry is the installed version.
 const VERSION = RELEASES[0].v;
@@ -4142,8 +4142,13 @@ $('nd-more').onclick = () => {
   document.body.classList.toggle('nd-more', open);
   $('nd-more').setAttribute('aria-expanded', open ? 'true' : 'false');
 };
-$('nd-sel').onchange = () => {
-  $('sel').value = $('nd-sel').value;
+// tapping the report label in the Expenses tab goes to the Report tab
+$('nd-gh-rep').onclick = () => {
+  ndGo('rep');
+  window.scrollTo(0, 0);
+};
+$('nd-sel').onchange = (e) => {
+  $('sel').value = e.target.value;
   $('sel').dispatchEvent(new Event('change'));
 };
 document.querySelectorAll('[data-ndf]').forEach(
@@ -4175,6 +4180,9 @@ function renderNd() {
     .map((x) => `<option value="${esc(x.id)}">${esc(rno(x))} · ${esc(x.period || '')}</option>`)
     .join('');
   $('nd-sel').value = $('sel').value;
+  // the Expenses tab says which report these expenses belong to (the report is changed in the Report tab)
+  $('nd-gh-rep').innerHTML =
+    `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/></svg><span>${esc(rname(r))}${r.period ? ' · ' + esc(r.period) : ''}</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>`;
   $('nd-hero').innerHTML = `<div class="nd-hero">
 <div class="nd-hero-top"><div class="nd-hero-t"><span class="nd-hero-r">${esc(r.reason || L('No reason yet', 'Sin motivo todavía'))}</span><span class="nd-hero-tot">${tot.toFixed(2)}</span><span class="nd-hero-s">${esc(base())} · ${n} ${esc(n === 1 ? L('expense', 'gasto') : L('expenses', 'gastos'))} · ${esc(L('tips', 'propinas'))} ${tips.toFixed(2)}</span></div><span class="nd-pill">${esc(L('Version ', 'Versión ') + revOf(r))}</span></div>
 <div class="nd-stats"><div><b>${withTk}/${n}</b><span>${esc(L('With ticket', 'Con ticket'))}</span></div><div><b>${withInv}/${n}</b><span>${esc(L('With invoice', 'Con factura'))}</span></div></div>${fxs ? `<div class="nd-hero-s">${esc(L('Other currencies (not in total): ', 'Otras monedas (fuera del total): '))}${fxs}</div>` : ''}</div>`;

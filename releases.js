@@ -9,6 +9,31 @@
 
 const RELEASES = [
   {
+    v: '1.32.4',
+    en: ['New design → Expenses: tap the report label under the title to go to the Report screen.'],
+    es: [
+      'Nuevo diseño → Gastos: al tocar la etiqueta del reporte debajo del título, la app te lleva a la pantalla Reporte.',
+    ],
+  },
+  {
+    v: '1.32.3',
+    en: [
+      'New design → Expenses: under the title, a label shows the report the listed expenses belong to (for example "Expenses Report SR3-073 · 2026-12"). The report is changed in the Report tab.',
+    ],
+    es: [
+      'Nuevo diseño → Gastos: debajo del título, una etiqueta muestra a qué reporte pertenecen los gastos de la lista (por ejemplo "Reporte de Gastos SR3-073 · 2026-12"). El reporte se cambia en la pestaña Reporte.',
+    ],
+  },
+  {
+    v: '1.32.1',
+    en: [
+      'New design: the panel that opens with the ⋯ button is now shaded in your app color, with a border and a small arrow pointing to ⋯, so it is clear it belongs to that button.',
+    ],
+    es: [
+      'Nuevo diseño: el panel que se abre con el botón ⋯ ahora está sombreado con el color de tu app, con borde y una pequeña flecha que apunta al ⋯, para que se vea que pertenece a ese botón.',
+    ],
+  },
+  {
     v: '1.32.0',
     en: [
       'Unfinished expenses are no longer lost: the New expense form (with its ticket and invoice files) is saved on the device while you fill it in. If the app is closed, the next time it offers "Continue" or "Discard".',

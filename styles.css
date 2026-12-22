@@ -1352,3 +1352,80 @@ body.nd.has-draft.nd-offmain #nd-nav [data-nd='rep']::after {
 #nd-discard {
   color: var(--bad, #b3341f);
 }
+
+/* New design: the panel opened by ⋯ is shaded in the accent color and points to the button */
+body.nd.nd-more #nd-head {
+  margin-bottom: 0;
+}
+body.nd.nd-more[data-nt='rep'] .c-reps {
+  position: relative;
+  margin-top: 12px;
+  background: color-mix(in srgb, var(--acc) 12%, var(--card));
+  border: 1.5px solid var(--acc);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.12);
+}
+body.nd.nd-more[data-nt='rep'] .c-reps::before,
+body.nd.nd-more[data-nt='rep'] .c-reps::after {
+  content: '';
+  position: absolute;
+  right: 15px;
+  width: 0;
+  height: 0;
+  border-left: 9px solid transparent;
+  border-right: 9px solid transparent;
+}
+body.nd.nd-more[data-nt='rep'] .c-reps::before {
+  top: -10px;
+  border-bottom: 10px solid var(--acc);
+}
+body.nd.nd-more[data-nt='rep'] .c-reps::after {
+  top: -7.5px;
+  border-bottom: 9px solid color-mix(in srgb, var(--acc) 12%, var(--card));
+}
+body.nd.nd-more[data-nt='rep'] .c-reps h2 {
+  color: var(--acc);
+}
+@media (prefers-reduced-motion: no-preference) {
+  body.nd.nd-more[data-nt='rep'] .c-reps {
+    animation: ndDrop 0.16s ease-out;
+  }
+}
+@keyframes ndDrop {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+/* the report chip above already selects the report: no second selector inside the ⋯ panel */
+body.nd .c-reps #sel {
+  display: none;
+}
+body.nd .c-reps #rep-ver {
+  margin-top: 0 !important;
+}
+
+/* New design → Expenses: label with the report these expenses belong to */
+.nd-gh-rep {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0 2px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--acc);
+  background: color-mix(in srgb, var(--acc) 12%, var(--card));
+}
+button.nd-gh-rep {
+  border: 0;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  min-height: 0;
+  width: auto;
+}
+button.nd-gh-rep:active {
+  background: color-mix(in srgb, var(--acc) 22%, var(--card));
+}
