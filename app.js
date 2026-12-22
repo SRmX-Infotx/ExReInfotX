@@ -24,7 +24,7 @@
 */
 
 // Date and time of this version. It is shown in the footer and compared by Check for updates.
-const BUILD = '2026-12-22T17:55Z';
+const BUILD = '2026-12-22T19:55Z';
 
 // Release notes live in releases.js (loaded before this file). The first entry is the installed version.
 const VERSION = RELEASES[0].v;
@@ -1695,7 +1695,7 @@ ${it.length ? `<div class="cats">${catBlock(it)}</div>` : ''}
   }</section>`;
   $('arch-main').hidden = true;
   D.hidden = false;
-  scrollTo(0, 0);
+  scrTop(0);
   $('ad-back').onclick = closeDetail;
   $('ad-pdf').onclick = () => {
     VIEW = id;
@@ -3439,7 +3439,7 @@ function tab(n) {
     closeDetail();
     renderArch();
   }
-  scrollTo(0, 0);
+  scrTop(0);
 }
 $('t-main').onclick = () => tab('main');
 $('t-arch').onclick = () => tab('arch');
@@ -4007,6 +4007,13 @@ applyColors();
 document.documentElement.lang = LANG;
 if (LANG === 'es') walk(document.body);
 startObs();
+// Where the page scrolls. In the new design the page scrolls inside <body> (html.ndr): the elastic
+// bounce then moves only the content, never the bottom bar or the buttons. In the original design
+// the window scrolls as usual.
+const SCR = () =>
+  document.documentElement.classList.contains('ndr') ? document.body : document.scrollingElement;
+const scrTop = (y, smooth) => SCR().scrollTo({ top: y, behavior: smooth ? 'smooth' : 'auto' });
+
 // ---------------------------------------------------------------------------
 // 15b. JUMP BUTTON (bottom right): near the top it goes to the end, further down it goes back to the top.
 // Shown only when the page is long enough to need it, and hidden while typing in a field.
@@ -4021,10 +4028,11 @@ startObs();
     e.matches('input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea');
   function upd() {
     queued = false;
-    const max = document.documentElement.scrollHeight - innerHeight;
+    const sc = SCR(),
+      max = sc.scrollHeight - sc.clientHeight;
     b.hidden = typing || max < innerHeight * 0.6;
     if (b.hidden) return;
-    const down = scrollY < max / 2;
+    const down = sc.scrollTop < max / 2;
     b.classList.toggle('up', !down);
     const t = down ? L('Go to the end', 'Ir al final') : L('Go to the top', 'Ir al inicio');
     b.setAttribute('aria-label', t);
@@ -4038,9 +4046,9 @@ startObs();
   };
   b.onclick = () => {
     const up = b.classList.contains('up');
-    scrollTo({ top: up ? 0 : document.documentElement.scrollHeight, behavior: 'smooth' });
+    scrTop(up ? 0 : SCR().scrollHeight, true);
   };
-  addEventListener('scroll', later, { passive: true });
+  document.addEventListener('scroll', later, { passive: true, capture: true });
   addEventListener('resize', later);
   document.addEventListener('focusin', (e) => {
     if (isField(e.target)) {
@@ -4090,9 +4098,10 @@ startObs();
     clearTimeout(t);
     t = setTimeout(() => {
       if (kbState() || field(document.activeElement)) return;
-      const y = scrollY;
-      scrollTo(scrollX, y + 1);
-      scrollTo(scrollX, y);
+      const sc = SCR(),
+        y = sc.scrollTop;
+      sc.scrollTop = y + 1;
+      sc.scrollTop = y;
       requestAnimationFrame(() => {
         if (!vv || !kbWas) return;
         kbWas = false;
@@ -4107,7 +4116,7 @@ startObs();
       kbState();
       afterKb();
     });
-  addEventListener('scroll', () => setFix(0), { passive: true });
+  document.addEventListener('scroll', () => setFix(0), { passive: true, capture: true });
   document.addEventListener('focusin', kbState);
   document.addEventListener('focusout', () => {
     kbState();
@@ -4153,6 +4162,7 @@ function ndPlace(on) {
 function ndApply() {
   const on = ndOn();
   document.body.classList.toggle('nd', on);
+  document.documentElement.classList.toggle('ndr', on);
   ndPlace(on);
   if (!on) ndSheet(false);
   $('ui-orig').checked = !on;
@@ -4206,7 +4216,7 @@ $('nd-more').onclick = () => {
 // tapping the report label in the Expenses tab goes to the Report tab
 $('nd-gh-rep').onclick = () => {
   ndGo('rep');
-  window.scrollTo(0, 0);
+  scrTop(0);
 };
 $('nd-sel').onchange = (e) => {
   $('sel').value = e.target.value;
@@ -4295,7 +4305,7 @@ function ndSetOpen(sc) {
     const c = document.querySelector(`#v-set [data-sc="${ND.set}"]`);
     if (c && c.querySelector('details')) c.querySelector('details').open = true;
   }
-  scrollTo(0, 0);
+  scrTop(0);
 }
 $('nd-setback').onclick = () => ndSetOpen('');
 function renderNdSet() {

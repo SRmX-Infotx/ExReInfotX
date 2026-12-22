@@ -1618,8 +1618,19 @@ body.kb #jump {
 body.nd.kb main {
   padding-bottom: 24px;
 }
-/* No elastic bounce at the top or bottom of the page: the bottom bar and the buttons stay put. */
-html,
-body {
+/* New design: the page scrolls inside <body>, not the window. The elastic bounce at the top and
+   bottom stays, but it moves only the content: the bottom bar and the buttons never move. */
+html.ndr {
+  height: 100%;
+  overflow: hidden;
   overscroll-behavior-y: none;
+}
+html.ndr body {
+  height: 100%;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: auto;
+}
+html.ndr body.nd-sheet {
+  overflow: hidden;
 }

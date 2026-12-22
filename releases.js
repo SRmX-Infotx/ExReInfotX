@@ -9,6 +9,15 @@
 
 const RELEASES = [
   {
+    v: '1.33.3',
+    en: [
+      'New design: the elastic bounce at the top and bottom of the page is back. Now only the content bounces; the bottom bar and the + button stay in place.',
+    ],
+    es: [
+      'Nuevo diseño: regresa el rebote elástico al inicio y al final de la página. Ahora solo rebota el contenido; la barra inferior y el botón + se quedan en su lugar.',
+    ],
+  },
+  {
     v: '1.33.2',
     en: [
       'iPhone, new design: the bottom bar no longer moves when you scroll past the top or the bottom of the page. The elastic bounce at the ends of the page is turned off.',
