@@ -9,6 +9,23 @@
 
 const RELEASES = [
   {
+    v: '1.33.5',
+    en: [
+      'Design review on computer, iPad, iPhone and Android:',
+      'Original design, small phones (320–360 px wide): the Reports / Archived / Settings tabs no longer go past the right edge of the screen.',
+      'New design: the jump button (↑/↓) no longer stays on screens that have nothing to scroll, such as Archived or a Settings page.',
+      'New design, computer and iPad landscape: the four buttons of the bottom bar stay together in the middle instead of spreading to the edges.',
+      'New design, phone in landscape: the jump button is next to the + button instead of above it, so they cover less of the screen.',
+    ],
+    es: [
+      'Revisión de diseño en computadora, iPad, iPhone y Android:',
+      'Diseño original, teléfonos pequeños (320–360 px de ancho): las pestañas Reportes / Archivados / Ajustes ya no se salen del borde derecho de la pantalla.',
+      'Nuevo diseño: el botón de salto (↑/↓) ya no se queda en pantallas que no tienen nada que desplazar, como Archivados o una página de Ajustes.',
+      'Nuevo diseño, computadora e iPad horizontal: los cuatro botones de la barra inferior quedan juntos al centro en lugar de separarse hasta las orillas.',
+      'Nuevo diseño, teléfono en horizontal: el botón de salto queda junto al botón + en lugar de encima, así tapan menos la pantalla.',
+    ],
+  },
+  {
     v: '1.33.4',
     en: [
       'New design: the arrow of the ⋯ panel now points exactly at the centre of the ⋯ button, on any screen size.',

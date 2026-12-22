@@ -24,7 +24,7 @@
 */
 
 // Date and time of this version. It is shown in the footer and compared by Check for updates.
-const BUILD = '2026-12-22T20:15Z';
+const BUILD = '2026-12-22T20:55Z';
 
 // Release notes live in releases.js (loaded before this file). The first entry is the installed version.
 const VERSION = RELEASES[0].v;
@@ -3440,6 +3440,7 @@ function tab(n) {
     renderArch();
   }
   scrTop(0);
+  if (window.jumpUpd) jumpUpd();
 }
 $('t-main').onclick = () => tab('main');
 $('t-arch').onclick = () => tab('arch');
@@ -4060,7 +4061,10 @@ const scrTop = (y, smooth) => SCR().scrollTo({ top: y, behavior: smooth ? 'smoot
     typing = false;
     setTimeout(later, 300);
   });
-  if (window.ResizeObserver) new ResizeObserver(later).observe(document.body);
+  // main, not body: in the new design body has a fixed height (it is the scroller), so only main
+  // changes size when the content changes
+  if (window.ResizeObserver) new ResizeObserver(later).observe(document.querySelector('main'));
+  window.jumpUpd = later;
   later();
 })();
 
@@ -4189,6 +4193,7 @@ function ndGo(t) {
     tab('main');
   } else tab(t);
   ndNav();
+  if (window.jumpUpd) jumpUpd();
 }
 document
   .querySelectorAll('#nd-nav [data-nd]')
@@ -4323,6 +4328,7 @@ function ndSetOpen(sc) {
     if (c && c.querySelector('details')) c.querySelector('details').open = true;
   }
   scrTop(0);
+  if (window.jumpUpd) jumpUpd();
 }
 $('nd-setback').onclick = () => ndSetOpen('');
 function renderNdSet() {

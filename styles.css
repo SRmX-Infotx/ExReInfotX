@@ -323,6 +323,17 @@ button:disabled {
 }
 .tabs button {
   flex: 1;
+  min-width: 0;
+}
+@media (max-width: 380px) {
+  .tabs {
+    gap: 6px;
+  }
+  .tabs button {
+    padding-left: 6px;
+    padding-right: 6px;
+    font-size: 14px;
+  }
 }
 .tabs .on {
   background: var(--acc);
@@ -1634,4 +1645,21 @@ html.ndr body {
 }
 html.ndr body.nd-sheet {
   overflow: hidden;
+}
+
+/* Computer and iPad landscape: the bottom bar keeps the full width, its four buttons stay together
+   in the middle instead of spreading to the edges. */
+@media (min-width: 760px) {
+  body.nd #nd-nav {
+    padding-left: max(6px, calc((100% - 720px) / 2));
+    padding-right: max(6px, calc((100% - 720px) / 2));
+  }
+}
+/* Phone in landscape (little height): the jump button goes next to the + button, not above it,
+   so the two together do not cover half of the screen. */
+@media (max-height: 500px) {
+  body.nd:not(.nd-offmain) #jump {
+    right: calc(18px + 60px + 12px + env(safe-area-inset-right, 0px));
+    bottom: calc(98px + env(safe-area-inset-bottom, 0px));
+  }
 }
