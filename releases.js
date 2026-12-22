@@ -9,6 +9,19 @@
 
 const RELEASES = [
   {
+    v: '1.33.1',
+    en: [
+      'iPhone, new design: after typing in a field, the bottom bar could stay in the middle of the screen. Now it goes back to the bottom when the keyboard closes.',
+      'While the keyboard is open, the bottom bar and the + and jump buttons are hidden so they do not cover the form.',
+      'The status bar area (clock, battery) now has the app background, so the page no longer shows behind it when you scroll.',
+    ],
+    es: [
+      'iPhone, nuevo diseño: después de escribir en un campo, la barra inferior podía quedarse a media pantalla. Ahora regresa abajo al cerrar el teclado.',
+      'Mientras el teclado está abierto, la barra inferior y los botones + y de salto se ocultan para no tapar el formulario.',
+      'La zona de la barra de estado (hora, batería) ahora tiene el fondo de la app, así la página ya no se ve detrás al desplazarte.',
+    ],
+  },
+  {
     v: '1.33.0',
     en: [
       'First start: when the app opens on a device with no data, it asks how you want to start: restore a security backup, do the initial setup, or continue without data. It is asked only once.',

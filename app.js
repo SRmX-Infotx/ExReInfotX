@@ -24,7 +24,7 @@
 */
 
 // Date and time of this version. It is shown in the footer and compared by Check for updates.
-const BUILD = '2026-12-22T17:20Z';
+const BUILD = '2026-12-22T17:45Z';
 
 // Release notes live in releases.js (loaded before this file). The first entry is the installed version.
 const VERSION = RELEASES[0].v;
@@ -4054,6 +4054,61 @@ startObs();
   });
   if (window.ResizeObserver) new ResizeObserver(later).observe(document.body);
   later();
+})();
+
+// ---------------------------------------------------------------------------
+// 15b2. KEYBOARD AND THE BOTTOM BAR (iPhone)
+// While the keyboard is open, the bottom bar, the + button and the jump button are hidden
+// (body.kb), so they do not float over the form. When the keyboard closes, iOS sometimes leaves
+// fixed elements lifted in the middle of the screen until the page scrolls: the page is nudged
+// so iOS lays them out again, and --vvfix moves them back to the bottom of what is visible.
+// ---------------------------------------------------------------------------
+(() => {
+  const vv = window.visualViewport,
+    root = document.documentElement,
+    field = (e) =>
+      e &&
+      e.matches &&
+      e.matches('input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea');
+  let t = 0;
+  const fix = () => {
+    const typing = field(document.activeElement),
+      kb = !!vv && typing && innerHeight - vv.height > 120;
+    document.body.classList.toggle(
+      'kb',
+      kb || (typing && !vv && /iP(hone|ad|od)/.test(navigator.userAgent)),
+    );
+    // distance between the bottom of the layout viewport and the bottom of what is visible
+    const gap = vv && !kb ? Math.round(vv.offsetTop + vv.height - root.clientHeight) : 0;
+    root.style.setProperty('--vvfix', (Math.abs(gap) > 2 && Math.abs(gap) < 500 ? gap : 0) + 'px');
+  };
+  const nudge = () => {
+    clearTimeout(t);
+    t = setTimeout(() => {
+      fix();
+      if (field(document.activeElement)) return;
+      const y = scrollY;
+      scrollTo(scrollX, y + 1);
+      scrollTo(scrollX, y);
+      requestAnimationFrame(fix);
+    }, 250);
+  };
+  if (vv) {
+    vv.addEventListener('resize', () => {
+      fix();
+      nudge();
+    });
+    vv.addEventListener('scroll', fix);
+  }
+  document.addEventListener('focusin', fix);
+  document.addEventListener('focusout', () => {
+    fix();
+    nudge();
+  });
+  addEventListener('orientationchange', nudge);
+  addEventListener('pageshow', nudge);
+  document.addEventListener('visibilitychange', () => !document.hidden && nudge());
+  fix();
 })();
 
 // ---------------------------------------------------------------------------

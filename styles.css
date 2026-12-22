@@ -1589,3 +1589,32 @@ body.wz-on {
   min-height: 0;
   margin: 8px 0 0;
 }
+
+/* iPhone: the status bar area always has the page background, so content scrolling under it is not
+   seen behind the clock and the battery. */
+body::before {
+  content: '';
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: env(safe-area-inset-top, 0px);
+  background: var(--bg);
+  z-index: 30;
+  pointer-events: none;
+}
+/* Bottom bar, + and jump buttons: kept at the bottom of what is visible (--vvfix, set by app.js)
+   and hidden while the keyboard is open. */
+body.nd #nd-nav,
+body.nd #nd-fab,
+#jump {
+  transform: translateY(var(--vvfix, 0px));
+}
+body.kb #nd-nav,
+body.kb #nd-fab,
+body.kb #jump {
+  display: none !important;
+}
+body.nd.kb main {
+  padding-bottom: 24px;
+}
