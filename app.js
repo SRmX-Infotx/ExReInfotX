@@ -24,7 +24,7 @@
 */
 
 // Date and time of this version. It is shown in the footer and compared by Check for updates.
-const BUILD = '2026-12-22T17:45Z';
+const BUILD = '2026-12-22T17:55Z';
 
 // Release notes live in releases.js (loaded before this file). The first entry is the installed version.
 const VERSION = RELEASES[0].v;
@@ -4061,7 +4061,9 @@ startObs();
 // While the keyboard is open, the bottom bar, the + button and the jump button are hidden
 // (body.kb), so they do not float over the form. When the keyboard closes, iOS sometimes leaves
 // fixed elements lifted in the middle of the screen until the page scrolls: the page is nudged
-// so iOS lays them out again, and --vvfix moves them back to the bottom of what is visible.
+// so iOS lays them out again, and only then --vvfix moves them back to the bottom of what is
+// visible. --vvfix is never set by ordinary scrolling (the bounce at the top or bottom of the page
+// must not move the bar) and is cleared as soon as the page scrolls.
 // ---------------------------------------------------------------------------
 (() => {
   const vv = window.visualViewport,
@@ -4070,45 +4072,49 @@ startObs();
       e &&
       e.matches &&
       e.matches('input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea');
-  let t = 0;
-  const fix = () => {
+  let t = 0,
+    kbWas = false;
+  const setFix = (px) => root.style.setProperty('--vvfix', px + 'px');
+  const kbState = () => {
     const typing = field(document.activeElement),
       kb = !!vv && typing && innerHeight - vv.height > 120;
     document.body.classList.toggle(
       'kb',
       kb || (typing && !vv && /iP(hone|ad|od)/.test(navigator.userAgent)),
     );
-    // distance between the bottom of the layout viewport and the bottom of what is visible
-    const gap = vv && !kb ? Math.round(vv.offsetTop + vv.height - root.clientHeight) : 0;
-    root.style.setProperty('--vvfix', (Math.abs(gap) > 2 && Math.abs(gap) < 500 ? gap : 0) + 'px');
+    if (kb) kbWas = true;
+    return kb;
   };
-  const nudge = () => {
+  // after the keyboard closed: put the bar back at the bottom if iOS left it lifted
+  const afterKb = () => {
     clearTimeout(t);
     t = setTimeout(() => {
-      fix();
-      if (field(document.activeElement)) return;
+      if (kbState() || field(document.activeElement)) return;
       const y = scrollY;
       scrollTo(scrollX, y + 1);
       scrollTo(scrollX, y);
-      requestAnimationFrame(fix);
+      requestAnimationFrame(() => {
+        if (!vv || !kbWas) return;
+        kbWas = false;
+        const gap = Math.round(vv.offsetTop + vv.height - root.clientHeight);
+        // only a clear, keyboard-sized lift is corrected; small offsets (page bounce) are ignored
+        setFix(gap > 80 && gap < 500 ? gap : 0);
+      });
     }, 250);
   };
-  if (vv) {
+  if (vv)
     vv.addEventListener('resize', () => {
-      fix();
-      nudge();
+      kbState();
+      afterKb();
     });
-    vv.addEventListener('scroll', fix);
-  }
-  document.addEventListener('focusin', fix);
+  addEventListener('scroll', () => setFix(0), { passive: true });
+  document.addEventListener('focusin', kbState);
   document.addEventListener('focusout', () => {
-    fix();
-    nudge();
+    kbState();
+    afterKb();
   });
-  addEventListener('orientationchange', nudge);
-  addEventListener('pageshow', nudge);
-  document.addEventListener('visibilitychange', () => !document.hidden && nudge());
-  fix();
+  addEventListener('orientationchange', () => setFix(0));
+  kbState();
 })();
 
 // ---------------------------------------------------------------------------

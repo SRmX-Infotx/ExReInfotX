@@ -1618,3 +1618,8 @@ body.kb #jump {
 body.nd.kb main {
   padding-bottom: 24px;
 }
+/* No elastic bounce at the top or bottom of the page: the bottom bar and the buttons stay put. */
+html,
+body {
+  overscroll-behavior-y: none;
+}

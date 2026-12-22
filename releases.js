@@ -9,6 +9,15 @@
 
 const RELEASES = [
   {
+    v: '1.33.2',
+    en: [
+      'iPhone, new design: the bottom bar no longer moves when you scroll past the top or the bottom of the page. The elastic bounce at the ends of the page is turned off.',
+    ],
+    es: [
+      'iPhone, nuevo diseño: la barra inferior ya no se mueve al desplazarte más allá del inicio o del final de la página. Se quitó el rebote elástico en los extremos de la página.',
+    ],
+  },
+  {
     v: '1.33.1',
     en: [
       'iPhone, new design: after typing in a field, the bottom bar could stay in the middle of the screen. Now it goes back to the bottom when the keyboard closes.',
