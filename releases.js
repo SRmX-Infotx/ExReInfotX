@@ -9,6 +9,15 @@
 
 const RELEASES = [
   {
+    v: '1.33.4',
+    en: [
+      'New design: the arrow of the ⋯ panel now points exactly at the centre of the ⋯ button, on any screen size.',
+    ],
+    es: [
+      'Nuevo diseño: la flecha del panel ⋯ ahora apunta exactamente al centro del botón ⋯, en cualquier tamaño de pantalla.',
+    ],
+  },
+  {
     v: '1.33.3',
     en: [
       'New design: the elastic bounce at the top and bottom of the page is back. Now only the content bounces; the bottom bar and the + button stay in place.',

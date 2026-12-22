@@ -1368,7 +1368,8 @@ body.nd.nd-more[data-nt='rep'] .c-reps::before,
 body.nd.nd-more[data-nt='rep'] .c-reps::after {
   content: '';
   position: absolute;
-  right: 15px;
+  /* --arrow-x is set by app.js (ndArrow) to the centre of the ⋯ button */
+  left: calc(var(--arrow-x, calc(100% - 24px)) - 9px);
   width: 0;
   height: 0;
   border-left: 9px solid transparent;

@@ -24,7 +24,7 @@
 */
 
 // Date and time of this version. It is shown in the footer and compared by Check for updates.
-const BUILD = '2026-12-22T19:55Z';
+const BUILD = '2026-12-22T20:15Z';
 
 // Release notes live in releases.js (loaded before this file). The first entry is the installed version.
 const VERSION = RELEASES[0].v;
@@ -4212,7 +4212,24 @@ $('nd-more').onclick = () => {
   const open = !document.body.classList.contains('nd-more');
   document.body.classList.toggle('nd-more', open);
   $('nd-more').setAttribute('aria-expanded', open ? 'true' : 'false');
+  if (open) ndArrow();
 };
+// Puts the panel's arrow exactly under the centre of the ⋯ button (--arrow-x, measured from the
+// panel's left edge), on open and whenever the screen size changes.
+function ndArrow() {
+  const p = document.querySelector('.c-reps');
+  if (!p || !document.body.classList.contains('nd-more')) return;
+  const b = $('nd-more').getBoundingClientRect(),
+    r = p.getBoundingClientRect();
+  if (!r.width || !b.width) return;
+  const x = b.left + b.width / 2 - r.left - p.clientLeft;
+  p.style.setProperty(
+    '--arrow-x',
+    Math.round(Math.min(Math.max(x, 20), r.width - 20) * 10) / 10 + 'px',
+  );
+}
+addEventListener('resize', ndArrow);
+addEventListener('orientationchange', () => setTimeout(ndArrow, 300));
 // tapping the report label in the Expenses tab goes to the Report tab
 $('nd-gh-rep').onclick = () => {
   ndGo('rep');
