@@ -24,7 +24,7 @@
 */
 
 // Date and time of this version. It is shown in the footer and compared by Check for updates.
-const BUILD = '2026-12-22T16:50Z';
+const BUILD = '2026-12-22T17:20Z';
 
 // Release notes live in releases.js (loaded before this file). The first entry is the installed version.
 const VERSION = RELEASES[0].v;
@@ -4514,6 +4514,246 @@ document.querySelectorAll('input[name="ui"]').forEach(
 );
 
 // ---------------------------------------------------------------------------
+// 15e. FIRST START (welcome + initial setup)
+// When the app opens with no data at all (no employee data and no expenses), it asks:
+// restore a security backup, do the initial setup step by step, or continue without data.
+// S.welcomed = true once one of them is chosen, so it is asked only once.
+// ---------------------------------------------------------------------------
+const WZ = { step: -1, el: null };
+const wzEmpty = () =>
+  !S.welcomed &&
+  !(S.p.name || '').trim() &&
+  !(S.p.id || '').trim() &&
+  S.reports.every((r) => !(ITEMS[r.id] || []).length);
+const WZSTEPS = ['lang', 'emp', 'appr', 'cur', 'rep', 'logo', 'ui', 'done'];
+function wzOpen() {
+  if (!WZ.el) {
+    WZ.el = document.createElement('div');
+    WZ.el.id = 'wz';
+    WZ.el.setAttribute('role', 'dialog');
+    WZ.el.setAttribute('aria-modal', 'true');
+    document.body.appendChild(WZ.el);
+  }
+  WZ.el.hidden = false;
+  document.body.classList.add('wz-on');
+  wzDraw();
+}
+function wzClose() {
+  S.welcomed = true;
+  save();
+  if (WZ.el) WZ.el.hidden = true;
+  document.body.classList.remove('wz-on');
+}
+// Copies what the setup changed into the screen (inputs, lists, totals).
+function wzSync() {
+  $('h-name').value = S.p.name;
+  $('h-id').value = S.p.id;
+  $('h-approver').value = S.p.approver;
+  $('h-seq').value = S.seq;
+  $('emp-card').open = !((S.p.name || '').trim() && (S.p.id || '').trim());
+  fillCurs();
+  syncFx();
+  refTitle();
+  renderSel();
+  render();
+  renderLogo();
+  gate();
+}
+function wzDraw() {
+  const st = WZSTEPS[WZ.step],
+    n = WZSTEPS.length - 1,
+    r = R();
+  let h = '';
+  if (WZ.step < 0) {
+    h = `<div class="wz-ico">👋</div><h2>${L('Welcome to Expenses Report', 'Bienvenido a Reporte de Gastos')}</h2>
+<p class="sub">${L('There is no data in the app on this device yet. How do you want to start?', 'Todavía no hay datos en la app en este dispositivo. ¿Cómo quieres empezar?')}</p>
+<div class="wz-opts">
+<label class="wz-opt"><span class="wz-oi">🗂</span><span><b>${L('Restore a security backup', 'Restaurar un respaldo de seguridad')}</b><small>${L('You already used the app on another device and have a backup ZIP.', 'Ya usaste la app en otro dispositivo y tienes un ZIP de respaldo.')}</small></span><input id="wz-rest" type="file" accept=".zip,.json,application/zip,application/json" hidden></label>
+<button type="button" class="wz-opt" data-wz="setup"><span class="wz-oi">🧭</span><span><b>${L('Initial setup', 'Configuración inicial')}</b><small>${L('Step by step through the details you need before using the app.', 'Paso a paso por los datos que necesitas antes de usar la app.')}</small></span></button>
+<button type="button" class="wz-opt" data-wz="skip"><span class="wz-oi">➜</span><span><b>${L('Continue without data', 'Continuar sin datos')}</b><small>${L('You can fill in everything later in Settings.', 'Puedes llenar todo después en Ajustes.')}</small></span></button>
+</div>`;
+  } else {
+    const dots = WZSTEPS.slice(0, n)
+      .map((s, k) => `<i class="${k < WZ.step ? 'ok' : k === WZ.step ? 'on' : ''}"></i>`)
+      .join('');
+    let body = '';
+    if (st === 'lang')
+      body = `<h2>${L('Language', 'Idioma')}</h2><p class="sub">${L('Language of the app and of your reports.', 'Idioma de la app y de tus reportes.')}</p>
+<div class="seg wz-seg"><label><input type="radio" name="wz-lang" value="en"${LANG === 'en' ? ' checked' : ''}>English</label><label><input type="radio" name="wz-lang" value="es"${LANG === 'es' ? ' checked' : ''}>Español</label></div>`;
+    else if (st === 'emp')
+      body = `<h2>${L('Your details', 'Tus datos')}</h2><p class="sub">${L('They appear in the header of every report.', 'Aparecen en el encabezado de cada reporte.')}</p>
+<label for="wz-name">${L('Employee name', 'Nombre del empleado')}</label><input id="wz-name" autocomplete="name" value="${esc(S.p.name || '')}">
+<label for="wz-id" style="margin-top:12px">${L('User ID (e.g. SR3)', 'ID de usuario (ej. SR3)')}</label><input id="wz-id" autocapitalize="characters" value="${esc(S.p.id || '')}">
+<p class="sub" style="margin-top:6px">${L('Your report numbers start with it, for example', 'Tus números de reporte empiezan con él, por ejemplo')} <b id="wz-ex">${esc(rno(r))}</b>.</p>
+<p id="wz-err" class="bad"></p>`;
+    else if (st === 'appr')
+      body = `<h2>${L('Approver', 'Aprobador')}</h2><p class="sub">${L('The person who approves your expense reports. You can leave it empty.', 'La persona que aprueba tus reportes de gastos. Puedes dejarlo vacío.')}</p>
+<label for="wz-appr">${L('Approver', 'Aprobador')}</label><input id="wz-appr" value="${esc(S.p.approver || '')}">`;
+    else if (st === 'cur')
+      body = `<h2>${L('Report currency', 'Moneda del reporte')}</h2><p class="sub">${L('Your reports and their totals are in this currency. Enter every amount as charged by the bank.', 'Tus reportes y sus totales van en esta moneda. Captura cada monto como lo cobró el banco.')}</p>
+<label for="wz-cur">${L('Currency', 'Moneda')}</label><select id="wz-cur">${allCurs()
+        .map((c) => `<option${c === base() ? ' selected' : ''}>${esc(c)}</option>`)
+        .join('')}</select>`;
+    else if (st === 'rep')
+      body = `<h2>${L('Your first report', 'Tu primer reporte')}</h2><p class="sub">${L('If you already made reports before, start with the next number.', 'Si ya hiciste reportes antes, empieza con el número siguiente.')}</p>
+<label for="wz-no">${L('Report number', 'Número de reporte')}</label><input id="wz-no" type="number" min="1" step="1" inputmode="numeric" value="${r.no}">
+<p class="sub" style="margin-top:6px">${L('It will be', 'Será')} <b id="wz-ex">${esc(rname(r))}</b></p>
+<label for="wz-per" style="margin-top:12px">${L('Period', 'Periodo')}</label><input id="wz-per" type="month" value="${esc(r.period || mon())}">
+<label for="wz-rea" style="margin-top:12px">${L('Reason / trip (optional)', 'Motivo / viaje (opcional)')}</label><input id="wz-rea" value="${esc(r.reason || '')}">`;
+    else if (st === 'logo')
+      body = `<h2>${L('PDF logo (optional)', 'Logo del PDF (opcional)')}</h2><p class="sub">${L('Logo in the top-right corner of the exported PDF. You can skip this step.', 'Logo en la esquina superior derecha del PDF exportado. Puedes saltar este paso.')}</p>
+<div class="logobox wz-logo">${S.logo ? `<img src="${imgSrc(S.logo.d)}" alt="">` : `<span class="sub">${L('No logo', 'Sin logo')}</span>`}</div>
+<label class="btn" style="margin:10px 0 0">🖼 ${S.logo ? L('Change logo', 'Cambiar logo') : L('Choose logo', 'Elegir logo')}<input id="wz-logo" type="file" accept="image/png,image/jpeg,image/webp" hidden></label>`;
+    else if (st === 'ui')
+      body = `<h2>${L('Design', 'Diseño')}</h2><p class="sub">${L('Choose how the app looks. You can change it any time in Settings.', 'Elige cómo se ve la app. Puedes cambiarlo cuando quieras en Ajustes.')}</p>
+<div class="seg wz-seg"><label><input type="radio" name="wz-ui" value="orig"${!ndOn() ? ' checked' : ''}>Original</label><label><input type="radio" name="wz-ui" value="new"${ndOn() ? ' checked' : ''}>${L('New design', 'Nuevo diseño')}</label></div>`;
+    else
+      body = `<div class="wz-ico">✅</div><h2>${L('All set', '¡Listo!')}</h2>
+<ul class="wz-sum"><li><span>${L('Employee', 'Empleado')}</span><b>${esc(S.p.name || '—')}</b></li><li><span>${L('User ID', 'ID de usuario')}</span><b>${esc(S.p.id || '—')}</b></li><li><span>${L('Approver', 'Aprobador')}</span><b>${esc(S.p.approver || '—')}</b></li><li><span>${L('Currency', 'Moneda')}</span><b>${esc(base())}</b></li><li><span>${L('First report', 'Primer reporte')}</span><b>${esc(rno(r))} · ${esc(r.period || '')}</b></li></ul>
+<p class="sub">${L('Tip: make a security backup now and then (Settings → Security backup) and keep it outside the phone.', 'Consejo: haz de vez en cuando un respaldo de seguridad (Ajustes → Respaldo de seguridad) y guárdalo fuera del teléfono.')}</p>`;
+    h = `${st !== 'done' ? `<div class="wz-top"><span class="sub">${L('Step', 'Paso')} ${WZ.step + 1} ${L('of', 'de')} ${n}</span><div class="wz-dots">${dots}</div></div>` : ''}${body}
+<div class="wz-nav">${WZ.step > 0 && st !== 'done' ? `<button type="button" data-wz="back">← ${L('Back', 'Atrás')}</button>` : '<span></span>'}${
+      st === 'logo' && !S.logo
+        ? `<button type="button" data-wz="next" class="wz-skip">${L('Skip', 'Saltar')}</button>`
+        : ''
+    }<button type="button" class="pri" data-wz="${st === 'done' ? 'end' : 'next'}">${
+      st === 'done'
+        ? L('Start using the app', 'Empezar a usar la app')
+        : L('Next', 'Siguiente') + ' →'
+    }</button></div>`;
+  }
+  WZ.el.innerHTML = `<div class="card wz-card">${h}</div>`;
+  wzWire();
+}
+// Saves what the current step asks for. Returns false (and says why) if something required is missing.
+function wzTake() {
+  const st = WZSTEPS[WZ.step],
+    r = R();
+  if (st === 'emp') {
+    const nm = $('wz-name').value.trim(),
+      id = $('wz-id').value.trim();
+    if (!nm || !id) {
+      $('wz-err').textContent = L(
+        'Enter your name and your user ID to continue.',
+        'Escribe tu nombre y tu ID de usuario para continuar.',
+      );
+      $(nm ? 'wz-id' : 'wz-name').focus();
+      return false;
+    }
+    S.p.name = nm;
+    S.p.id = id;
+  } else if (st === 'appr') S.p.approver = $('wz-appr').value.trim();
+  else if (st === 'cur') S.base = $('wz-cur').value || 'MXN';
+  else if (st === 'rep') {
+    const no = Math.max(1, parseInt($('wz-no').value) || 1);
+    if (!(ITEMS[r.id] || []).length && !S.reports.some((x) => x !== r && x.no === no)) {
+      r.no = no;
+      S.seq = Math.max(S.seq, no + 1);
+    }
+    r.period = $('wz-per').value || r.period;
+    r.reason = $('wz-rea').value.trim();
+    touch(r);
+  }
+  saveMeta();
+  return true;
+}
+function wzWire() {
+  const q = (s) => WZ.el.querySelector(s);
+  WZ.el.querySelectorAll('[data-wz]').forEach(
+    (b) =>
+      (b.onclick = () => {
+        const a = b.dataset.wz;
+        if (a === 'skip') return wzClose();
+        if (a === 'setup') WZ.step = 0;
+        else if (a === 'back') WZ.step--;
+        else if (a === 'next') {
+          if (!wzTake()) return;
+          WZ.step++;
+        } else if (a === 'end') {
+          wzClose();
+          wzSync();
+          toast(
+            L(
+              'Setup saved. You can change it any time in Settings.',
+              'Configuración guardada. Puedes cambiarla cuando quieras en Ajustes.',
+            ),
+          );
+          return;
+        }
+        wzSync();
+        wzDraw();
+        const f = WZ.el.querySelector('input:not([type=radio]):not([type=file]), select');
+        if (f && WZSTEPS[WZ.step] !== 'done') f.focus();
+      }),
+  );
+  const rest = q('#wz-rest');
+  if (rest)
+    rest.onchange = (e) => {
+      if (!e.target.files[0]) return;
+      // not marked as welcomed: if the restore is cancelled, the question comes back next time
+      WZ.el.hidden = true;
+      document.body.classList.remove('wz-on');
+      openReports(e);
+    };
+  WZ.el.querySelectorAll('[name=wz-lang]').forEach(
+    (x) =>
+      (x.onchange = () => {
+        setLang(x.value);
+        $('set-lang').value = x.value;
+        wzDraw();
+      }),
+  );
+  WZ.el.querySelectorAll('[name=wz-ui]').forEach(
+    (x) =>
+      (x.onchange = () => {
+        S.ui = x.value;
+        save();
+        ND.tab = 'rep';
+        ndApply();
+        $('ui-' + x.value).checked = true;
+      }),
+  );
+  const ex = () => {
+    const e = q('#wz-ex'),
+      er = q('#wz-err');
+    if (er) er.textContent = '';
+    if (!e) return;
+    const id = q('#wz-id'),
+      no = q('#wz-no'),
+      p = ((id ? id.value : S.p.id) || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase() || 'XX',
+      k = no ? Math.max(1, parseInt(no.value) || 1) : R().no;
+    e.textContent =
+      (no ? (LANG === 'es' ? 'Reporte de Gastos ' : 'Expenses Report ') : '') + p + '-' + pad(k);
+  };
+  ['#wz-name', '#wz-id', '#wz-no'].forEach((s) => q(s) && (q(s).oninput = ex));
+  ['#wz-name', '#wz-id'].forEach(
+    (s) =>
+      q(s) &&
+      q(s).addEventListener('keydown', (e) => e.key === 'Enter' && q('[data-wz=next]').click()),
+  );
+  const lf = q('#wz-logo');
+  if (lf)
+    lf.onchange = async (e) => {
+      const f = e.target.files[0];
+      e.target.value = '';
+      if (!f) return;
+      try {
+        S.logo = await logoFromFile(f);
+        save();
+        renderLogo();
+        wzDraw();
+      } catch (err) {
+        toast(
+          L(
+            'This file could not be read as an image.',
+            'Este archivo no se pudo leer como imagen.',
+          ),
+        );
+      }
+    };
+}
+
+// ---------------------------------------------------------------------------
 // 16. STARTUP
 // Loads saved expenses from IndexedDB, then draws the screen for the first time.
 // ---------------------------------------------------------------------------
@@ -4534,6 +4774,7 @@ document.querySelectorAll('input[name="ui"]').forEach(
   render();
   ndApply();
   await draftLoad();
+  if (wzEmpty()) wzOpen();
   showBackupReminder();
   askPersist();
   autoStart();

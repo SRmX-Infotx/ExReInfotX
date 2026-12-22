@@ -9,6 +9,17 @@
 
 const RELEASES = [
   {
+    v: '1.33.0',
+    en: [
+      'First start: when the app opens on a device with no data, it asks how you want to start: restore a security backup, do the initial setup, or continue without data. It is asked only once.',
+      'Initial setup guides you step by step: language, your name and user ID (required), approver, report currency, number and period of your first report, PDF logo (optional) and design. At the end it shows a summary of what was saved. Everything can be changed later in Settings.',
+    ],
+    es: [
+      'Primer inicio: cuando la app se abre en un dispositivo sin datos, pregunta cómo quieres empezar: restaurar un respaldo de seguridad, hacer la configuración inicial o continuar sin datos. Solo se pregunta una vez.',
+      'La configuración inicial te lleva paso a paso: idioma, tu nombre e ID de usuario (obligatorios), aprobador, moneda del reporte, número y periodo de tu primer reporte, logo del PDF (opcional) y diseño. Al final muestra un resumen de lo guardado. Todo se puede cambiar después en Ajustes.',
+    ],
+  },
+  {
     v: '1.32.4',
     en: ['New design → Expenses: tap the report label under the title to go to the Report screen.'],
     es: [
