@@ -9,6 +9,15 @@
 
 const RELEASES = [
   {
+    v: '1.33.6',
+    en: [
+      'New design: the Settings button in the bottom bar now has a gear icon, the usual symbol for settings.',
+    ],
+    es: [
+      'Nuevo diseño: el botón Ajustes de la barra inferior ahora tiene un ícono de engrane, el símbolo habitual de los ajustes.',
+    ],
+  },
+  {
     v: '1.33.5',
     en: [
       'Design review on computer, iPad, iPhone and Android:',
