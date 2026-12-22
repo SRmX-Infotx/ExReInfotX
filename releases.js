@@ -9,6 +9,19 @@
 
 const RELEASES = [
   {
+    v: '1.32.0',
+    en: [
+      'Unfinished expenses are no longer lost: the New expense form (with its ticket and invoice files) is saved on the device while you fill it in. If the app is closed, the next time it offers "Continue" or "Discard".',
+      'Switching, creating, deleting or opening a report no longer clears the form without asking: you choose "Keep" (to add it to the report now open) or "Discard".',
+      'A dot shows there is an unfinished expense: on the Reports tab (original design, with a notice and "Go to the form") or on the + button (new design). In the new design "Cancel" becomes "Save draft", with a separate "Discard".',
+    ],
+    es: [
+      'Los gastos sin terminar ya no se pierden: el formulario Nuevo gasto (con sus tickets y facturas) se guarda en el dispositivo mientras lo llenas. Si la app se cierra, la siguiente vez ofrece "Continuar" o "Descartar".',
+      'Cambiar, crear, eliminar o abrir un reporte ya no borra el formulario sin preguntar: eliges "Conservar" (para agregarlo al reporte que quedó abierto) o "Descartar".',
+      'Un punto indica que hay un gasto sin terminar: en la pestaña Reportes (diseño original, con un aviso e "Ir al formulario") o en el botón + (nuevo diseño). En el nuevo diseño "Cancelar" pasa a ser "Guardar borrador", con un "Descartar" aparte.',
+    ],
+  },
+  {
     v: '1.31.1',
     en: [
       'New design: Settings is now a grouped list (your profile, Report and PDF, Data and security, Appearance) showing the current value of each setting; tap a row to open it and "← Settings" to go back.',

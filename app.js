@@ -24,7 +24,7 @@
 */
 
 // Date and time of this version. It is shown in the footer and compared by Check for updates.
-const BUILD = '2026-12-22T15:45Z';
+const BUILD = '2026-12-22T16:10Z';
 
 // Release notes live in releases.js (loaded before this file). The first entry is the installed version.
 const VERSION = RELEASES[0].v;
@@ -591,7 +591,7 @@ function resetForm() {
 $('sel').onchange = () => {
   S.cur = $('sel').value;
   saveMeta();
-  resetForm();
+  askDraft();
   fillRep();
   $('x-msg').textContent = '';
   render();
@@ -599,7 +599,7 @@ $('sel').onchange = () => {
 $('newr').onclick = () => {
   newReport();
   $('h-seq').value = S.seq;
-  resetForm();
+  askDraft();
   fillRep();
   $('x-msg').textContent = '';
   render();
@@ -621,7 +621,7 @@ $('delr').onclick = () => {
       }
       saveMeta();
       $('h-seq').value = S.seq;
-      resetForm();
+      askDraft();
       fillRep();
       render();
     },
@@ -1186,7 +1186,7 @@ function refreshAll() {
   saveMeta();
   fillRep();
   renderSel();
-  resetForm();
+  askDraft();
   render();
   renderArch();
 }
@@ -1515,7 +1515,7 @@ $('archr').onclick = () => {
       else S.cur = a[0].id;
       saveMeta();
       $('h-seq').value = S.seq;
-      resetForm();
+      askDraft();
       fillRep();
       render();
       // Short message that disappears by itself after a few seconds.
@@ -1726,7 +1726,7 @@ ${it.length ? `<div class="cats">${catBlock(it)}</div>` : ''}
     S.cur = id;
     saveMeta();
     closeDetail();
-    resetForm();
+    askDraft();
     fillRep();
     render();
     tab('main');
@@ -1903,6 +1903,7 @@ $('add').onclick = () => {
       byDate(it);
       save();
       resetForm();
+      draftSave();
       render();
       ndSheet(false);
       const reps = mealRepeats(x, it);
@@ -4286,6 +4287,184 @@ function renderNdSet() {
     .forEach((b) => (b.onclick = () => ndSetOpen(b.dataset.go)));
 }
 
+// ---------------------------------------------------------------------------
+// 15d. UNFINISHED EXPENSE (draft). The New expense form is saved on the device while it is filled in
+// (IndexedDB key 'draft', with its ticket and invoice files), so nothing is lost if the app is closed.
+// On the next start it offers Continue / Discard. Switching or deleting a report asks Keep / Discard
+// instead of clearing the form. A dot on Reports (original) or on + (new design) shows there is a draft.
+// ---------------------------------------------------------------------------
+var DRAFT_ON = false,
+  DRAFT_T = null;
+const DRAFT_F = [
+    'f-date',
+    'f-desc',
+    'f-amt',
+    'f-meal',
+    'f-sd',
+    'f-ed',
+    'f-tipamt',
+    'f-cur',
+    'f-famt',
+  ],
+  DRAFT_C = ['f-tip', 'f-dc'];
+// Draft = the form has something (not counting the Edit box of an expense in the list).
+const draftHas = () =>
+  !!(
+    tks.length ||
+    invs.length ||
+    $('f-desc').value.trim() ||
+    $('f-amt').value ||
+    $('f-tipamt').value ||
+    $('f-famt').value
+  );
+function draftSoon() {
+  if (!DRAFT_ON) return;
+  clearTimeout(DRAFT_T);
+  DRAFT_T = setTimeout(draftSave, 400);
+  draftUI();
+}
+function draftSave() {
+  if (!DRAFT_ON) return;
+  clearTimeout(DRAFT_T);
+  if (!draftHas()) {
+    putI('draft', null);
+  } else {
+    const f = {};
+    DRAFT_F.forEach((k) => (f[k] = $(k).value));
+    DRAFT_C.forEach((k) => (f[k] = $(k).checked));
+    putI('draft', { v: 1, at: new Date().toISOString(), rep: S.cur, f, tks, invs });
+  }
+  draftUI();
+}
+// Short text for notices: "Lunch · 547.97"
+function draftLabel() {
+  const d = $('f-desc').value.trim(),
+    a = $('f-amt').value;
+  return (
+    [d, a ? (+a).toFixed(2) + ' ' + base() : ''].filter(Boolean).join(' · ') ||
+    L(
+      `${tks.length + invs.length} file(s), no data yet`,
+      `${tks.length + invs.length} archivo(s), sin datos todavía`,
+    )
+  );
+}
+// Puts a saved draft back into the form.
+function draftRestore(d) {
+  DRAFT_F.forEach((k) => {
+    if (d.f && typeof d.f[k] === 'string' && $(k)) $(k).value = d.f[k];
+  });
+  DRAFT_C.forEach((k) => {
+    if (d.f && typeof d.f[k] === 'boolean') $(k).checked = d.f[k];
+  });
+  ['f-meal', 'f-tip', 'f-dc', 'f-cur'].forEach((k) => $(k).dispatchEvent(new Event('change')));
+  DRAFT_F.forEach((k) => {
+    if (d.f && typeof d.f[k] === 'string' && $(k)) $(k).value = d.f[k];
+  });
+  tks = cleanFiles(d.tks);
+  invs = cleanFiles(d.invs);
+  drawPrev();
+  drawInv();
+}
+// Opens the form (sheet in the new design, scroll in the original).
+function draftGo() {
+  if (ndOn()) {
+    ndGo('rep');
+    ndSheet(true);
+  } else {
+    tab('main');
+    $('c-new').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+}
+function draftDiscard() {
+  resetForm();
+  draftSave();
+  if (ndOn()) ndSheet(false);
+  toast(L('Unfinished expense discarded.', 'Gasto sin terminar descartado.'));
+}
+async function draftLoad() {
+  let d = null;
+  try {
+    d = await getI('draft');
+  } catch (e) {}
+  DRAFT_ON = true;
+  if (d && typeof d === 'object' && d.f) {
+    draftRestore(d);
+    if (draftHas())
+      ask(
+        L('You have an unfinished expense:\n', 'Tienes un gasto sin terminar:\n') + draftLabel(),
+        L('Continue', 'Continuar'),
+        draftGo,
+        { label: L('Discard', 'Descartar'), fn: draftDiscard },
+      );
+  }
+  draftUI();
+}
+// Used where the app used to clear the form (switching, creating, deleting or opening a report).
+function askDraft() {
+  if (!DRAFT_ON || !draftHas()) return resetForm();
+  ask(
+    L(
+      `You have an unfinished expense (${draftLabel()}).\nKeep it to add it to ${rname(R())}, or discard it?`,
+      `Tienes un gasto sin terminar (${draftLabel()}).\n¿Conservarlo para agregarlo a ${rname(R())} o descartarlo?`,
+    ),
+    L('Keep', 'Conservar'),
+    () => draftUI(),
+    { label: L('Discard', 'Descartar'), fn: draftDiscard },
+  );
+}
+// Indicators: dot on Reports / +, notice on the Reports tab (original), sheet buttons (new design).
+function draftUI() {
+  const has = DRAFT_ON && draftHas();
+  document.body.classList.toggle('has-draft', has);
+  const n = $('draft-note');
+  if (n) {
+    n.hidden = !has;
+    if (has) {
+      n.innerHTML = `<span><b>${esc(L('Unfinished expense', 'Gasto sin terminar'))}</b> · ${esc(draftLabel())}</span><span class="draft-acts"><button type="button" id="draft-go">${esc(L('Go to the form', 'Ir al formulario'))}</button><button type="button" id="draft-del">${esc(L('Discard', 'Descartar'))}</button></span>`;
+      $('draft-go').onclick = draftGo;
+      $('draft-del').onclick = () =>
+        ask(
+          L('Discard the unfinished expense?', '¿Descartar el gasto sin terminar?'),
+          L('Discard', 'Descartar'),
+          draftDiscard,
+        );
+    }
+  }
+  if ($('nd-close'))
+    $('nd-close').textContent = has ? L('Save draft', 'Guardar borrador') : L('Cancel', 'Cancelar');
+  if ($('nd-discard')) $('nd-discard').hidden = !has;
+}
+$('c-new').addEventListener('input', draftSoon);
+$('c-new').addEventListener('change', draftSoon);
+{
+  const p0 = drawPrev,
+    i0 = drawInv;
+  drawPrev = function () {
+    p0.apply(this, arguments);
+    draftSoon();
+  };
+  drawInv = function () {
+    i0.apply(this, arguments);
+    draftSoon();
+  };
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden' && DRAFT_ON) draftSave();
+});
+$('nd-close').onclick = $('nd-back').onclick = () => {
+  const has = DRAFT_ON && draftHas();
+  if (has) draftSave();
+  ndSheet(false);
+  if (has)
+    toast(L('Draft saved. Tap + to continue it.', 'Borrador guardado. Toca + para continuarlo.'));
+};
+$('nd-discard').onclick = () =>
+  ask(
+    L('Discard the unfinished expense?', '¿Descartar el gasto sin terminar?'),
+    L('Discard', 'Descartar'),
+    draftDiscard,
+  );
+
 // Hooks: redraw the new-design parts after the app redraws, keep the bottom bar in step with tab().
 {
   const r0 = render,
@@ -4346,6 +4525,7 @@ document.querySelectorAll('input[name="ui"]').forEach(
   }
   render();
   ndApply();
+  await draftLoad();
   showBackupReminder();
   askPersist();
   autoStart();

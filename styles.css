@@ -1293,3 +1293,62 @@ body.nd #nd-setback {
   border-radius: 999px;
   background: var(--acc);
 }
+
+/* Unfinished expense (draft): notice (original design) and dots */
+.draftnote {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-bottom: 12px;
+  border-color: var(--acc);
+}
+.draftnote[hidden] {
+  display: none;
+}
+.draft-acts {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.draft-acts button {
+  min-height: 40px;
+}
+#draft-go {
+  background: var(--acc);
+  color: var(--accink, #fff);
+  border-color: var(--acc);
+}
+body.has-draft #t-main,
+body.nd.has-draft #nd-nav [data-nd='rep'] {
+  position: relative;
+}
+body.has-draft #t-main::after,
+body.nd.has-draft #nd-fab::after,
+body.nd.has-draft.nd-offmain #nd-nav [data-nd='rep']::after {
+  content: '';
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #e8590c;
+  border: 2px solid var(--card);
+}
+.nd-sh-acts {
+  display: flex;
+  gap: 6px;
+}
+.nd-sh-acts button {
+  min-height: 40px;
+  padding: 6px 12px;
+  font-size: 14px;
+}
+.nd-sheethead h2 {
+  white-space: nowrap;
+}
+#nd-discard {
+  color: var(--bad, #b3341f);
+}

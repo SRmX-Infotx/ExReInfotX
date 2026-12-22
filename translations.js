@@ -17,6 +17,7 @@ const ES = {
   Report: 'Reporte',
   Archived: 'Archivados',
   Design: 'Diseño',
+  Discard: 'Descartar',
   '← Settings': '← Ajustes',
   'Choose how the app looks. Your reports and settings are the same in both.':
     'Elige cómo se ve la app. Tus reportes y ajustes son los mismos en ambos.',
