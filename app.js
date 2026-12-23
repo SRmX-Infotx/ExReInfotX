@@ -24,7 +24,7 @@
 */
 
 // Date and time of this version. It is shown in the footer and compared by Check for updates.
-const BUILD = '2026-12-22T21:00Z';
+const BUILD = '2026-12-23T18:30Z';
 
 // Release notes live in releases.js (loaded before this file). The first entry is the installed version.
 const VERSION = RELEASES[0].v;
@@ -4390,13 +4390,17 @@ function renderNdSet() {
 }
 
 // ---------------------------------------------------------------------------
-// 15d. UNFINISHED EXPENSE (draft). The New expense form is saved on the device while it is filled in
-// (IndexedDB key 'draft', with its ticket and invoice files), so nothing is lost if the app is closed.
-// On the next start it offers Continue / Discard. Switching or deleting a report asks Keep / Discard
-// instead of clearing the form. A dot on Reports (original) or on + (new design) shows there is a draft.
+// 15d. UNFINISHED EXPENSES (drafts). Several can exist. While the New expense form is filled in it is
+// saved on the device as a draft (IndexedDB key 'drafts', with its ticket and invoice files), so nothing
+// is lost if the app is closed. "Save draft" (sheet) / "Save as draft" (original form) leaves it in the
+// expense list and empties the form for the next one. Each draft belongs to the report where it was
+// started and is shown at the top of that report's list. Switching report keeps the form as a draft.
 // ---------------------------------------------------------------------------
 var DRAFT_ON = false,
-  DRAFT_T = null;
+  DRAFT_T = null,
+  DRAFTS = [], // [{ id, at, rep, f, tks, invs }] — every unfinished expense, saved in IndexedDB 'drafts'
+  CUR_DID = null, // id of the draft that is in the form right now (null = empty form)
+  DRAFT_MUTE = false; // true while the app itself fills or clears the form
 const DRAFT_F = [
     'f-date',
     'f-desc',
@@ -4409,7 +4413,7 @@ const DRAFT_F = [
     'f-famt',
   ],
   DRAFT_C = ['f-tip', 'f-dc'];
-// Draft = the form has something (not counting the Edit box of an expense in the list).
+// The form has something (not counting the Edit box of an expense in the list).
 const draftHas = () =>
   !!(
     tks.length ||
@@ -4419,55 +4423,95 @@ const draftHas = () =>
     $('f-tipamt').value ||
     $('f-famt').value
   );
+const draftsOf = (rep) => DRAFTS.filter((d) => d.rep === rep && d.id !== CUR_DID);
+const draftStore = () => putI('drafts', DRAFTS);
+// Runs fn with autosave off (the app fills or clears the form itself).
+function draftMute(fn) {
+  DRAFT_MUTE = true;
+  try {
+    fn();
+  } finally {
+    DRAFT_MUTE = false;
+  }
+}
 function draftSoon() {
-  if (!DRAFT_ON) return;
+  if (!DRAFT_ON || DRAFT_MUTE) return;
+  // the draft belongs to the report that is open when the form gets its first data
+  if (!CUR_DID && draftHas()) {
+    CUR_DID = 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    DRAFTS.push({
+      id: CUR_DID,
+      at: new Date().toISOString(),
+      rep: S.cur,
+      f: {},
+      tks: [],
+      invs: [],
+    });
+  }
   clearTimeout(DRAFT_T);
   DRAFT_T = setTimeout(draftSave, 400);
   draftUI();
 }
+// Copies the form into its draft (or removes the draft when the form was emptied).
 function draftSave() {
-  if (!DRAFT_ON) return;
+  if (!DRAFT_ON || DRAFT_MUTE) return;
   clearTimeout(DRAFT_T);
-  if (!draftHas()) {
-    putI('draft', null);
-  } else {
-    const f = {};
-    DRAFT_F.forEach((k) => (f[k] = $(k).value));
-    DRAFT_C.forEach((k) => (f[k] = $(k).checked));
-    putI('draft', { v: 1, at: new Date().toISOString(), rep: S.cur, f, tks, invs });
+  if (CUR_DID) {
+    const d = DRAFTS.find((x) => x.id === CUR_DID);
+    if (!draftHas()) {
+      DRAFTS = DRAFTS.filter((x) => x.id !== CUR_DID);
+      CUR_DID = null;
+    } else if (d) {
+      const f = {};
+      DRAFT_F.forEach((k) => (f[k] = $(k).value));
+      DRAFT_C.forEach((k) => (f[k] = $(k).checked));
+      Object.assign(d, { at: new Date().toISOString(), f, tks: [...tks], invs: [...invs] });
+    }
+    draftStore();
   }
   draftUI();
 }
-// Short text for notices: "Lunch · 547.97"
-function draftLabel() {
-  const d = $('f-desc').value.trim(),
-    a = $('f-amt').value;
+// Short text: "Lunch · 547.97 MXN"
+function draftText(d) {
+  const f = d.f || {},
+    a = f['f-amt'];
   return (
-    [d, a ? (+a).toFixed(2) + ' ' + base() : ''].filter(Boolean).join(' · ') ||
+    [(f['f-desc'] || '').trim(), a ? (+a).toFixed(2) + ' ' + base() : '']
+      .filter(Boolean)
+      .join(' · ') ||
     L(
-      `${tks.length + invs.length} file(s), no data yet`,
-      `${tks.length + invs.length} archivo(s), sin datos todavía`,
+      `${(d.tks || []).length + (d.invs || []).length} file(s), no data yet`,
+      `${(d.tks || []).length + (d.invs || []).length} archivo(s), sin datos todavía`,
     )
   );
 }
-// Puts a saved draft back into the form.
+// Puts a saved draft into the form.
 function draftRestore(d) {
-  DRAFT_F.forEach((k) => {
-    if (d.f && typeof d.f[k] === 'string' && $(k)) $(k).value = d.f[k];
+  draftMute(() => {
+    DRAFT_F.forEach((k) => {
+      if (d.f && typeof d.f[k] === 'string' && $(k)) $(k).value = d.f[k];
+    });
+    DRAFT_C.forEach((k) => {
+      if (d.f && typeof d.f[k] === 'boolean') $(k).checked = d.f[k];
+    });
+    ['f-meal', 'f-tip', 'f-dc', 'f-cur'].forEach((k) => $(k).dispatchEvent(new Event('change')));
+    DRAFT_F.forEach((k) => {
+      if (d.f && typeof d.f[k] === 'string' && $(k)) $(k).value = d.f[k];
+    });
+    tks = cleanFiles(d.tks);
+    invs = cleanFiles(d.invs);
+    drawPrev();
+    drawInv();
   });
-  DRAFT_C.forEach((k) => {
-    if (d.f && typeof d.f[k] === 'boolean') $(k).checked = d.f[k];
-  });
-  ['f-meal', 'f-tip', 'f-dc', 'f-cur'].forEach((k) => $(k).dispatchEvent(new Event('change')));
-  DRAFT_F.forEach((k) => {
-    if (d.f && typeof d.f[k] === 'string' && $(k)) $(k).value = d.f[k];
-  });
-  tks = cleanFiles(d.tks);
-  invs = cleanFiles(d.invs);
-  drawPrev();
-  drawInv();
 }
-// Opens the form (sheet in the new design, scroll in the original).
+// Leaves the form empty; what was in it stays as a draft in the list.
+function draftPark() {
+  draftSave();
+  CUR_DID = null;
+  draftMute(resetForm);
+  draftUI();
+}
+// Shows the form (sheet in the new design, scroll in the original).
 function draftGo() {
   if (ndOn()) {
     ndGo('rep');
@@ -4477,64 +4521,184 @@ function draftGo() {
     $('c-new').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 }
-function draftDiscard() {
-  resetForm();
-  draftSave();
-  if (ndOn()) ndSheet(false);
-  toast(L('Unfinished expense discarded.', 'Gasto sin terminar descartado.'));
-}
-async function draftLoad() {
-  let d = null;
-  try {
-    d = await getI('draft');
-  } catch (e) {}
-  DRAFT_ON = true;
-  if (d && typeof d === 'object' && d.f) {
+// Opens a draft from the list. If another one is in the form, it is kept as a draft first.
+function draftOpen(id) {
+  const d = DRAFTS.find((x) => x.id === id);
+  if (!d) return;
+  if (CUR_DID !== id) {
+    draftPark();
     draftRestore(d);
-    if (draftHas())
-      ask(
-        L('You have an unfinished expense:\n', 'Tienes un gasto sin terminar:\n') + draftLabel(),
-        L('Continue', 'Continuar'),
-        draftGo,
-        { label: L('Discard', 'Descartar'), fn: draftDiscard },
-      );
+    CUR_DID = id;
   }
   draftUI();
+  draftGo();
 }
-// Used where the app used to clear the form (switching, creating, deleting or opening a report).
+// Deletes a draft (the one in the form when no id is given).
+function draftDiscard(id) {
+  const did = typeof id === 'string' ? id : CUR_DID;
+  DRAFTS = DRAFTS.filter((x) => x.id !== did);
+  if (did && did === CUR_DID) {
+    CUR_DID = null;
+    draftMute(resetForm);
+    if (ndOn()) ndSheet(false);
+  }
+  draftStore();
+  draftUI();
+  toast(L('Unfinished expense discarded.', 'Gasto sin terminar descartado.'));
+}
+// Goes to the expense list, where the drafts are.
+function draftList() {
+  if (ndOn()) ndGo('gastos');
+  else {
+    tab('main');
+    const r = $('draft-rows') || $('list');
+    r.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+}
+async function draftLoad() {
+  let ds = null,
+    old = null;
+  try {
+    ds = await getI('drafts');
+    old = await getI('draft'); // single draft of v1.32–1.34
+  } catch (e) {}
+  DRAFTS = (Array.isArray(ds) ? ds : [])
+    .filter((d) => d && typeof d === 'object' && typeof d.id === 'string' && d.f)
+    .map((d) => ({ ...d, tks: cleanFiles(d.tks), invs: cleanFiles(d.invs) }));
+  if (old && typeof old === 'object' && old.f) {
+    DRAFTS.push({
+      id: 'd' + Date.now().toString(36),
+      at: old.at || new Date().toISOString(),
+      rep: typeof old.rep === 'string' ? old.rep : S.cur,
+      f: old.f,
+      tks: cleanFiles(old.tks),
+      invs: cleanFiles(old.invs),
+    });
+    putI('draft', null);
+  }
+  // drafts of reports that no longer exist are removed
+  DRAFTS = DRAFTS.filter((d) => S.reports.some((r) => r.id === d.rep));
+  draftStore();
+  DRAFT_ON = true;
+  const n = draftsOf(S.cur).length;
+  if (n)
+    ask(
+      n === 1
+        ? L(
+            'You have an unfinished expense in this report:\n',
+            'Tienes un gasto sin terminar en este reporte:\n',
+          ) + draftText(draftsOf(S.cur)[0])
+        : L(
+            `You have ${n} unfinished expenses in this report. They are at the top of the expense list.`,
+            `Tienes ${n} gastos sin terminar en este reporte. Están al inicio de la lista de gastos.`,
+          ),
+      L('See drafts', 'Ver borradores'),
+      draftList,
+      { label: L('Later', 'Después'), fn: () => {} },
+    );
+  draftUI();
+}
+// Where the app used to clear the form (switching, creating, deleting or opening a report):
+// what is in the form stays as a draft of its own report, and the form is left empty.
 function askDraft() {
-  if (!DRAFT_ON || !draftHas()) return resetForm();
-  ask(
-    L(
-      `You have an unfinished expense (${draftLabel()}).\nKeep it to add it to ${rname(R())}, or discard it?`,
-      `Tienes un gasto sin terminar (${draftLabel()}).\n¿Conservarlo para agregarlo a ${rname(R())} o descartarlo?`,
-    ),
-    L('Keep', 'Conservar'),
-    () => draftUI(),
-    { label: L('Discard', 'Descartar'), fn: draftDiscard },
-  );
+  if (!DRAFT_ON || !draftHas()) {
+    CUR_DID = null;
+    return draftMute(resetForm);
+  }
+  const d = DRAFTS.find((x) => x.id === CUR_DID),
+    r = d && S.reports.find((x) => x.id === d.rep);
+  draftPark();
+  if (r && r.id !== S.cur)
+    toast(
+      L(
+        `Your unfinished expense was kept as a draft in ${rname(r)}.`,
+        `Tu gasto sin terminar quedó como borrador en ${rname(r)}.`,
+      ),
+    );
 }
-// Indicators: dot on Reports / +, notice on the Reports tab (original), sheet buttons (new design).
+// Indicators: dot on Reports / +, notice on the Reports tab (original), sheet and form buttons.
 function draftUI() {
-  const has = DRAFT_ON && draftHas();
-  document.body.classList.toggle('has-draft', has);
-  const n = $('draft-note');
-  if (n) {
-    n.hidden = !has;
-    if (has) {
-      n.innerHTML = `<span><b>${esc(L('Unfinished expense', 'Gasto sin terminar'))}</b> · ${esc(draftLabel())}</span><span class="draft-acts"><button type="button" id="draft-go">${esc(L('Go to the form', 'Ir al formulario'))}</button><button type="button" id="draft-del">${esc(L('Discard', 'Descartar'))}</button></span>`;
-      $('draft-go').onclick = draftGo;
-      $('draft-del').onclick = () =>
-        ask(
-          L('Discard the unfinished expense?', '¿Descartar el gasto sin terminar?'),
-          L('Discard', 'Descartar'),
-          draftDiscard,
-        );
+  if (!DRAFT_ON) return;
+  const form = draftHas(),
+    n = draftsOf(S.cur).length;
+  document.body.classList.toggle('has-draft', n > 0);
+  const note = $('draft-note');
+  if (note) {
+    note.hidden = !n;
+    if (n) {
+      note.innerHTML = `<span><b>${esc(n === 1 ? L('1 unfinished expense', '1 gasto sin terminar') : L(`${n} unfinished expenses`, `${n} gastos sin terminar`))}</b> · ${esc(L('drafts at the top of the expense list', 'borradores al inicio de la lista de gastos'))}</span><span class="draft-acts"><button type="button" id="draft-go">${esc(L('See drafts', 'Ver borradores'))}</button></span>`;
+      $('draft-go').onclick = draftList;
     }
   }
   if ($('nd-close'))
-    $('nd-close').textContent = has ? L('Save draft', 'Guardar borrador') : L('Cancel', 'Cancelar');
-  if ($('nd-discard')) $('nd-discard').hidden = !has;
+    $('nd-close').textContent = form
+      ? L('Save draft', 'Guardar borrador')
+      : L('Cancel', 'Cancelar');
+  if ($('nd-discard')) $('nd-discard').hidden = !form;
+  if ($('f-draft')) {
+    $('f-draft').hidden = !form || ndOn();
+    $('f-draft').textContent = L('Save as draft', 'Guardar como borrador');
+  }
+  draftRow();
+}
+// The drafts of the open report, as the first rows of the expense list: their own colour, marked
+// DRAFT. They are not expenses yet: not in the totals, the PDF or the ZIP until they are added.
+function draftRow() {
+  const l = $('list');
+  if (!l) return;
+  const ds = DRAFT_ON ? draftsOf(S.cur) : [];
+  let box = $('draft-rows');
+  if (!ds.length) {
+    if (box) box.remove();
+    return;
+  }
+  if (!box) {
+    box = document.createElement('div');
+    box.id = 'draft-rows';
+    box.onclick = (e) => {
+      const row = e.target.closest('[data-did]');
+      if (!row) return;
+      const b = e.target.closest('[data-dr]'),
+        id = row.dataset.did;
+      if (b && b.dataset.dr === 'del')
+        return ask(
+          L('Discard this unfinished expense?', '¿Descartar este gasto sin terminar?') +
+            '\n' +
+            draftText(DRAFTS.find((x) => x.id === id) || {}),
+          L('Discard', 'Descartar'),
+          () => draftDiscard(id),
+        );
+      draftOpen(id);
+    };
+  }
+  if (l.firstChild !== box) l.insertBefore(box, l.firstChild);
+  box.innerHTML = ds
+    .slice()
+    .sort((a, b) => (a.at < b.at ? 1 : -1))
+    .map((d) => {
+      const f = d.f || {},
+        de = (f['f-desc'] || '').trim(),
+        a = f['f-amt'],
+        tip = f['f-tip'] ? +f['f-tipamt'] || 0 : 0,
+        t = d.tks || [],
+        v = d.invs || [],
+        img = t.find((x) => x.d && /^data:image\//.test(x.d)),
+        files = [
+          t.length
+            ? `${t.length} ticket${t.length === 1 ? '' : 's'}`
+            : L('no ticket', 'sin ticket'),
+          v.length
+            ? `${v.length} ${L(v.length === 1 ? 'invoice file' : 'invoice files', v.length === 1 ? 'archivo de factura' : 'archivos de factura')}`
+            : L('no invoice', 'sin factura'),
+        ].join(' · ');
+      return `<div class="draft-row" data-did="${esc(d.id)}" role="group" aria-label="${esc(L('Unfinished expense (draft)', 'Gasto sin terminar (borrador)'))}"><span class="draft-tag">✎ ${esc(L('DRAFT', 'BORRADOR'))}</span>
+<div class="draft-top">${img ? `<img class="thumb" src="${imgSrc(img.d)}" alt="">` : ''}<div class="grow">
+<div class="draft-h"><b>${esc(de || L('(no description yet)', '(sin descripción todavía)'))}</b><span class="amt">${a ? (+a + tip).toFixed(2) + ' ' + esc(base()) : '—'}</span></div>
+<div class="sub" style="margin:0">${[f['f-meal'], f['f-date'] || '—', files].filter(Boolean).map(esc).join(' · ')}</div></div></div>
+<div class="draft-why">${esc(L('Unfinished: not in the total or the PDF until you add it.', 'Sin terminar: no cuenta en el total ni en el PDF hasta que lo agregues.'))}</div>
+<div class="acts"><button type="button" class="draft-btn" data-dr="go">${esc(L('Continue', 'Continuar'))}</button><button type="button" data-dr="del">${esc(L('Discard', 'Descartar'))}</button></div></div>`;
+    })
+    .join('');
 }
 $('c-new').addEventListener('input', draftSoon);
 $('c-new').addEventListener('change', draftSoon);
@@ -4553,12 +4717,18 @@ $('c-new').addEventListener('change', draftSoon);
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden' && DRAFT_ON) draftSave();
 });
+// New design: closing the sheet with data keeps it as a draft and leaves the form empty for the next one.
 $('nd-close').onclick = $('nd-back').onclick = () => {
   const has = DRAFT_ON && draftHas();
-  if (has) draftSave();
+  if (has) draftPark();
   ndSheet(false);
   if (has)
-    toast(L('Draft saved. Tap + to continue it.', 'Borrador guardado. Toca + para continuarlo.'));
+    toast(
+      L(
+        'Draft saved. It is at the top of the expense list; tap it to continue.',
+        'Borrador guardado. Está al inicio de la lista de gastos; tócalo para continuar.',
+      ),
+    );
 };
 $('nd-discard').onclick = () =>
   ask(
@@ -4566,6 +4736,17 @@ $('nd-discard').onclick = () =>
     L('Discard', 'Descartar'),
     draftDiscard,
   );
+// Original design: "Save as draft" next to "Add expense".
+$('f-draft').onclick = () => {
+  if (!draftHas()) return;
+  draftPark();
+  toast(
+    L(
+      'Draft saved. It is at the top of the expense list; tap it to continue.',
+      'Borrador guardado. Está al inicio de la lista de gastos; tócalo para continuar.',
+    ),
+  );
+};
 
 // Hooks: redraw the new-design parts after the app redraws, keep the bottom bar in step with tab().
 {
@@ -4575,6 +4756,7 @@ $('nd-discard').onclick = () =>
   render = function () {
     r0.apply(this, arguments);
     renderNd();
+    draftUI();
   };
   renderSel = function () {
     s0.apply(this, arguments);

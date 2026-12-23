@@ -9,6 +9,32 @@
 
 const RELEASES = [
   {
+    v: '1.35.0',
+    en: [
+      'Several drafts: you can now keep more than one unfinished expense. "Save draft" leaves it at the top of the expense list and empties the form, so + always starts a new expense. Useful to scan several tickets in a row and fill in the details later.',
+      'Tap a draft (or Continue) to open it in the form; if another one was in the form, it is kept as a draft first. Each draft keeps its own tickets and invoice files.',
+      'Each draft belongs to the report where you started it and only appears in that report. Switching report no longer asks Keep / Discard: what is in the form stays as a draft of its report.',
+      'Original design: new "Save as draft" button next to "Add expense". When the app opens it tells you how many unfinished expenses the report has.',
+    ],
+    es: [
+      'Varios borradores: ahora puedes tener más de un gasto sin terminar. "Guardar borrador" lo deja al inicio de la lista de gastos y vacía el formulario, así + siempre empieza un gasto nuevo. Útil para escanear varios tickets seguidos y llenar los datos después.',
+      'Toca un borrador (o Continuar) para abrirlo en el formulario; si había otro en el formulario, primero se guarda como borrador. Cada borrador conserva sus propios tickets y archivos de factura.',
+      'Cada borrador pertenece al reporte donde lo empezaste y solo aparece en ese reporte. Al cambiar de reporte ya no se pregunta Conservar / Descartar: lo que esté en el formulario queda como borrador de su reporte.',
+      'Diseño original: nuevo botón "Guardar como borrador" junto a "Agregar gasto". Al abrir la app te dice cuántos gastos sin terminar tiene el reporte.',
+    ],
+  },
+  {
+    v: '1.34.0',
+    en: [
+      'Unfinished expense (draft): when you save the draft it now appears at the top of the expense list, in violet with a dashed border and a DRAFT tag, so it stands out from the added expenses.',
+      'The draft row shows the description, amount, type, date and files, and says it does not count in the total or the PDF until you add it. Tap it or Continue to open the form with the draft; Discard deletes it. Once you tap "Add expense" it becomes a normal expense.',
+    ],
+    es: [
+      'Gasto sin terminar (borrador): al guardar el borrador ahora aparece al inicio de la lista de gastos, en color violeta con borde punteado y la etiqueta BORRADOR, para que resalte de los gastos ya agregados.',
+      'La fila del borrador muestra descripción, importe, tipo, fecha y archivos, y aclara que no cuenta en el total ni en el PDF hasta que lo agregues. Tócala o toca Continuar para abrir el formulario con el borrador; Descartar lo elimina. Al tocar "Agregar gasto" se vuelve un gasto normal.',
+    ],
+  },
+  {
     v: '1.33.6',
     en: [
       'New design: the Settings button in the bottom bar now has a gear icon, the usual symbol for settings.',

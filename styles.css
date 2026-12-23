@@ -1663,3 +1663,99 @@ html.ndr body.nd-sheet {
     bottom: calc(98px + env(safe-area-inset-bottom, 0px));
   }
 }
+
+/* Draft (unfinished expense) at the top of the expense list: its own colour (violet), dashed
+   border and a DRAFT tag, so it is never mistaken for an added expense. */
+:root {
+  --draft: #6a4bc4;
+  --draftink: #fff;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --draft: #b39dff;
+    --draftink: #1c1238;
+  }
+}
+:root[data-theme='dark'] {
+  --draft: #b39dff;
+  --draftink: #1c1238;
+}
+.draft-row {
+  position: relative;
+  display: block;
+  margin: 2px 0 10px;
+  padding: 26px 12px 12px;
+  border: 1.5px dashed var(--draft);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--draft) 9%, var(--card));
+  cursor: pointer;
+}
+.draft-row + .row {
+  border-top: 0;
+}
+.draft-tag {
+  position: absolute;
+  top: -1px;
+  left: 12px;
+  padding: 3px 9px;
+  border-radius: 0 0 8px 8px;
+  background: var(--draft);
+  color: var(--draftink);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+.draft-row .amt {
+  color: var(--draft);
+}
+.draft-why {
+  margin-top: 4px;
+  color: var(--draft);
+  font-size: 13px;
+  font-weight: 600;
+}
+.draft-row .acts {
+  margin-top: 8px;
+}
+.draft-row .draft-btn {
+  background: var(--draft);
+  border-color: var(--draft);
+  color: var(--draftink);
+}
+body.nd #list > #draft-rows {
+  margin: 4px 0 12px;
+}
+#draft-rows .draft-row:last-child {
+  margin-bottom: 12px;
+}
+#draft-rows + .row,
+#draft-rows + .nd-day {
+  border-top: 0;
+}
+.draft-save {
+  border: 1.5px dashed var(--draft);
+  color: var(--draft);
+  background: color-mix(in srgb, var(--draft) 8%, var(--card));
+  font-weight: 600;
+}
+.draft-top {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.draft-row .thumb {
+  width: 44px;
+  height: 56px;
+  flex: none;
+}
+.draft-h {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+}
+.draft-h b {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
