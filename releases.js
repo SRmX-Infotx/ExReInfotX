@@ -9,6 +9,15 @@
 
 const RELEASES = [
   {
+    v: '1.35.2',
+    en: [
+      'The buttons to jump to the end or the top of the page are back. On iPhone a field could stay selected after closing the form or adding an expense, and the buttons stayed hidden as if you were still typing. Now they are only hidden while the keyboard is really open.',
+    ],
+    es: [
+      'Regresan los botones para ir al final o al inicio de la página. En iPhone un campo podía quedar seleccionado después de cerrar el formulario o agregar un gasto, y los botones se quedaban ocultos como si siguieras escribiendo. Ahora solo se ocultan mientras el teclado está realmente abierto.',
+    ],
+  },
+  {
     v: '1.35.1',
     en: [
       'After adding an expense the app stays on the screen you were on. Before, continuing a draft from the Expenses list switched to the Report screen. In the original design the page goes back to where you were in the list.',

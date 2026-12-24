@@ -24,7 +24,7 @@
 */
 
 // Date and time of this version. It is shown in the footer and compared by Check for updates.
-const BUILD = '2026-12-24T12:05Z';
+const BUILD = '2026-12-24T13:05Z';
 
 // Release notes live in releases.js (loaded before this file). The first entry is the installed version.
 const VERSION = RELEASES[0].v;
@@ -4020,21 +4020,18 @@ const scrTop = (y, smooth) => SCR().scrollTo({ top: y, behavior: smooth ? 'smoot
 
 // ---------------------------------------------------------------------------
 // 15b. JUMP BUTTON (bottom right): near the top it goes to the end, further down it goes back to the top.
-// Shown only when the page is long enough to need it, and hidden while typing in a field.
+// Shown only when the page is long enough to need it, and hidden while the keyboard is open
+// (body.kb, set in 15b2). Just having a field focused does not hide it: on iPhone a field or a
+// select can stay focused after the form closes, and the button then never came back (v1.35.2).
 // ---------------------------------------------------------------------------
 (() => {
   const b = $('jump');
-  let typing = false,
-    queued = false;
-  const isField = (e) =>
-    e &&
-    e.matches &&
-    e.matches('input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea');
+  let queued = false;
   function upd() {
     queued = false;
     const sc = SCR(),
       max = sc.scrollHeight - sc.clientHeight;
-    b.hidden = typing || max < innerHeight * 0.6;
+    b.hidden = document.body.classList.contains('kb') || max < innerHeight * 0.6;
     if (b.hidden) return;
     const down = sc.scrollTop < max / 2;
     b.classList.toggle('up', !down);
@@ -4054,16 +4051,9 @@ const scrTop = (y, smooth) => SCR().scrollTo({ top: y, behavior: smooth ? 'smoot
   };
   document.addEventListener('scroll', later, { passive: true, capture: true });
   addEventListener('resize', later);
-  document.addEventListener('focusin', (e) => {
-    if (isField(e.target)) {
-      typing = true;
-      later();
-    }
-  });
-  document.addEventListener('focusout', () => {
-    typing = false;
-    setTimeout(later, 300);
-  });
+  document.addEventListener('focusin', () => setTimeout(later, 350));
+  document.addEventListener('focusout', () => setTimeout(later, 350));
+  if (window.visualViewport) visualViewport.addEventListener('resize', () => setTimeout(later, 50));
   // main, not body: in the new design body has a fixed height (it is the scroller), so only main
   // changes size when the content changes
   if (window.ResizeObserver) new ResizeObserver(later).observe(document.querySelector('main'));
@@ -4088,11 +4078,17 @@ const scrTop = (y, smooth) => SCR().scrollTo({ top: y, behavior: smooth ? 'smoot
       e.matches &&
       e.matches('input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea');
   let t = 0,
-    kbWas = false;
+    kbWas = false,
+    fullH = 0; // screen height without keyboard (Android makes the whole window shorter)
   const setFix = (px) => root.style.setProperty('--vvfix', px + 'px');
   const kbState = () => {
-    const typing = field(document.activeElement),
-      kb = !!vv && typing && innerHeight - vv.height > 120;
+    const a = document.activeElement,
+      // a field only counts if it can be seen (iPhone can leave a closed form's field focused)
+      typing = field(a) && !!(a.offsetParent || a.getClientRects().length),
+      h = vv ? vv.height : innerHeight;
+    if (!typing) fullH = h; // the last height seen with no field in use
+    else if (!fullH) fullH = innerHeight;
+    const kb = typing && (fullH - h > 120 || (!!vv && innerHeight - vv.height > 120));
     document.body.classList.toggle(
       'kb',
       kb || (typing && !vv && /iP(hone|ad|od)/.test(navigator.userAgent)),
@@ -4129,7 +4125,10 @@ const scrTop = (y, smooth) => SCR().scrollTo({ top: y, behavior: smooth ? 'smoot
     kbState();
     afterKb();
   });
-  addEventListener('orientationchange', () => setFix(0));
+  addEventListener('orientationchange', () => {
+    fullH = 0;
+    setFix(0);
+  });
   kbState();
 })();
 
@@ -4203,6 +4202,9 @@ document
   .forEach((b) => (b.onclick = () => ndGo(b.dataset.nd)));
 // New expense as a sheet
 function ndSheet(open) {
+  // closing: no field of the form stays focused (iPhone keeps the focus otherwise)
+  if (!open && document.activeElement && $('c-new').contains(document.activeElement))
+    document.activeElement.blur();
   document.body.classList.toggle('nd-sheet', !!open);
   $('nd-back').hidden = !open;
   if (open) {
