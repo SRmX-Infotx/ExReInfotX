@@ -9,6 +9,15 @@
 
 const RELEASES = [
   {
+    v: '1.35.1',
+    en: [
+      'After adding an expense the app stays on the screen you were on. Before, continuing a draft from the Expenses list switched to the Report screen. In the original design the page goes back to where you were in the list.',
+    ],
+    es: [
+      'Después de agregar un gasto, la app se queda en la pantalla donde estabas. Antes, al continuar un borrador desde la lista de Gastos cambiaba a la pantalla Reporte. En el diseño original la página regresa a donde estabas en la lista.',
+    ],
+  },
+  {
     v: '1.35.0',
     en: [
       'Several drafts: you can now keep more than one unfinished expense. "Save draft" leaves it at the top of the expense list and empties the form, so + always starts a new expense. Useful to scan several tickets in a row and fill in the details later.',

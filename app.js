@@ -24,7 +24,7 @@
 */
 
 // Date and time of this version. It is shown in the footer and compared by Check for updates.
-const BUILD = '2026-12-23T18:30Z';
+const BUILD = '2026-12-24T12:05Z';
 
 // Release notes live in releases.js (loaded before this file). The first entry is the installed version.
 const VERSION = RELEASES[0].v;
@@ -1906,6 +1906,9 @@ $('add').onclick = () => {
       draftSave();
       render();
       ndSheet(false);
+      // stay on the current screen: back to where the list was if the form was opened from a draft
+      if (!ndOn() && DRAFT_BACK != null) scrTop(DRAFT_BACK);
+      DRAFT_BACK = null;
       const reps = mealRepeats(x, it);
       if (reps.length)
         toast(
@@ -4511,12 +4514,15 @@ function draftPark() {
   draftMute(resetForm);
   draftUI();
 }
-// Shows the form (sheet in the new design, scroll in the original).
+// Shows the form: in the new design the sheet opens over the current screen (the screen does not
+// change, so after adding you are still where you were); in the original design the page scrolls to
+// the form and, after adding, back to where you were (DRAFT_BACK).
+var DRAFT_BACK = null;
 function draftGo() {
   if (ndOn()) {
-    ndGo('rep');
     ndSheet(true);
   } else {
+    DRAFT_BACK = SCR().scrollTop;
     tab('main');
     $('c-new').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
