@@ -1768,3 +1768,18 @@ body.nd #list > #draft-rows {
   overflow-wrap: anywhere;
 }
 
+
+/* New design: page title (Report, Archived) at the top, same style as Settings and Expenses */
+body.nd #nd-ptitle[hidden] {
+  display: none;
+}
+body.nd #nd-ptitle {
+  display: block;
+}
+body.nd .nd-gh-top h2 {
+  display: none;
+}
+body.nd .nd-gh-top {
+  justify-content: flex-start;
+}
+

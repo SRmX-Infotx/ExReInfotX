@@ -24,7 +24,7 @@
 */
 
 // Date and time of this version. It is shown in the footer and compared by Check for updates.
-const BUILD = '2026-12-25T14:35Z';
+const BUILD = '2026-12-25T19:25Z';
 
 // Release notes live in releases.js (loaded before this file). The first entry is the installed version.
 const VERSION = RELEASES[0].v;
@@ -4086,7 +4086,8 @@ const scrTop = (y, smooth) => SCR().scrollTo({ top: y, behavior: smooth ? 'smoot
       // a field only counts if it can be seen (iPhone can leave a closed form's field focused)
       typing = field(a) && !!(a.offsetParent || a.getClientRects().length),
       h = vv ? vv.height : innerHeight;
-    if (!typing) fullH = h; // the last height seen with no field in use
+    if (!typing)
+      fullH = h; // the last height seen with no field in use
     else if (!fullH) fullH = innerHeight;
     const kb = typing && (fullH - h > 120 || (!!vv && innerHeight - vv.height > 120));
     document.body.classList.toggle(
@@ -4188,6 +4189,21 @@ function ndNav() {
     if (on) b.setAttribute('aria-current', 'page');
     else b.removeAttribute('aria-current');
   });
+  ndTitle();
+}
+// Big title at the very top of the Report, Expenses and Archived screens, like Settings (Settings
+// draws its own in its list). In Expenses the old title next to the total is hidden.
+function ndTitle() {
+  const t = $('nd-ptitle');
+  if (!t) return;
+  const view = !$('v-arch').hidden ? 'arch' : !$('v-set').hidden ? 'set' : ND.tab,
+    txt = {
+      rep: L('Report', 'Reporte'),
+      gastos: L('Expenses', 'Gastos'),
+      arch: L('Archived', 'Archivados'),
+    }[view];
+  t.hidden = !txt;
+  t.textContent = txt || '';
 }
 function ndGo(t) {
   if (t === 'rep' || t === 'gastos') {
@@ -4765,6 +4781,7 @@ $('f-draft').onclick = () => {
     r0.apply(this, arguments);
     renderNd();
     draftUI();
+    if (ndOn()) ndTitle();
   };
   renderSel = function () {
     s0.apply(this, arguments);

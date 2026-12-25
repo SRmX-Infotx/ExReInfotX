@@ -9,6 +9,15 @@
 
 const RELEASES = [
   {
+    v: '1.35.4',
+    en: [
+      'New design: like Settings and Expenses, the Report, Expenses and Archived screens now show their name as a big title at the very top (above any notice), so you always know where you are.',
+    ],
+    es: [
+      'Nuevo diseño: igual que Ajustes y Gastos, las pantallas Reporte, Gastos y Archivados ahora muestran su nombre como título grande hasta arriba (antes de cualquier aviso), para saber siempre dónde estás.',
+    ],
+  },
+  {
     v: '1.35.3',
     en: [
       'New design: the + button in the bottom right corner now says "Expense" under the +, so it is clear that it adds an expense and not a new report.',
