@@ -9,6 +9,15 @@
 
 const RELEASES = [
   {
+    v: '1.35.5',
+    en: [
+      'New expense: ticking "Different currency" no longer opens the currency list by itself, so the screen does not move. The currency fields appear and you choose the currency when you want.',
+    ],
+    es: [
+      'Nuevo gasto: al marcar "Otra moneda" ya no se abre sola la lista de monedas, así la pantalla no se mueve. Aparecen los campos de moneda y eliges la moneda cuando quieras.',
+    ],
+  },
+  {
     v: '1.35.4',
     en: [
       'New design: like Settings and Expenses, the Report, Expenses and Archived screens now show their name as a big title at the very top (above any notice), so you always know where you are.',

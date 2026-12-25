@@ -24,7 +24,7 @@
 */
 
 // Date and time of this version. It is shown in the footer and compared by Check for updates.
-const BUILD = '2026-12-25T19:25Z';
+const BUILD = '2026-12-25T19:40Z';
 
 // Release notes live in releases.js (loaded before this file). The first entry is the installed version.
 const VERSION = RELEASES[0].v;
@@ -3460,10 +3460,9 @@ function syncFx() {
   $('dc-wrap').hidden = !on;
   $('f-conv').textContent = on ? 'Enter the amount in ' + base() + ' as charged by the bank.' : '';
 }
-$('f-dc').onchange = () => {
-  syncFx();
-  if ($('f-dc').checked) $('f-cur').focus();
-};
+// Only shows the currency fields: the currency list is not opened by itself (on a phone that opened
+// the picker and moved the screen; v1.35.5).
+$('f-dc').onchange = () => syncFx();
 $('set-base').onchange = () => {
   S.base = $('set-base').value || 'MXN';
   saveMeta();
