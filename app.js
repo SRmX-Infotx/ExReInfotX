@@ -24,7 +24,7 @@
 */
 
 // Date and time of this version. It is shown in the footer and compared by Check for updates.
-const BUILD = '2026-12-25T20:25Z';
+const BUILD = '2026-12-25T20:45Z';
 
 // Release notes live in releases.js (loaded before this file). The first entry is the installed version.
 const VERSION = RELEASES[0].v;
@@ -2143,6 +2143,15 @@ function mealRepeats(x, list) {
   );
 }
 // Short label for the tag, e.g. "2nd lunch this day" / "2.ª comida del día".
+// Red dot on Expenses (bottom bar) / Reports tab (original) while the open report has a repeated
+// breakfast, lunch or dinner on the same day (the warning tag in the list).
+function mealDot() {
+  const it = ITEMS[S.cur] || [];
+  document.body.classList.toggle(
+    'meal-warn',
+    it.some((x) => mealRepeats(x, it).length > 0),
+  );
+}
 function mealTag(x, reps) {
   const n = reps.length + 1,
     m = MEALNAME[mealKind(x.meal)],
@@ -4801,6 +4810,7 @@ $('f-draft').onclick = () => {
     renderNd();
     draftUI();
     if (ndOn()) ndTitle();
+    mealDot();
   };
   renderSel = function () {
     s0.apply(this, arguments);

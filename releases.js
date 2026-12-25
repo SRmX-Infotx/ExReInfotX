@@ -9,6 +9,15 @@
 
 const RELEASES = [
   {
+    v: '1.36.1',
+    en: [
+      'A red dot now appears on Expenses (Reports tab in the original design) when the open report has a repeated breakfast, lunch or dinner on the same day. If the orange draft dot is also shown, the red one is on top and the orange one just below.',
+    ],
+    es: [
+      'Ahora aparece un punto rojo en Gastos (pestaña Reportes en el diseño original) cuando el reporte abierto tiene un desayuno, comida o cena repetidos el mismo día. Si también está el punto naranja de borradores, el rojo va arriba y el naranja justo debajo.',
+    ],
+  },
+  {
     v: '1.36.0',
     en: [
       'When a new version is available and you tapped "Later", an orange dot now appears on Settings and on App updates, so you do not forget to update. It goes away after updating.',

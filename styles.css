@@ -1844,3 +1844,26 @@ body.nd.upd-wait #nd-nav [data-nd='set']::after {
   border: 2px solid var(--card);
 }
 
+/* Red dot = the open report has a repeated breakfast / lunch / dinner on the same day (v1.36.1).
+   It sits at the top; if the orange draft dot is also there, the orange one moves just below. */
+body.meal-warn #t-main,
+body.nd.meal-warn #nd-nav [data-nd='gastos'] {
+  position: relative;
+}
+body.meal-warn #t-main::before,
+body.nd.meal-warn #nd-nav [data-nd='gastos']::before {
+  content: '';
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #d92d20;
+  border: 2px solid var(--card);
+}
+body.meal-warn.has-draft #t-main::after,
+body.nd.meal-warn.has-draft #nd-nav [data-nd='gastos']::after {
+  top: 21px;
+}
+

@@ -1,4 +1,4 @@
-const V='expenses-v118';
+const V='expenses-v119';
 const CORE=['./','index.html','styles.css','app.js','translations.js','releases.js','manifest.webmanifest','icon-192.png','icon-512.png'];
 const OPT=['config.js'];
 const LIBS=['lib/jszip.min.js','lib/pdf.min.mjs','lib/pdf.worker.min.mjs','lib/jspdf.umd.min.js'];
