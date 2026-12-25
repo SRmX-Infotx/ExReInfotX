@@ -24,7 +24,7 @@
 */
 
 // Date and time of this version. It is shown in the footer and compared by Check for updates.
-const BUILD = '2026-12-25T19:50Z';
+const BUILD = '2026-12-25T20:10Z';
 
 // Release notes live in releases.js (loaded before this file). The first entry is the installed version.
 const VERSION = RELEASES[0].v;
@@ -4639,7 +4639,7 @@ function askDraft() {
       ),
     );
 }
-// Indicators: dot on Reports / +, notice on the Reports tab (original), sheet and form buttons.
+// Indicators: orange dot on Expenses (new design) or Reports (original), notice on the Reports tab (original), sheet and form buttons.
 function draftUI() {
   if (!DRAFT_ON) return;
   const form = draftHas(),

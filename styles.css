@@ -1340,13 +1340,14 @@ body.nd #nd-setback {
   color: var(--accink, #fff);
   border-color: var(--acc);
 }
+/* Orange dot = there are drafts. Original design: on the Reports tab (the list is there).
+   New design: on Expenses in the bottom bar, where the drafts are listed (v1.35.7). */
 body.has-draft #t-main,
-body.nd.has-draft #nd-nav [data-nd='rep'] {
+body.nd.has-draft #nd-nav [data-nd='gastos'] {
   position: relative;
 }
 body.has-draft #t-main::after,
-body.nd.has-draft #nd-fab::after,
-body.nd.has-draft.nd-offmain #nd-nav [data-nd='rep']::after {
+body.nd.has-draft #nd-nav [data-nd='gastos']::after {
   content: '';
   position: absolute;
   top: 6px;
