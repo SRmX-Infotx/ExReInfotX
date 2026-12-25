@@ -9,6 +9,15 @@
 
 const RELEASES = [
   {
+    v: '1.35.3',
+    en: [
+      'New design: the + button in the bottom right corner now says "Expense" under the +, so it is clear that it adds an expense and not a new report.',
+    ],
+    es: [
+      'Nuevo diseño: el botón + de la esquina inferior derecha ahora dice "Gasto" debajo del +, para que quede claro que agrega un gasto y no un reporte nuevo.',
+    ],
+  },
+  {
     v: '1.35.2',
     en: [
       'The buttons to jump to the end or the top of the page are back. On iPhone a field could stay selected after closing the form or adding an expense, and the buttons stayed hidden as if you were still typing. Now they are only hidden while the keyboard is really open.',

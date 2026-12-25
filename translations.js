@@ -59,6 +59,7 @@ const ES = {
   'Tip amount (': 'Importe de la propina (',
   '🧾 Attach invoice files (PDF + XML)': '🧾 Adjuntar archivos de factura (PDF + XML)',
   'Add expense': 'Agregar gasto',
+  Expense: 'Gasto',
   'Expenses vs. documents': 'Gastos y documentos',
   expenses: 'gastos',
   'ticket files': 'archivos de ticket',
