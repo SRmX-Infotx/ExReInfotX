@@ -1802,3 +1802,45 @@ select::-ms-expand {
   display: none;
 }
 
+/* Pending update the user postponed ("Later"): orange dot on Settings and on App updates (v1.36.0). */
+.dot-o {
+  display: inline-block;
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #e8590c;
+  vertical-align: middle;
+  margin-left: 6px;
+}
+.upd-only {
+  display: none;
+}
+body.upd-wait .upd-only {
+  display: inline-block;
+}
+.upd-new {
+  color: #e8590c;
+  font-weight: 600;
+  margin-right: 4px;
+}
+.nd-sval .dot-o {
+  margin: 0 8px 0 0;
+}
+body.upd-wait #t-set,
+body.nd.upd-wait #nd-nav [data-nd='set'] {
+  position: relative;
+}
+body.upd-wait #t-set::after,
+body.nd.upd-wait #nd-nav [data-nd='set']::after {
+  content: '';
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #e8590c;
+  border: 2px solid var(--card);
+}
+

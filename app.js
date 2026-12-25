@@ -24,7 +24,7 @@
 */
 
 // Date and time of this version. It is shown in the footer and compared by Check for updates.
-const BUILD = '2026-12-25T20:10Z';
+const BUILD = '2026-12-25T20:25Z';
 
 // Release notes live in releases.js (loaded before this file). The first entry is the installed version.
 const VERSION = RELEASES[0].v;
@@ -3539,9 +3539,18 @@ function knownUpdate(r) {
     return null;
   }
 }
+// Orange dot on Settings (bottom bar / tab) and on App updates while a new version is known and the
+// user tapped "Later" (body.upd-wait). It goes away when the app is updated or no update is pending.
+function updDot() {
+  const on = !!knownUpdate() && updSnoozed();
+  document.body.classList.toggle('upd-wait', on);
+  if (typeof renderNdSet === 'function' && ndOn()) renderNdSet();
+  return on;
+}
 // timer = true for the 15-minute timer (it does not need to wait for the 15-minute gap again).
 async function autoUpdateCheck(timer) {
   showAutoUpdInfo();
+  updDot();
   if (updSnoozed()) return; // "Later" was tapped: no automatic check for 24 hours
   const k = knownUpdate();
   if (k) showUpdateBar(k);
@@ -3556,6 +3565,7 @@ async function autoUpdateCheck(timer) {
     knownUpdate(null);
     $('upd-bar').hidden = true;
   }
+  updDot();
 }
 function updSnoozed(set) {
   try {
@@ -3584,6 +3594,7 @@ $('upd-later').onclick = () => {
   updSnoozed(true);
   $('upd-bar').hidden = true;
   showAutoUpdInfo();
+  updDot();
   toast(
     tl(
       'OK. The automatic update check is skipped for 24 hours. You can update any time in Settings → App updates.',
@@ -3646,6 +3657,7 @@ $('upd-btn').onclick = async () => {
       $('upd-bar').hidden = true;
       m.textContent = 'You have the latest version.';
     }
+    updDot();
   } catch (e) {
     m.textContent = 'Could not check for updates. Connect to the internet and try again.';
   }
@@ -4396,7 +4408,15 @@ function renderNdSet() {
         esc(S.lastBackup ? fmtWhen(S.lastBackup) : L('Never', 'Nunca')),
         due || !S.lastBackup ? 'warn' : 'ok',
       ),
-      row('upd', L('App updates', 'Actualizaciones de la app'), 'v' + esc(VERSION)),
+      row(
+        'upd',
+        L('App updates', 'Actualizaciones de la app'),
+        (document.body.classList.contains('upd-wait')
+          ? `<i class="dot-o" title="${esc(L('New version available', 'Nueva versión disponible'))}"></i>`
+          : '') +
+          'v' +
+          esc(VERSION),
+      ),
       row('rel', L('Version and release notes', 'Versión y notas de la versión'), ''),
     ]) +
     group(L('Appearance', 'Apariencia'), [

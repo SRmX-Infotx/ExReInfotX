@@ -9,14 +9,31 @@
 
 const RELEASES = [
   {
+    v: '1.36.0',
+    en: [
+      'When a new version is available and you tapped "Later", an orange dot now appears on Settings and on App updates, so you do not forget to update. It goes away after updating.',
+    ],
+    es: [
+      'Cuando hay una nueva versión y tocaste "Más tarde", ahora aparece un punto naranja en Ajustes y en Actualizaciones de la app, para que no olvides actualizar. Desaparece al actualizar.',
+    ],
+  },
+  {
     v: '1.35.7',
-    en: ['New design: the orange dot that says there are drafts is now on Expenses in the bottom bar (where the drafts are listed) instead of on Report and on the + button.'],
-    es: ['Nuevo diseño: el punto naranja que indica que hay borradores ahora aparece en Gastos de la barra inferior (donde están los borradores) en lugar de en Reporte y en el botón +.'],
+    en: [
+      'New design: the orange dot that says there are drafts is now on Expenses in the bottom bar (where the drafts are listed) instead of on Report and on the + button.',
+    ],
+    es: [
+      'Nuevo diseño: el punto naranja que indica que hay borradores ahora aparece en Gastos de la barra inferior (donde están los borradores) en lugar de en Reporte y en el botón +.',
+    ],
   },
   {
     v: '1.35.6',
-    en: ['Lists (Type, Currency, report and others) now have exactly the same height as the text fields next to them. On iPhone the phone drew them shorter, so they did not line up.'],
-    es: ['Las listas (Tipo, Moneda, reporte y otras) ahora tienen exactamente la misma altura que los campos de texto junto a ellas. En iPhone el teléfono las dibujaba más bajas y no quedaban alineadas.'],
+    en: [
+      'Lists (Type, Currency, report and others) now have exactly the same height as the text fields next to them. On iPhone the phone drew them shorter, so they did not line up.',
+    ],
+    es: [
+      'Las listas (Tipo, Moneda, reporte y otras) ahora tienen exactamente la misma altura que los campos de texto junto a ellas. En iPhone el teléfono las dibujaba más bajas y no quedaban alineadas.',
+    ],
   },
   {
     v: '1.35.5',
