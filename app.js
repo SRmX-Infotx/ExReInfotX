@@ -24,7 +24,7 @@
 */
 
 // Date and time of this version. It is shown in the footer and compared by Check for updates.
-const BUILD = '2026-12-26T13:55Z';
+const BUILD = '2026-12-26T14:35Z';
 
 // Release notes live in releases.js (loaded before this file). The first entry is the installed version.
 const VERSION = RELEASES[0].v;
@@ -448,12 +448,25 @@ function setButtons(label, fn, alts, onCancel) {
     if (onCancel) onCancel();
   };
 }
+// Photo and PDF viewers always on top (v1.36.4): the viewer is moved to the end of the page and,
+// while it is open, the New expense sheet is hidden (body.viewing). On iPhone the sheet could cover
+// a viewer even with a higher z-index. The sheet and what was typed in it come back when it closes.
+function viewOn(el, on) {
+  if (on && el.parentNode === document.body && document.body.lastElementChild !== el)
+    document.body.appendChild(el);
+  document.body.classList.toggle(
+    'viewing',
+    on || $('view').style.display === 'flex' || !$('pv').hidden,
+  );
+}
 function open(src) {
   $('view').firstElementChild.src = src;
   $('view').style.display = 'flex';
+  viewOn($('view'), true);
 }
 $('view').onclick = () => {
   $('view').style.display = 'none';
+  viewOn($('view'), false);
 };
 // ---------------------------------------------------------------------------
 // 6. REPORT LIST AND REPORT FIELDS
@@ -2711,6 +2724,7 @@ async function shareOrSave(blob, fn) {
 let PV = null;
 function closePv() {
   $('pv').hidden = true;
+  viewOn($('pv'), false);
   $('pv-body').innerHTML = '';
   document.body.style.overflow = '';
   if (PV && PV.url) URL.revokeObjectURL(PV.url);
@@ -2738,6 +2752,7 @@ async function preview(blob, fn, done) {
   const B = $('pv-body');
   B.innerHTML = '<p style="color:#fff">Preparing preview...</p>';
   $('pv').hidden = false;
+  viewOn($('pv'), true);
   document.body.style.overflow = 'hidden';
   try {
     const pdfjsLib = await getPdfjs();

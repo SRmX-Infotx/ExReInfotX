@@ -1937,3 +1937,25 @@ body.nd #nd-fab:active,
   }
 }
 
+/* Layers (v1.36.3): the photo viewer, the PDF preview, the file-ready box and the dialogs always open
+   above the New expense sheet (z-index 6), the bottom bar and the + button. Before, the photo viewer
+   (z-index 5) opened behind the sheet. Order: sheet 6 < viewers 20 < file box 25 < dialogs 45 < toast 60. */
+#view,
+#pv {
+  z-index: 20;
+}
+#fr {
+  z-index: 25;
+}
+#dlg {
+  z-index: 45;
+}
+/* while a photo or PDF is open, the New expense sheet and its dark background step aside */
+body.viewing .c-new,
+body.viewing #nd-back,
+body.viewing #nd-fab,
+body.viewing #nd-nav,
+body.viewing #jump {
+  visibility: hidden;
+}
+

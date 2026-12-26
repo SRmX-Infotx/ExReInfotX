@@ -9,6 +9,24 @@
 
 const RELEASES = [
   {
+    v: '1.36.4',
+    en: [
+      'PDF tickets and invoices also open on top while you add an expense. While a photo or PDF is open, the New expense form steps aside, and it comes back exactly as it was when you close the photo or PDF.',
+    ],
+    es: [
+      'Los tickets y facturas en PDF también se abren encima mientras agregas un gasto. Mientras una foto o un PDF está abierto, el formulario de Nuevo gasto se oculta y regresa tal como estaba al cerrar la foto o el PDF.',
+    ],
+  },
+  {
+    v: '1.36.3',
+    en: [
+      'New design: tapping a ticket photo while adding an expense opened the photo behind the New expense form, so it could not be seen. Now photos, PDF previews and messages always open on top.',
+    ],
+    es: [
+      'Nuevo diseño: al tocar la foto de un ticket mientras agregabas un gasto, la foto se abría detrás del formulario de Nuevo gasto y no se podía ver. Ahora las fotos, las vistas previas de PDF y los mensajes siempre se abren encima.',
+    ],
+  },
+  {
     v: '1.36.2',
     en: [
       'Buttons now react when you tap them: they shrink a little and turn slightly grey while pressed, then spring back, so you can see which one you tapped. The icons of the bottom bar give a small bounce when selected. With "Reduce motion" turned on in the phone, only the grey tint is shown.',
