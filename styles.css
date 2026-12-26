@@ -1867,3 +1867,73 @@ body.nd.meal-warn.has-draft #nd-nav [data-nd='gastos']::after {
   top: 21px;
 }
 
+/* Tap feedback (v1.36.2): every button shrinks a little and gets a light grey tint while it is
+   pressed, then springs back, so you can see which one you tapped. The grey tint works on light and
+   dark backgrounds and on coloured buttons. Bottom-bar icons give a small bounce when selected. */
+button,
+.btn,
+.draft-row,
+.nd-chip,
+#upd-bar {
+  transition:
+    transform 0.14s cubic-bezier(0.2, 0.8, 0.3, 1.4),
+    box-shadow 0.14s ease,
+    background-color 0.15s ease;
+}
+button:not(:disabled):active,
+.btn:active,
+.nd-chip:active,
+#upd-bar:active {
+  transform: scale(0.95);
+  box-shadow: inset 0 0 0 999px rgba(128, 128, 128, 0.2);
+  transition-duration: 0.06s;
+}
+/* wide rows: tint only, a very small shrink */
+button.nd-srow:not(:disabled):active,
+.draft-row:active,
+#nd-nav button:active {
+  transform: scale(0.985);
+  box-shadow: inset 0 0 0 999px rgba(128, 128, 128, 0.16);
+}
+#nd-nav button:active {
+  transform: scale(0.92);
+  box-shadow: none;
+}
+/* the + and jump buttons also keep their keyboard offset (--vvfix) while pressed */
+body.nd #nd-fab:active,
+#jump:active {
+  transform: translateY(var(--vvfix, 0px)) scale(0.9);
+}
+@keyframes navpop {
+  0% {
+    transform: scale(0.8);
+  }
+  55% {
+    transform: scale(1.15);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+#nd-nav button.on svg {
+  animation: navpop 0.32s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  button:not(:disabled):active,
+  .btn:active,
+  .nd-chip:active,
+  button.nd-srow:not(:disabled):active,
+  .draft-row:active,
+  #nd-nav button:active,
+  #upd-bar:active {
+    transform: none;
+  }
+  body.nd #nd-fab:active,
+  #jump:active {
+    transform: translateY(var(--vvfix, 0px));
+  }
+  #nd-nav button.on svg {
+    animation: none;
+  }
+}
+

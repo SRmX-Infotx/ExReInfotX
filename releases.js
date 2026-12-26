@@ -9,6 +9,15 @@
 
 const RELEASES = [
   {
+    v: '1.36.2',
+    en: [
+      'Buttons now react when you tap them: they shrink a little and turn slightly grey while pressed, then spring back, so you can see which one you tapped. The icons of the bottom bar give a small bounce when selected. With "Reduce motion" turned on in the phone, only the grey tint is shown.',
+    ],
+    es: [
+      'Los botones ahora reaccionan al tocarlos: se encogen un poco y se oscurecen ligeramente mientras los presionas, y luego regresan, así ves cuál tocaste. Los íconos de la barra inferior dan un pequeño rebote al seleccionarlos. Con "Reducir movimiento" activado en el teléfono, solo se muestra el tono gris.',
+    ],
+  },
+  {
     v: '1.36.1',
     en: [
       'A red dot now appears on Expenses (Reports tab in the original design) when the open report has a repeated breakfast, lunch or dinner on the same day. If the orange draft dot is also shown, the red one is on top and the orange one just below.',

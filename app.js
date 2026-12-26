@@ -24,7 +24,7 @@
 */
 
 // Date and time of this version. It is shown in the footer and compared by Check for updates.
-const BUILD = '2026-12-25T20:45Z';
+const BUILD = '2026-12-26T13:55Z';
 
 // Release notes live in releases.js (loaded before this file). The first entry is the installed version.
 const VERSION = RELEASES[0].v;
@@ -4080,6 +4080,9 @@ const scrTop = (y, smooth) => SCR().scrollTo({ top: y, behavior: smooth ? 'smoot
   window.jumpUpd = later;
   later();
 })();
+
+// iPhone only shows the pressed look (:active) of buttons if the page listens to touches.
+document.addEventListener('touchstart', () => {}, { passive: true });
 
 // ---------------------------------------------------------------------------
 // 15b2. KEYBOARD AND THE BOTTOM BAR (iPhone)
